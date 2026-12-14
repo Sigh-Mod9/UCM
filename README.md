@@ -5,7 +5,7 @@ A visual geometry and modular number-theory framework formalized in **Lean 4 + M
 ## Verify Live in Your Browser
 Click below to load and compile `Base9SelfSealing_v18.lean` directly in the official Lean 4 Web Playground:
 
-[![Open in Lean 4 Playground](https://shields.io)](https://lean-lang.org)
+[![Open in Lean 4 Playground](https://shields.io)](https://lean-lang.org)https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/Base9SelfSealing_v18.lean
 
 ## What Is Formally Verified (`Base9SelfSealing_v18.lean`)
 1. **Sealed 9-Point Register Partition:** Proves `stationaryAxis` (`{0, 3, 6}`, summing to `9`) and `activeCircuit` (`{1, 2, 4, 5, 7, 8}`, summing to `27`) partition `ZMod 9` with zero overlap (`9 + 27 = 36 = 4 × 9`).
