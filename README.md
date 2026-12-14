@@ -16,7 +16,7 @@ Click below to load and compile `Base9SelfSealing_v18.lean` directly in the offi
 6. **Riemann Critical Line Involution (`s ↔ 1 - s`):** Verifies reflection symmetry and zero preservation for `completedRiemannZeta` across `Re(s) = 1/2`.
 7. **Toroidal Phase Return & Inverse-Square Scaling:** Proves periodic unit-circle closure (`u + 1` wraps to `u`), `9 × 40° = 2π` phase return to `1`, and `I(k · r) = I(r) / k²`.
 
-* [Visual Gallery (Diagrams, 3D Renders & Proof Receipts)](images)
+* [Visual Gallery (Diagrams, 3D Renders & Proof Receipts)](Images)
 
 
 ## Included Files
