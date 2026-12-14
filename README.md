@@ -1,6 +1,6 @@
-# Base-9 Self-Sealing Geometric & Harmonic Synthesis
+# Mod 9, the Universal Constant: Prime Anchors, 3-Axis Symmetry & Standing Waves
 
-A visual geometry and modular number-theory framework formalized in **Lean 4 + Mathlib** with zero `sorry`s, zero `native_decide`, and zero custom axioms (`[propext, Classical.choice, Quot.sound]`).
+> **Work in Progress:** An ongoing geometric and number-theoretic exploration formalizing how prime constants anchor the 3-axis symmetry (`{0, 3, 6}`) underlying standing-wave harmonics—translated from hand-drawn diagrams into **Lean 4 + Mathlib** with zero `sorry`s, zero `native_decide`, and zero custom axioms (`[propext, Classical.choice, Quot.sound]`).
 
 ## Verify Live in Your Browser
 Click below to load and compile `Base9SelfSealing_v18.lean` directly in the official Lean 4 Web Playground:
