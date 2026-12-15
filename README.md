@@ -4,7 +4,7 @@
 
 ## Verify Live in Your Browser
 
-- [Run `Base9GeometricOrigin_v1.lean` Live in Lean 4](#)(https://github.com/Sigh-Mod9/UCM/blob/main/Base9GeometricOrigin_v1.lean)
+- [Run `Base9GeometricOrigin_v1.lean` Live in Lean 4](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/Base9GeometricOrigin_v1.lean)
 
 ---
 
