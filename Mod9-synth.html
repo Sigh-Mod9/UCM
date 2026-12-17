@@ -211,3 +211,21 @@ document.getElementById('wavBtn').onclick = () => {
   writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, 'WAVE');
   writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
   view.setUint16(22, 1, true); view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, 'data');
+  view.setUint32(40, totalSamples * 2, true);
+  let phase = 0;
+  for (let i = 0; i < totalSamples; i++) {
+    const s = Math.max(-1, Math.min(1, slice[Math.floor(phase) % WINDOW_LEN]));
+    view.setInt16(44 + i * 2, s * 32767, true);
+    phase += step;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+  a.download = `Mod9_Synth_${NOTES[noteIdx].name}${octave}_Pos${startPos}.wav`;
+  a.click();
+};
+
+updateSynth();
+</script>
+</body>
+</html>
