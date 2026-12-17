@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mod-9 Prime & Even-Square Wavetable Synthesizer</title>
+<style>
+  :root { --bg: #0b0f17; --panel: #131a26; --border: #253247; --cyan: #38bdf8; --emerald: #10b981; --gold: #f59e0b; --text: #e2e8f0; }
+  * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
+  .synth { max-width: 780px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  h1 { margin: 0 0 6px; font-size: 1.25rem; color: var(--cyan); letter-spacing: 0.5px; }
+  .sub { margin: 0 0 18px; font-size: 0.82rem; color: #94a3b8; }
+  canvas { width: 100%; height: 170px; background: #070a10; border: 1px solid var(--border); border-radius: 10px; display: block; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card { background: #0d131d; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .label { font-size: 0.78rem; color: #94a3b8; display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .val { color: var(--gold); font-weight: bold; }
+  input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .notes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+  button { background: #182232; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 6px; cursor: pointer; font-weight: bold; transition: 0.15s; }
+  button:hover { border-color: var(--cyan); }
+  button.active { background: var(--cyan); color: #06101c; border-color: var(--cyan); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .play-btn { background: var(--emerald); color: #04130d; border: none; padding: 12px 20px; font-size: 0.9rem; flex: 1; }
+  .play-btn.playing { background: #ef4444; color: #fff; }
+  .wav-btn { background: var(--gold); color: #160e02; border: none; padding: 12px 20px; font-size: 0.9rem; }
+  .readout { margin-top: 14px; font-size: 0.78rem; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="synth">
+  <h1>MOD-9 PRIME & EVEN-SQUARE WAVETABLE SYNTH</h1>
+  <p class="sub">Channel A: Primes on ZMod 9 active spokes {1,2,4,5,7,8} (sin 40°·s) &nbsp;|&nbsp; Channel B: Even Squares (2k)² mod 9 (2:1 PWM)</p>
+  <canvas id="scope" width="740" height="170"></canvas>
+
+  <div class="notes" id="noteButtons"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label"><span>NOTE STEP (C–B)</span><span class="val" id="noteReadout">A3 · 220.00 Hz</span></div>
+      <input type="range" id="noteSlider" min="0" max="6" step="1" value="5">
+    </div>
+    <div class="card">
+      <div class="label"><span>OCTAVE (1–5)</span><span class="val" id="octReadout">Octave 3</span></div>
+      <input type="range" id="octSlider" min="1" max="5" step="1" value="3">
+    </div>
+    <div class="card">
+      <div class="label"><span>WAVETABLE POS (1–100k)</span><span class="val" id="posReadout">1</span></div>
+      <input type="range" id="posSlider" min="1" max="97000" step="100" value="1">
+    </div>
+    <div class="card">
+      <div class="label"><span>CHANNEL MIX (TRI ↔ PWM)</span><span class="val" id="mixReadout">50% / 50%</span></div>
+      <input type="range" id="mixSlider" min="0" max="100" step="1" value="50">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="play-btn" id="playBtn">▶ PLAY LOOP</button>
+    <button class="wav-btn" id="wavBtn">⬇ EXPORT 16-BIT .WAV</button>
+  </div>
+  <div class="readout">
+    <span id="loopInfo">Loop Window: 200 samples @ 44.1 kHz</span>
+    <span>9,592 Primes Sieved · ZMod 9 Active Circuit</span>
+  </div>
+</div>
+
+<script>
+const MAX_N = 100000;
+const primeWave = new Float32Array(MAX_N + 1);
+const evenSqWave = new Float32Array(MAX_N + 1);
+
+// 1. Sieve primes up to 100,000 & build Mod-9 Triangle Carrier + 2:1 PWM Square Sub
+(function buildTables() {
+  const isPrime = new Uint8Array(MAX_N + 1);
+  isPrime.fill(1, 2);
+  for (let i = 2; i * i <= MAX_N; i++) {
+    if (isPrime[i]) for (let j = i * i; j <= MAX_N; j += i) isPrime[j] = 0;
+  }
+  const primes = [];
+  for (let i = 2; i <= MAX_N; i++) if (isPrime[i]) primes.push(i);
+
+  let pIdx = 0;
+  for (let n = 0; n <= MAX_N; n++) {
+    while (pIdx + 1 < primes.length && primes[pIdx + 1] <= n) pIdx++;
+    const p1 = primes[pIdx];
+    const p2 = primes[Math.min(pIdx + 1, primes.length - 1)];
+    const y1 = Math.sin((2 * Math.PI * (p1 % 9)) / 9);
+    const y2 = Math.sin((2 * Math.PI * (p2 % 9)) / 9);
+    const t = p2 > p1 ? Math.max(0, Math.min(1, (n - p1) / (p2 - p1))) : 0;
+    primeWave[n] = y1 + (y2 - y1) * t;
+
+    const k = Math.floor(n / 2);
+    const rem = (4 * k * k) % 9;
+    evenSqWave[n] = rem === 0 ? -1.0 : 1.0;
+  }
+})();
+
+// 2. Musical Scale & State
+const NOTES = [
+  { name: 'C', baseHz: 32.7032 },
+  { name: 'D', baseHz: 36.7081 },
+  { name: 'E', baseHz: 41.2034 },
+  { name: 'F', baseHz: 43.6535 },
+  { name: 'G', baseHz: 48.9994 },
+  { name: 'A', baseHz: 55.0000 },
+  { name: 'B', baseHz: 61.7354 }
+];
+let noteIdx = 5, octave = 3, startPos = 1, mix = 0.5;
+let audioCtx = null, sourceNode = null, isPlaying = false;
+const WINDOW_LEN = 2048;
+
+function getTargetHz() {
+  return NOTES[noteIdx].baseHz * Math.pow(2, octave - 1);
+}
+
+function getSlice(len = WINDOW_LEN) {
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const idx = (startPos + i) % MAX_N;
+    const interlace = (i % 2 === 0) ? primeWave[idx] : evenSqWave[idx];
+    const blend = primeWave[idx] * (1 - mix) + evenSqWave[idx] * mix;
+    out[i] = 0.55 * blend + 0.45 * interlace;
+  }
+  return out;
+}
+
+// 3. UI & Oscilloscope
+const noteBtnsEl = document.getElementById('noteButtons');
+NOTES.forEach((n, idx) => {
+  const b = document.createElement('button');
+  b.textContent = n.name;
+  b.onclick = () => { noteIdx = idx; document.getElementById('noteSlider').value = idx; updateSynth(); };
+  noteBtnsEl.appendChild(b);
+});
+
+function drawScope() {
+  const canvas = document.getElementById('scope');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+
+  const slice = getSlice(512);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i < slice.length; i++) {
+    const x = (i / (slice.length - 1)) * w;
+    const y = h / 2 - slice[i] * (h * 0.42);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function updateSynth() {
+  const hz = getTargetHz();
+  document.getElementById('noteReadout').textContent = `${NOTES[noteIdx].name}${octave} · ${hz.toFixed(2)} Hz`;
+  document.getElementById('octReadout').textContent = `Octave ${octave}`;
+  document.getElementById('posReadout').textContent = startPos.toLocaleString();
+  document.getElementById('mixReadout').textContent = `${Math.round((1-mix)*100)}% / ${Math.round(mix*100)}%`;
+  document.getElementById('loopInfo').textContent = `Exact Period: ${Math.round(44100 / hz)} samples @ 44.1 kHz`;
+  [...noteBtnsEl.children].forEach((b, i) => b.classList.toggle('active', i === noteIdx));
+  drawScope();
+
+  if (isPlaying && audioCtx) {
+    stopAudio();
+    startAudio();
+  }
+}
+
+function startAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const sr = audioCtx.sampleRate;
+  const buf = audioCtx.createBuffer(1, WINDOW_LEN, sr);
+  buf.getChannelData(0).set(getSlice(WINDOW_LEN));
+  sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = buf;
+  sourceNode.loop = true;
+  const baseLoopHz = sr / WINDOW_LEN;
+  sourceNode.playbackRate.value = getTargetHz() / baseLoopHz;
+  sourceNode.connect(audioCtx.destination);
+  sourceNode.start();
+  isPlaying = true;
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '⏹ STOP LOOP';
+  btn.classList.add('playing');
+}
+
+function stopAudio() {
+  if (sourceNode) { try { sourceNode.stop(); } catch(e){} sourceNode.disconnect(); sourceNode = null; }
+  isPlaying = false;
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '▶ PLAY LOOP';
+  btn.classList.remove('playing');
+}
+
+document.getElementById('playBtn').onclick = () => isPlaying ? stopAudio() : startAudio();
+document.getElementById('noteSlider').oninput = e => { noteIdx = +e.target.value; updateSynth(); };
+document.getElementById('octSlider').oninput = e => { octave = +e.target.value; updateSynth(); };
+document.getElementById('posSlider').oninput = e => { startPos = +e.target.value; updateSynth(); };
+document.getElementById('mixSlider').oninput = e => { mix = +e.target.value / 100; updateSynth(); };
+
+// 4. 16-bit PCM .WAV Export (2-second pitched loop)
+document.getElementById('wavBtn').onclick = () => {
+  const sr = 44100, seconds = 2, totalSamples = sr * seconds;
+  const slice = getSlice(WINDOW_LEN);
+  const step = (WINDOW_LEN * getTargetHz()) / sr;
+  const buffer = new ArrayBuffer(44 + totalSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
