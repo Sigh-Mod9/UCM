@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mod-9 Sacred Geometry & Phyllotaxis Generator</title>
+<style>
+  body { margin: 0; background: #060913; color: #f1f5f9; font-family: ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  canvas { width: 100%; max-width: 640px; aspect-ratio: 1/1; background: #03050a; border: 1px solid #1e293b; border-radius: 12px; }
+  .bar, .grid { width: 100%; max-width: 640px; display: grid; gap: 8px; margin-top: 10px; }
+  .bar { grid-template-columns: repeat(3, 1fr); }
+  .grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+  button { background: #131c2e; color: #38bdf8; border: 1px solid #26354d; border-radius: 7px; padding: 8px 4px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  button:hover { border-color: #38bdf8; }
+  label { background: #0d1422; border: 1px solid #1e293b; border-radius: 8px; padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+  input { width: 100%; accent-color: #38bdf8; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="640" height="640"></canvas>
+<div class="bar">
+  <button onclick="setPreset(60, 7, 1)">Seed of Life (60°)</button>
+  <button onclick="setPreset(60, 37, 1)">Flower of Life (60°)</button>
+  <button onclick="setPreset(60, 13, 2)">Metatron's Cube</button>
+  <button onclick="setPreset(40, 81, 1)">Mod-9 Nonagram (40°)</button>
+  <button onclick="setPreset(51.42857, 144, 1)">360/7 Tangent (51.43°)</button>
+  <button onclick="setPreset(137.50776, 360, 0)">Golden Spiral (137.51°)</button>
+</div>
+<div class="grid">
+  <label>Divergence Angle: <b id="va">137.51°</b><input id="ang" type="range" min="10" max="180" step="0.01" value="137.50776"></label>
+  <label>Node Count: <b id="vn">360</b><input id="cnt" type="range" min="7" max="540" step="1" value="360"></label>
+  <label>Circle / Ring Size: <b id="vr">1.00</b><input id="rad" type="range" min="0.2" max="2.4" step="0.05" value="1.00"></label>
+  <label>Chord Web Mode: <b id="vw">Spiral</b><input id="web" type="range" min="0" max="2" step="1" value="0"></label>
+  <label>Auto-Sweep Speed: <b id="vs">0.00</b><input id="spd" type="range" min="0" max="0.08" step="0.002" value="0"></label>
+  <label>Base Hue Shift: <b id="vh">190°</b><input id="hue" type="range" min="0" max="360" step="1" value="190"></label>
+</div>
+<script>
+const g = id => document.getElementById(id), ctx = g('cv').getContext('2d');
+const MODES = ['Spiral Dots', 'Flower Rings', 'Metatron Web'];
+function setPreset(a, n, w) { g('ang').value = a; g('cnt').value = n; g('web').value = w; g('spd').value = 0; }
+
+function getNodes(angDeg, n, scale) {
+  const pts = [{ x: 320, y: 320, m: 0 }];
+  const radStep = 285 / Math.sqrt(Math.max(n, 7));
+  for (let i = 1; i < n; i++) {
+    const theta = (i * angDeg * Math.PI) / 180;
+    const r = Math.sqrt(i) * radStep * Math.min(scale, 1.35);
+    pts.push({ x: 320 + Math.cos(theta) * r, y: 320 + Math.sin(theta) * r, m: i % 9 });
+  }
+  return pts;
+}
+function draw() {
+  const spd = +g('spd').value;
+  if (spd > 0) g('ang').value = ((+g('ang').value - 10 + spd) % 170 + 10).toFixed(2);
+  const ang = +g('ang').value, n = +g('cnt').value, sc = +g('rad').value, mode = +g('web').value, hue = +g('hue').value;
+  g('va').textContent = ang.toFixed(2) + '°'; g('vn').textContent = n; g('vr').textContent = sc.toFixed(2);
+  g('vw').textContent = MODES[mode]; g('vs').textContent = spd.toFixed(3); g('vh').textContent = hue + '°';
+  ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, 640, 640);
+  const pts = getNodes(ang, n, sc), ringR = (285 / Math.sqrt(Math.max(n, 7))) * sc;
+  if (mode === 2) {
+    ctx.strokeStyle = `hsla(${hue}, 85%, 60%, 0.22)`; ctx.lineWidth = 1;
+    for (let i = 0; i < Math.min(pts.length, 37); i++) for (let j = i + 1; j < Math.min(pts.length, 37); j++) {
+      ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+    }
+  }
+  pts.forEach((p, idx) => {
+    const isSpine = (p.m % 3 === 0), cHue = isSpine ? (hue + 180) % 360 : (hue + p.m * 40) % 360;
+    if (mode === 1) {
+      ctx.strokeStyle = `hsla(${cHue}, 85%, 60%, 0.35)`; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = `hsl(${cHue}, 92%, ${isSpine ? 72 : 60}%)`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, idx === 0 ? 4.5 : 2.8, 0, Math.PI * 2); ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
