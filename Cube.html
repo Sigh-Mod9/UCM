@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mod-9 Perfect Cymatic Cube</title>
+<style>
+  body { margin: 0; background: #050811; color: #f1f5f9; font-family: system-ui, sans-serif; display: grid; place-items: center; padding: 16px; }
+  canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1; background: #02040a; border: 1px solid #1e293b; border-radius: 12px; }
+  .controls { width: 100%; max-width: 640px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<canvas id="box" width="640" height="640"></canvas>
+<div class="controls">
+  <button id="tog" style="grid-column:span 4;padding:8px;background:#0ea5e9;color:#020617;font-weight:bold;border:0;border-radius:6px;cursor:pointer">Pause</button>
+  <label style="font-size:11px">X Hz<input id="fx" type="range" min="1" max="36" value="9" style="width:100%"></label>
+  <label style="font-size:11px">Y Hz<input id="fy" type="range" min="1" max="36" value="18" style="width:100%"></label>
+  <label style="font-size:11px">Z Hz<input id="fz" type="range" min="1" max="36" value="27" style="width:100%"></label>
+  <label style="font-size:11px">Density<input id="den" type="range" min="15" max="45" step="3" value="33" style="width:100%"></label>
+  <label style="font-size:11px">Yaw<input id="yaw" type="range" min="0" max="360" value="35" style="width:100%"></label>
+  <label style="font-size:11px">Pitch<input id="pitch" type="range" min="-85" max="85" value="22" style="width:100%"></label>
+  <label style="font-size:11px">Zoom<input id="zoom" type="range" min="0.5" max="2.2" step="0.1" value="1" style="width:100%"></label>
+  <label style="font-size:11px">Hue<input id="hue" type="range" min="0" max="360" value="195" style="width:100%"></label>
+</div>
+<script>
+const g=id=>document.getElementById(id),ctx=g('box').getContext('2d');
+let run=true,t=0,drag=false,lx=0,ly=0;
+g('tog').onclick=()=>{run=!run;g('tog').textContent=run?'Pause':'Play'};
+g('box').onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY};
+window.onpointerup=()=>drag=false;
+window.onpointermove=e=>{if(!drag)return;g('yaw').value=(+g('yaw').value+(e.clientX-lx)*0.5+360)%360;g('pitch').value=Math.max(-85,Math.min(85,+g('pitch').value+(e.clientY-ly)*0.5));lx=e.clientX;ly=e.clientY};
+const corners=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[-1,1].map(c=>[a,b,c])));
+function proj(x,y,z,cy,sy,cp,sp,sc){const x1=x*cy-z*sy,z1=x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,p=2.6/(2.6+z2);return[320+x1*sc*p,320+y2*sc*p,z2,p]}
+function loop(){
+  const fx=+g('fx').value,fy=+g('fy').value,fz=+g('fz').value,n=+g('den').value,zm=+g('zoom').value,hue=+g('hue').value;
+  const yaw=+g('yaw').value*Math.PI/180,pitch=+g('pitch').value*Math.PI/180,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),sc=230*zm;
+  ctx.fillStyle='rgba(2,4,10,0.35)';ctx.fillRect(0,0,640,640);
+  ctx.strokeStyle='rgba(56,189,248,0.35)';ctx.beginPath();
+  corners.forEach((a,i)=>corners.slice(i+1).forEach(b=>{if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])===2){const p1=proj(...a,cy,sy,cp,sp,sc),p2=proj(...b,cy,sy,cp,sp,sc);ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1])}}));
+  ctx.stroke();
+  for(let i=0;i<n;i++){const x=(i/(n-1))*2-1,wx=Math.cos(fx*Math.PI*x);for(let j=0;j<n;j++){const y=(j/(n-1))*2-1,wy=Math.cos(fy*Math.PI*y);for(let k=0;k<n;k++){const z=(k/(n-1))*2-1,amp=wx*wy*Math.cos(fz*Math.PI*z)*Math.cos(t);if(Math.abs(amp)<0.028){const[px,py,z2,p]=proj(x,y,z,cy,sy,cp,sp,sc);ctx.fillStyle=`hsla(${(hue+z2*70+Math.abs(amp)*400)%360},90%,62%,${0.4*p})`;ctx.fillRect(px,py,2.2*p,2.2*p)}}}}
+  if(run)t+=0.035;requestAnimationFrame(loop);
+}loop();
+</script></body></html>
