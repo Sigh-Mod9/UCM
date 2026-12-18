@@ -41,4 +41,11 @@ function loop(){
         }}}}
   t+=0.035;requestAnimationFrame(loop);
 }loop();
+  <canvas id="chamber" width="640" height="640" style="width:100%;max-width:640px;aspect-ratio:1/1;background:#03070e"></canvas>
+<button onclick="live=!live">Toggle Motion</button>
+<script>
+let live=true,theta=0;const box=chamber.getContext('2d'),verts=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[-1,1].map(c=>[a,b,c])));
+// Loop over 15..45³ grid & 1..36 Hz sliders (X=9,Y=18,Z=27); project (320+x1*240*z, 320+y2*240*z), stroke 12 edges (sum |Δ|=2), plot nodes where |cos(wx*x)*cos(wy*y)*cos(wz*z)*cos(theta)| < 0.028
+</script>
+
 </script></body></html>
