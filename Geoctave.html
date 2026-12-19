@@ -45,7 +45,8 @@ const SPOKES = [
   { n:'G#', s:8,  bk:1 }, { n:'A',  s:9,  bk:0 }, { n:'A#', s:10, bk:1 },
   { n:'B',  s:11, bk:0 }, { n:'C',  s:0,  bk:0 }, { n:'C#', s:1,  bk:1 }
 ];
-const RADII =; // Inner = Oct 3, Mid = Oct 4, Outer = Oct 5
+const RADII = new Array(105, 175, 245);
+
 let actx = null, root = 0, octIdx = 1, mirror = false, pulse = 0, activeSet = new Set(['0:1', '4:1', '7:1']);
 
 function buildChord() {
