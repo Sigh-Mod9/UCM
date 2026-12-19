@@ -36,13 +36,20 @@
 </div>
 <script>
 const g = id => document.getElementById(id), ctx = g('cv').getContext('2d');
-const MODES = ['Spiral Dots', 'Flower Rings', 'Metatron Web'];
+const MODES = ['Spiral Dots', 'Flower Rings', 'Star / Metatron Web'];
 function setPreset(a, n, w) { g('ang').value = a; g('cnt').value = n; g('web').value = w; g('spd').value = 0; }
 
- function getNodes(angDeg, n, scale) {
+function getNodes(angDeg, n, scale) {
   const pts = [{ x: 320, y: 320, m: 0 }];
   if (Math.abs(angDeg - 60) < 0.25) {
-    const step = 62 * scale;
+    const step = (n <= 13 ? 72 : 52) * scale;
+    if (n === 13) {
+      for (let r = 1; r <= 2; r++) for (let s = 0; s < 6; s++) {
+        const a = (s * 60 * Math.PI) / 180;
+        pts.push({ x: 320 + Math.cos(a) * r * step, y: 320 + Math.sin(a) * r * step, m: pts.length % 9 });
+      }
+      return pts;
+    }
     for (let ring = 1; pts.length < n; ring++) {
       const count = 6 * ring;
       for (let k = 0; k < count && pts.length < n; k++) {
@@ -70,10 +77,11 @@ function draw() {
   g('va').textContent = ang.toFixed(2) + '°'; g('vn').textContent = n; g('vr').textContent = sc.toFixed(2);
   g('vw').textContent = MODES[mode]; g('vs').textContent = spd.toFixed(3); g('vh').textContent = hue + '°';
   ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, 640, 640);
-  const pts = getNodes(ang, n, sc), ringR = (285 / Math.sqrt(Math.max(n, 7))) * sc;
+  const pts = getNodes(ang, n, sc), ringR = (Math.abs(ang - 60) < 0.25 ? (n <= 13 ? 72 : 52) : 285 / Math.sqrt(Math.max(n, 7))) * sc;
   if (mode === 2) {
-    ctx.strokeStyle = `hsla(${hue}, 85%, 60%, 0.22)`; ctx.lineWidth = 1;
-    for (let i = 0; i < Math.min(pts.length, 37); i++) for (let j = i + 1; j < Math.min(pts.length, 37); j++) {
+    ctx.strokeStyle = `hsla(${hue}, 85%, 60%, ${n <= 19 ? 0.38 : 0.16})`; ctx.lineWidth = 1.1;
+    const lim = Math.min(pts.length, 64);
+    for (let i = 0; i < lim; i++) for (let j = i + 1; j < lim; j++) {
       ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
     }
   }
