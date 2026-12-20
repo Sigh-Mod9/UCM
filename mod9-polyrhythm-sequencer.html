@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mod-9 Polyrhythmic Geometry Sequencer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131822;
+    --border: #232c3d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --gold: #f5b041;
+    --kick: #ff5c5c;
+    --snare: #38bdf8;
+    --hat: #a855f7;
+    --accent: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 18px;
+    max-width: 900px;
+  }
+  header h1 {
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+    width: 100%;
+    max-width: 1060px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    max-width: 540px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+  }
+  .transport {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 14px;
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  button {
+    background: #1f2937;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #2d3748; }
+  button.primary {
+    background: var(--accent);
+    color: #06110c;
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: #0ea572; }
+  button.active-mute {
+    background: #7f1d1d;
+    border-color: #ef4444;
+    color: #fecaca;
+  }
+  .bpm-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0d1117;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .bpm-box input[type="range"] { width: 100px; accent-color: var(--gold); }
+  .controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .layer-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    border-left-width: 4px;
+  }
+  .layer-kick { border-left-color: var(--kick); }
+  .layer-snare { border-left-color: var(--snare); }
+  .layer-hat { border-left-color: var(--hat); }
+  .layer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .layer-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .control-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label { color: var(--muted); font-size: 0.76rem; }
+  select, input[type="number"] {
+    background: #0d1117;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.83rem;
+  }
+  .telemetry {
+    margin-top: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MOD-9 GEOMETRIC POLYRHYTHM SEQUENCER</h1>
+  <p>9 Spokes (40° Wedges) • Top 0/9 Trigger Gate • Counter-Rotating Polygons &amp; Fixed Beat Multipliers</p>
+</header>
+
+<div class="workspace">
+  <div class="canvas-card">
+    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+    <div class="transport">
+      <button id="playBtn" class="primary">Play Audio</button>
+      <button id="syncBtn">Sync / Reset to 0/9</button>
+      <div class="bpm-box">
+        <label for="bpmSlider">BPM</label>
+        <input type="range" id="bpmSlider" min="40" max="220" value="110">
+        <span id="bpmVal">110</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-col">
+    <!-- Outer Layer: Kick -->
+    <div class="layer-card layer-kick">
+      <div class="layer-header">
+        <div class="layer-title"><span class="dot" style="background:var(--kick)"></span>Outer Ring — Kick</div>
+        <button id="muteKick">Mute</button>
+      </div>
+      <div class="control-grid">
+        <div class="field">
+          <label>Polygon Vertices</label>
+          <select id="sidesKick">
+            <option value="2">2 (Line)</option>
+            <option value="3">3 (Triangle)</option>
+            <option value="4" selected>4 (Square)</option>
+            <option value="5">5 (Pentagon)</option>
+            <option value="6">6 (Hexagon)</option>
+            <option value="7">7 (Heptagon)</option>
+            <option value="8">8 (Octagon)</option>
+            <option value="9">9 (Nonagon)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fixed Timing Ratio</label>
+          <select id="multKick">
+            <option value="0.5">0.5x (Half)</option>
+            <option value="1" selected>1x (Quarter)</option>
+            <option value="1.5">1.5x (Dotted)</option>
+            <option value="2">2x (Eighth)</option>
+            <option value="3">3x (Triplet)</option>
+            <option value="4">4x (Sixteenth)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rotation Direction</label>
+          <select id="dirKick">
+            <option value="1" selected>Clockwise (+)</option>
+            <option value="-1">Counter-Clockwise (-)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Phase Offset</label>
+          <select id="offsetKick">
+            <option value="0" selected>0° (On Gate)</option>
+            <option value="0.5">Half-Step (Off-Beat)</option>
+            <option value="0.25">Quarter-Step</option>
+          </select>
+        </div>
+      </div>
+      <div class="telemetry">
+        <span id="telKickAngle">Angle: 0.0°</span>
+        <span id="telKickHits">Triggers: 0</span>
+      </div>
+    </div>
+
+    <!-- Middle Layer: Snare -->
+    <div class="layer-card layer-snare">
+      <div class="layer-header">
+        <div class="layer-title"><span class="dot" style="background:var(--snare)"></span>Middle Ring — Snare</div>
+        <button id="muteSnare">Mute</button>
+      </div>
+      <div class="control-grid">
+        <div class="field">
+          <label>Polygon Vertices</label>
+          <select id="sidesSnare">
+            <option value="2">2 (Line)</option>
+            <option value="3" selected>3 (Triangle)</option>
+            <option value="4">4 (Square)</option>
+            <option value="5">5 (Pentagon)</option>
+            <option value="6">6 (Hexagon)</option>
+            <option value="7">7 (Heptagon)</option>
+            <option value="8">8 (Octagon)</option>
+            <option value="9">9 (Nonagon)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fixed Timing Ratio</label>
+          <select id="multSnare">
+            <option value="0.5">0.5x (Half)</option>
+            <option value="1" selected>1x (Quarter)</option>
+            <option value="1.5">1.5x (Dotted)</option>
+            <option value="2">2x (Eighth)</option>
+            <option value="3">3x (Triplet)</option>
+            <option value="4">4x (Sixteenth)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rotation Direction</label>
+          <select id="dirSnare">
+            <option value="1">Clockwise (+)</option>
+            <option value="-1" selected>Counter-Clockwise (-)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Phase Offset</label>
+          <select id="offsetSnare">
+            <option value="0" selected>0° (On Gate)</option>
+            <option value="0.5">Half-Step (Off-Beat)</option>
+            <option value="0.25">Quarter-Step</option>
+          </select>
+        </div>
+      </div>
+      <div class="telemetry">
+        <span id="telSnareAngle">Angle: 0.0°</span>
+        <span id="telSnareHits">Triggers: 0</span>
+      </div>
+    </div>
+
+    <!-- Inner Layer: Hi-Hat -->
+    <div class="layer-card layer-hat">
+      <div class="layer-header">
+        <div class="layer-title"><span class="dot" style="background:var(--hat)"></span>Inner Ring — Hi-Hat</div>
+        <button id="muteHat">Mute</button>
+      </div>
+      <div class="control-grid">
+        <div class="field">
+          <label>Polygon Vertices</label>
+          <select id="sidesHat">
+            <option value="2">2 (Line)</option>
+            <option value="3">3 (Triangle)</option>
+            <option value="4" selected>4 (Square)</option>
+            <option value="5">5 (Pentagon)</option>
+            <option value="6">6 (Hexagon)</option>
+            <option value="7">7 (Heptagon)</option>
+            <option value="8">8 (Octagon)</option>
+            <option value="9">9 (Nonagon)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fixed Timing Ratio</label>
+          <select id="multHat">
+            <option value="0.5">0.5x (Half)</option>
+            <option value="1" selected>1x (Quarter)</option>
+            <option value="1.5">1.5x (Dotted)</option>
+            <option value="2">2x (Eighth)</option>
+            <option value="3">3x (Triplet)</option>
+            <option value="4">4x (Sixteenth)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rotation Direction</label>
+          <select id="dirHat">
+            <option value="1" selected>Clockwise (+)</option>
+            <option value="-1">Counter-Clockwise (-)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Phase Offset</label>
+          <select id="offsetHat">
+            <option value="0">0° (On Gate)</option>
+            <option value="0.5" selected>Half-Step (Between Kicks)</option>
+            <option value="0.25">Quarter-Step</option>
+          </select>
+        </div>
+      </div>
+      <div class="telemetry">
+        <span id="telHatAngle">Angle: 0.0°</span>
+        <span id="telHatHits">Triggers: 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const CX = W / 2;
+  const CY = H / 2;
+  const TWO_PI = Math.PI * 2;
+
+  let audioCtx = null;
+  let isPlaying = false;
+  let bpm = 110;
+  let lastTime = performance.now();
+  let gateFlash = 0;
+
+  const layers = [
+    {
+      id: 'Kick',
+      radius: 215,
+      color: '#ff5c5c',
+      sides: 4,
+      mult: 1,
+      dir: 1,
+      offsetFrac: 0,
+      phaseCycles: 0,
+      lastStepIndex: -1,
+      muted: false,
+      hits: 0,
+      flash: 0
+    },
+    {
+      id: 'Snare',
+      radius: 150,
+      color: '#38bdf8',
+      sides: 3,
+      mult: 1,
+      dir: -1,
+      offsetFrac: 0,
+      phaseCycles: 0,
+      lastStepIndex: -1,
+      muted: false,
+      hits: 0,
+      flash: 0
+    },
+    {
+      id: 'Hat',
+      radius: 88,
+      color: '#a855f7',
+      sides: 4,
+      mult: 1,
+      dir: 1,
+      offsetFrac: 0.5,
+      phaseCycles: 0,
+      lastStepIndex: -1,
+      muted: false,
+      hits: 0,
+      flash: 0
+    }
+  ];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playDrum(type) {
+    if (!audioCtx || !isPlaying) return;
+    const now = audioCtx.currentTime;
+
+    if (type === 'Kick') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      gain.gain.setValueAtTime(0.9, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.29);
+    } else if (type === 'Snare') {
+      const bufferSize = audioCtx.sampleRate * 0.16;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(900, now);
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start(now);
+
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+      oscGain.gain.setValueAtTime(0.35, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(oscGain);
+      oscGain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    } else if (type === 'Hat') {
+      const bufferSize = audioCtx.sampleRate * 0.06;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(6500, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+  }
+
+  function resetAll() {
+    layers.forEach(layer => {
+      layer.phaseCycles = 0;
+      layer.lastStepIndex = -1;
+      layer.hits = 0;
+      layer.flash = 0;
+      document.getElementById('tel' + layer.id + 'Hits').textContent = 'Triggers: 0';
+    });
+    gateFlash = 0;
+  }
+
+  // Bind UI controls
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => {
+    ensureAudio();
+    isPlaying = !isPlaying;
+    playBtn.textContent = isPlaying ? 'Pause' : 'Play Audio';
+    playBtn.classList.toggle('primary', !isPlaying);
+    if (isPlaying) lastTime = performance.now();
+  });
+
+  document.getElementById('syncBtn').addEventListener('click', () => {
+    resetAll();
+  });
+
+  const bpmSlider = document.getElementById('bpmSlider');
+  const bpmVal = document.getElementById('bpmVal');
+  bpmSlider.addEventListener('input', e => {
+    bpm = parseInt(e.target.value, 10);
+    bpmVal.textContent = bpm;
+  });
+
+  layers.forEach(layer => {
+    const id = layer.id;
+    document.getElementById('sides' + id).addEventListener('change', e => {
+      layer.sides = parseInt(e.target.value, 10);
+      layer.lastStepIndex = Math.floor((layer.phaseCycles + layer.offsetFrac) * layer.sides);
+    });
+    document.getElementById('mult' + id).addEventListener('change', e => {
+      layer.mult = parseFloat(e.target.value);
+    });
+    document.getElementById('dir' + id).addEventListener('change', e => {
+      layer.dir = parseInt(e.target.value, 10);
+    });
+    document.getElementById('offset' + id).addEventListener('change', e => {
+      layer.offsetFrac = parseFloat(e.target.value);
+      layer.lastStepIndex = Math.floor((layer.phaseCycles + layer.offsetFrac) * layer.sides);
+    });
+    const muteBtn = document.getElementById('mute' + id);
+    muteBtn.addEventListener('click', () => {
+      layer.muted = !layer.muted;
+      muteBtn.classList.toggle('active-mute', layer.muted);
+      muteBtn.textContent = layer.muted ? 'Muted' : 'Mute';
+    });
+  });
+
+  function update(dt) {
+    if (isPlaying) {
+      // At mult = 1, one vertex crosses 0/9 every quarter note (bpm / 60 beats per sec).
+      // So full rotation rate in cycles/sec = (beatsPerSec * mult) / sides.
+      const beatsPerSec = bpm / 60;
+      layers.forEach(layer => {
+        const cyclesPerSec = (beatsPerSec * layer.mult) / layer.sides;
+        layer.phaseCycles += cyclesPerSec * dt;
+
+        const vertexPosition = (layer.phaseCycles + layer.offsetFrac) * layer.sides;
+        const stepIdx = Math.floor(vertexPosition + 1e-6);
+
+        if (stepIdx > layer.lastStepIndex) {
+          layer.lastStepIndex = stepIdx;
+          layer.hits += 1;
+          layer.flash = 1.0;
+          gateFlash = 1.0;
+          document.getElementById('tel' + layer.id + 'Hits').textContent = 'Triggers: ' + layer.hits;
+          if (!layer.muted) {
+            playDrum(layer.id);
+          }
+        }
+      });
+    }
+
+    layers.forEach(l => { l.flash = Math.max(0, l.flash - dt * 5); });
+    gateFlash = Math.max(0, gateFlash - dt * 5);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Outer subtle ring
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(CX, CY, 250, 0, TWO_PI);
+    ctx.stroke();
+
+    // 9 Spokes (40° wedges)
+    for (let i = 0; i < 9; i++) {
+      const deg = i * 40;
+      const rad = (deg - 90) * (Math.PI / 180);
+      const isTriad = (i === 0 || i === 3 || i === 6);
+
+      ctx.strokeStyle = isTriad ? 'rgba(245, 176, 65, 0.45)' : 'rgba(139, 148, 158, 0.22)';
+      ctx.lineWidth = isTriad ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(CX, CY);
+      ctx.lineTo(CX + Math.cos(rad) * 250, CY + Math.sin(rad) * 250);
+      ctx.stroke();
+
+      // Spoke label
+      const lx = CX + Math.cos(rad) * 272;
+      const ly = CY + Math.sin(rad) * 272;
+      ctx.fillStyle = isTriad ? '#f5b041' : '#8b949e';
+      ctx.font = isTriad ? 'bold 14px sans-serif' : '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(i === 0 ? '0/9' : String(i), lx, ly);
+    }
+
+    // Static 0-3-6 reference triangle
+    ctx.strokeStyle = 'rgba(245, 176, 65, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    [0, 3, 6].forEach((idx, k) => {
+      const rad = (idx * 40 - 90) * (Math.PI / 180);
+      const x = CX + Math.cos(rad) * 250;
+      const y = CY + Math.sin(rad) * 250;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+
+    // Top 0/9 Trigger Gate Beam
+    ctx.save();
+    ctx.strokeStyle = gateFlash > 0.05
+      ? `rgba(245, 176, 65, ${0.45 + gateFlash * 0.55})`
+      : 'rgba(245, 176, 65, 0.5)';
+    ctx.lineWidth = 3 + gateFlash * 4;
+    if (gateFlash > 0.05) {
+      ctx.shadowColor = '#f5b041';
+      ctx.shadowBlur = 16 * gateFlash;
+    }
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.lineTo(CX, CY - 255);
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw each rotating polygon layer
+    layers.forEach(layer => {
+      // Orbit track
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(CX, CY, layer.radius, 0, TWO_PI);
+      ctx.stroke();
+
+      const totalRad = layer.dir * (layer.phaseCycles + layer.offsetFrac) * TWO_PI;
+      const degDisplay = (((totalRad * 180 / Math.PI) % 360) + 360) % 360;
+      document.getElementById('tel' + layer.id + 'Angle').textContent = 'Angle: ' + degDisplay.toFixed(1) + '°';
+
+      const pts = [];
+      for (let v = 0; v < layer.sides; v++) {
+        const theta = -Math.PI / 2 + totalRad + (v * TWO_PI) / layer.sides;
+        pts.push({
+          x: CX + Math.cos(theta) * layer.radius,
+          y: CY + Math.sin(theta) * layer.radius
+        });
+      }
+
+      // Polygon edges
+      ctx.save();
+      ctx.strokeStyle = layer.muted ? 'rgba(139,148,158,0.35)' : layer.color;
+      ctx.lineWidth = 2.5 + layer.flash * 2.5;
+      if (layer.flash > 0.05 && !layer.muted) {
+        ctx.shadowColor = layer.color;
+        ctx.shadowBlur = 15 * layer.flash;
+      }
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Vertex nodes
+      pts.forEach(p => {
+        ctx.fillStyle = layer.muted ? '#4b5563' : layer.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6 + layer.flash * 3, 0, TWO_PI);
+        ctx.fill();
+        ctx.strokeStyle = '#0b0e14';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    });
+
+    // Center hub (0,0,0)
+    ctx.fillStyle = '#0b0e14';
+    ctx.strokeStyle = '#f5b041';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(CX, CY, 12, 0, TWO_PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
