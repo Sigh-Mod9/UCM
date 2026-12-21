@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>9-Octave 12-Spoke D-Axis Harmonic Periodic Wheel | @Sol_Sigh</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #050914;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 14px 12px 24px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f8fafc;
+    font-weight: 700;
+  }
+  .sub {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .wheel-wrap {
+    width: 100%;
+    max-width: 680px;
+    aspect-ratio: 1 / 1;
+    position: relative;
+    margin: 4px auto;
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .node-circle {
+    cursor: pointer;
+    transition: r 0.1s ease, filter 0.1s ease;
+  }
+  .node-label {
+    pointer-events: none;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .spoke-tip {
+    font-weight: 800;
+    font-size: 15px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    cursor: pointer;
+  }
+  .panel {
+    width: 100%;
+    max-width: 680px;
+    background: #0b1222;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .el-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .el-sym {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #38bdf8;
+  }
+  .el-sym.amber { color: #fbbf24; }
+  .el-meta {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+  }
+  .el-freq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88rem;
+    color: #38bdf8;
+    background: #0f172a;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid #1e293b;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .step-group, .wave-group, .action-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  button, select {
+    background: #131c31;
+    color: #e2e8f0;
+    border: 1px solid #28354f;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  }
+  button:hover, select:hover {
+    background: #1b2844;
+    border-color: #38bdf8;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  button.primary:hover { background: #0369a1; }
+  footer {
+    margin-top: 14px;
+    font-size: 0.75rem;
+    color: #64748b;
+    text-align: center;
+  }
+  footer a { color: #38bdf8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>12-Spoke D-Axis Harmonic Periodic Wheel</h1>
+  <div class="sub">9 Octaves (108 Nodes) &middot; Chromatic Families &amp; Beta-Decay Hinges</div>
+</header>
+
+<div class="wheel-wrap">
+  <svg id="wheel" viewBox="0 0 800 800"></svg>
+</div>
+
+<div class="panel">
+  <div class="readout-row">
+    <div class="el-main">
+      <span id="elSym" class="el-sym">H</span>
+      <span id="elMeta" class="el-meta">Spoke D (1/9) &middot; Oct 1 &middot; Halogens / Monovalent</span>
+    </div>
+    <div id="elFreq" class="el-freq">D1 &middot; 36.71 Hz</div>
+  </div>
+
+  <div class="controls">
+    <div class="step-group">
+      <button id="prevBtn" title="Step Backward (-1 Semitone)">&#9664; Step</button>
+      <button id="playBtn" class="primary">Play Note</button>
+      <button id="nextBtn" title="Step Forward (+1 Semitone)">Step &#9654;</button>
+    </div>
+
+    <div class="action-group">
+      <button id="sweepBtn">9-Octave Sweep</button>
+      <select id="waveSelect" aria-label="Waveform">
+        <option value="triangle" selected>Triangle</option>
+        <option value="sine">Sine</option>
+        <option value="sawtooth">Sawtooth</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Original Concept &amp; Harmonic Model by <a href="https://x.com/Sol_Sigh" target="_blank" rel="noopener">@Sol_Sigh</a> &middot; <a href="https://github.com/Sigh-Mod9/UCM" target="_blank" rel="noopener">Sigh-Mod9/UCM</a>
+</footer>
+
+<script>
+(function() {
+  const SPOKES = [
+    { note: "D",  type: "white", group: "Halogens (1 Valence)",         els: ["H",  "F",   "Cl",  "Br",  "I",   "At",  "Ts",  "Uus", "D9"] },
+    { note: "D#", type: "amber", group: "Beta-Decay Hinge",             els: ["3H", "20F", "38Cl","82Br","131I","211At","295Ts","H8", "H9"] },
+    { note: "E",  type: "white", group: "Noble Gases (Full Shell)",     els: ["He", "Ne",  "Ar",  "Kr",  "Xe",  "Rn",  "Og",  "Uuo", "E9"] },
+    { note: "F",  type: "white", group: "Alkali Metals (1 Valence)",    els: ["Li", "Na",  "K",   "Rb",  "Cs",  "Fr",  "Uue", "F8",  "F9"] },
+    { note: "F#", type: "amber", group: "Beta-Decay Hinge",             els: ["8Li","24Na","42K", "87Rb","134Cs","223Fr","B7", "B8",  "B9"] },
+    { note: "G",  type: "white", group: "Alkaline Earths (2 Valence)",  els: ["Be", "Mg",  "Ca",  "Sr",  "Ba",  "Ra",  "Ubn", "G8",  "G9"] },
+    { note: "G#", type: "amber", group: "Beta-Decay Hinge",             els: ["10Be","27Mg","45Ca","90Sr","137Ba","226Ra","G7","G8*", "G9*"] },
+    { note: "A",  type: "white", group: "Group 3 Trivalents (3 Val.)",  els: ["B",  "Al",  "Sc",  "Y",   "La",  "Ac",  "Ubt", "A8",  "A9"] },
+    { note: "A#", type: "amber", group: "Beta-Decay Hinge",             els: ["12B","28Al","46Sc","91Y", "140La","227Ac","A7", "A8*", "A9*"] },
+    { note: "B",  type: "white", group: "Group 4 Tetravalents (4 Val.)",els: ["C",  "Si",  "Ti",  "Zr",  "Hf",  "Rf",  "Ubq", "B8*", "B9*"] },
+    { note: "C",  type: "white", group: "Group 5 Pentavalents (5 Val.)",els: ["N",  "P",   "V",   "Nb",  "Ta",  "Db",  "Ubp", "C8",  "C9"] },
+    { note: "C#", type: "gold",  group: "Group 6 Chemical Hinge (6 V.)",els: ["O",  "S",   "Cr",  "Mo",  "W",   "Sg",  "Ubh", "C#8", "C#9"] }
+  ];
+
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const NUM_RINGS = 9;
+  const CX = 400, CY = 400;
+  const R_MIN = 54, R_MAX = 342;
+  const R_STEP = (R_MAX - R_MIN) / (NUM_RINGS - 1);
+
+  let currentIdx = 0; // 0..107 (ring * 12 + spoke)
+  let audioCtx = null;
+  let isDragging = false;
+  const nodeEls = [];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function midiFromIndex(idx) {
+    const ring = Math.floor(idx / 12);
+    const spoke = idx % 12;
+    return 26 + ring * 12 + spoke; // MIDI 26 = D1 (36.71 Hz) up to MIDI 133 = C#10
+  }
+
+  function freqFromMidi(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function noteLabelFromMidi(midi) {
+    const name = NOTE_NAMES[midi % 12];
+    const oct = Math.floor(midi / 12) - 1;
+    return name + oct;
+  }
+
+  function playTone(idx, duration = 0.55) {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const midi = midiFromIndex(idx);
+    const freq = freqFromMidi(midi);
+    const wave = document.getElementById("waveSelect").value;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Click-free envelope
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function selectIndex(idx, shouldPlay = true) {
+    idx = ((idx % 108) + 108) % 108;
+    currentIdx = idx;
+    const ring = Math.floor(idx / 12);
+    const spoke = idx % 12;
+    const sp = SPOKES[spoke];
+    const elName = sp.els[ring];
+    const midi = midiFromIndex(idx);
+    const freq = freqFromMidi(midi);
+
+    // Update UI
+    const symEl = document.getElementById("elSym");
+    symEl.textContent = elName;
+    symEl.className = "el-sym" + (sp.type !== "white" ? " amber" : "");
+    document.getElementById("elMeta").textContent =
+      `Spoke ${sp.note} · Ring ${ring + 1}/9 · ${sp.group}`;
+    document.getElementById("elFreq").textContent =
+      `${noteLabelFromMidi(midi)} · ${freq.toFixed(2)} Hz`;
+
+    // Update node visuals
+    nodeEls.forEach((item, i) => {
+      const isSel = i === idx;
+      const isSameSpoke = (i % 12) === spoke;
+      const sType = SPOKES[i % 12].type;
+      const baseFill = sType === "white" ? "#0f2942" : (sType === "gold" ? "#3b2c0a" : "#2c1a08");
+      const baseStroke = sType === "white" ? "#38bdf8" : (sType === "gold" ? "#facc15" : "#f59e0b");
+
+      if (isSel) {
+        item.circle.setAttribute("fill", baseStroke);
+        item.circle.setAttribute("stroke", "#ffffff");
+        item.circle.setAttribute("stroke-width", "2.2");
+        item.text.setAttribute("fill", "#050914");
+      } else {
+        item.circle.setAttribute("fill", isSameSpoke ? "#163859" : baseFill);
+        item.circle.setAttribute("stroke", baseStroke);
+        item.circle.setAttribute("stroke-width", isSameSpoke ? "1.6" : "1.1");
+        item.text.setAttribute("fill", sType === "white" ? "#e0f2fe" : "#fef3c7");
+      }
+    });
+
+    if (shouldPlay) playTone(idx);
+  }
+
+  // Build SVG
+  const svg = document.getElementById("wheel");
+  const NS = "http://www.w3.org/2000/svg";
+
+  function addEl(tag, attrs, parent = svg) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    parent.appendChild(el);
+    return el;
+  }
+
+  // Concentric rings
+  for (let r = 0; r < NUM_RINGS; r++) {
+    addEl("circle", {
+      cx: CX, cy: CY, r: R_MIN + r * R_STEP,
+      fill: "none",
+      stroke: r === 0 ? "#1e3a5f" : "#132038",
+      "stroke-width": r % 3 === 0 ? "1.3" : "0.8"
+    });
+  }
+
+  // Spokes & Tip Labels
+  for (let s = 0; s < 12; s++) {
+    const angle = (s * 30 - 90) * (Math.PI / 180);
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const sp = SPOKES[s];
+    const color = sp.type === "white" ? "#38bdf8" : (sp.type === "gold" ? "#facc15" : "#f59e0b");
+
+    addEl("line", {
+      x1: CX + (R_MIN - 14) * cos,
+      y1: CY + (R_MIN - 14) * sin,
+      x2: CX + (R_MAX + 18) * cos,
+      y2: CY + (R_MAX + 18) * sin,
+      stroke: sp.type === "white" ? "#1e3a5f" : "#3a2810",
+      "stroke-width": sp.type === "white" ? "1.2" : "0.9",
+      "stroke-dasharray": sp.type === "amber" ? "3,3" : "none"
+    });
+
+    const tip = addEl("text", {
+      x: CX + (R_MAX + 36) * cos,
+      y: CY + (R_MAX + 36) * sin,
+      fill: color,
+      class: "spoke-tip"
+    });
+    tip.textContent = sp.note;
+    tip.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const currentRing = Math.floor(currentIdx / 12);
+      selectIndex(currentRing * 12 + s, true);
+    });
+  }
+
+  // Center Hub
+  addEl("circle", { cx: CX, cy: CY, r: 28, fill: "#0b1528", stroke: "#38bdf8", "stroke-width": "1.5" });
+  const hubTxt = addEl("text", {
+    x: CX, y: CY, fill: "#38bdf8", "font-size": "11", "font-weight": "800",
+    "text-anchor": "middle", "dominant-baseline": "central"
+  });
+  hubTxt.textContent = "D-AXIS";
+
+  // 108 Nodes (ring 0..8, spoke 0..11)
+  for (let r = 0; r < NUM_RINGS; r++) {
+    const radius = R_MIN + r * R_STEP;
+    const nodeR = 11.5 + r * 0.48; // scales gently outward from 11.5px to 15.3px
+    for (let s = 0; s < 12; s++) {
+      const idx = r * 12 + s;
+      const angle = (s * 30 - 90) * (Math.PI / 180);
+      const nx = CX + radius * Math.cos(angle);
+      const ny = CY + radius * Math.sin(angle);
+      const sp = SPOKES[s];
+      const label = sp.els[r];
+
+      const circle = addEl("circle", {
+        cx: nx, cy: ny, r: nodeR,
+        class: "node-circle",
+        "data-idx": idx
+      });
+      const text = addEl("text", {
+        x: nx, y: ny,
+        "font-size": label.length >= 4 ? "7.8" : (label.length === 3 ? "8.8" : "10"),
+        class: "node-label"
+      });
+      text.textContent = label;
+
+      circle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isDragging = true;
+        selectIndex(idx, true);
+      });
+      circle.addEventListener("pointerenter", () => {
+        if (isDragging && currentIdx !== idx) {
+          selectIndex(idx, true);
+        }
+      });
+
+      nodeEls[idx] = { circle, text };
+    }
+  }
+
+  window.addEventListener("pointerup", () => { isDragging = false; });
+
+  // Touch glide across SVG
+  svg.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    if (target && target.dataset && target.dataset.idx !== undefined) {
+      const idx = parseInt(target.dataset.idx, 10);
+      if (idx !== currentIdx) selectIndex(idx, true);
+    }
+  });
+
+  // Buttons & Keyboard Arrows
+  document.getElementById("prevBtn").addEventListener("click", () => selectIndex(currentIdx - 1, true));
+  document.getElementById("nextBtn").addEventListener("click", () => selectIndex(currentIdx + 1, true));
+  document.getElementById("playBtn").addEventListener("click", () => playTone(currentIdx, 0.65));
+
+  document.getElementById("sweepBtn").addEventListener("click", () => {
+    ensureAudio();
+    const spoke = currentIdx % 12;
+    for (let r = 0; r < NUM_RINGS; r++) {
+      setTimeout(() => {
+        selectIndex(r * 12 + spoke, true);
+      }, r * 140);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      selectIndex(currentIdx - 1, true);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      selectIndex(currentIdx + 1, true);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      selectIndex(currentIdx + 12, true);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      selectIndex(currentIdx - 12, true);
+    } else if (e.key === " ") {
+      e.preventDefault();
+      playTone(currentIdx, 0.65);
+    }
+  });
+
+  // Initialize selection silently without triggering audio before user gesture
+  selectIndex(0, false);
+})();
+</script>
+</body>
+</html>
