@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Helical Harmonic Periodic Spiral (9 Octaves · 108 Nodes) | @Sol_Sigh</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: #070b14;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    header h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+    }
+    header span {
+      font-size: 0.78rem;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .cam-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    button {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 56vh;
+      background: radial-gradient(circle at 50% 48%, #0f172a 0%, #050810 100%);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hint {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-size: 0.68rem;
+      color: #64748b;
+      pointer-events: none;
+    }
+    .step-bar {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 8px;
+    }
+    .step-btn {
+      background: #1e293b;
+      border-color: #334155;
+      font-size: 0.9rem;
+      padding: 11px 10px;
+    }
+    .ping-btn {
+      background: #0f2942;
+      border-color: #0284c7;
+      color: #7dd3fc;
+      font-size: 0.82rem;
+    }
+    .info-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-top {
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 0.7fr;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 8px;
+    }
+    .field-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+    .field-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .field-val.note { color: #38bdf8; text-align: right; }
+    .desc-text {
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: #cbd5e1;
+      min-height: 2.8em;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #475569;
+      padding: 4px 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>3D Helical Periodic Spiral</h1>
+      <span>9 Octaves · 108 Nodes · @Sol_Sigh</span>
+    </header>
+
+    <div class="cam-bar">
+      <button id="camSide" class="active">Side Elevation</button>
+      <button id="camIso">3/4 Helix</button>
+      <button id="camTop">Top-Down Wheel</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="helixCanvas"></canvas>
+      <div class="hint">Drag to rotate · Tap node to play</div>
+    </div>
+
+    <div class="step-bar">
+      <button class="step-btn" id="prevBtn">◀ Prev</button>
+      <button class="ping-btn" id="pingBtn">▶ Ping Note</button>
+      <button class="step-btn" id="nextBtn">Next ▶</button>
+    </div>
+
+    <div class="info-card">
+      <div class="info-top">
+        <div>
+          <div class="field-label">Number &amp; Element</div>
+          <div class="field-val" id="infoNum">1 · Hydrogen (H)</div>
+        </div>
+        <div>
+          <div class="field-label">Spoke Family</div>
+          <div class="field-val" id="infoFam">Halogens / Gate</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="field-label">Spoke Note</div>
+          <div class="field-val note" id="infoNote">D1</div>
+        </div>
+      </div>
+      <div class="desc-text" id="infoDesc">Monovalent 1-electron origin node anchoring the D rollover pillar across +8, +8, +18, +18, +32 shell steps.</div>
+    </div>
+
+    <footer>Sigh-Mod9 / UCM · @Sol_Sigh · 12-Spoke D-Axis Helical Projection</footer>
+  </div>
+
+  <script>
+    const SPOKES = [
+      { note: "D",  family: "Halogens / Gate",      type: "white" },
+      { note: "D#", family: "Sharp Hinge 1",        type: "sharp" },
+      { note: "E",  family: "Noble Gases",          type: "white" },
+      { note: "F",  family: "Alkali Metals",        type: "white" },
+      { note: "F#", family: "Sharp Hinge 2",        type: "sharp" },
+      { note: "G",  family: "Alkaline Earths",      type: "white" },
+      { note: "G#", family: "Sharp Hinge 3",        type: "sharp" },
+      { note: "A",  family: "Group 3 Trivalents",   type: "white" },
+      { note: "A#", family: "Sharp Hinge 4",        type: "sharp" },
+      { note: "B",  family: "Group 4 Tetravalents", type: "white" },
+      { note: "C",  family: "Group 5 Pentavalents", type: "white" },
+      { note: "C#", family: "Group 6 Ramp",         type: "ramp"  }
+    ];
+
+    const RAW_TURNS = [
+      // Turn 1 (Oct 1)
+      [
+        { label: "1", title: "1 · Hydrogen (H)", kind: "main", desc: "Monovalent origin node anchoring the D rollover pillar across +8, +8, +18, +18, +32 shell steps." },
+        { label: "β⁻", title: "β⁻ · Tritium Hinge", kind: "beta", desc: "Beta-minus nuclear bridge stepping one proton forward from Hydrogen into closed-shell Helium." },
+        { label: "2", title: "2 · Helium (He)", kind: "main", desc: "First closed-shell Noble Gas anchoring the inert E column (+8, +8, +18, +18, +32 vertical steps)." },
+        { label: "3", title: "3 · Lithium (Li)", kind: "main", desc: "Lightest +1 Alkali Metal opening the reactive F column (+8, +8, +18, +18, +32 shell cadence)." },
+        { label: "β⁻", title: "β⁻ · 8Li Decay Hinge", kind: "beta", desc: "Beta-minus hinge spacing s1 Alkali donors from paired s2 Alkaline Earths on G." },
+        { label: "4", title: "4 · Beryllium (Be)", kind: "main", desc: "First +2 Alkaline Earth metal anchoring the G pillar across all nine helical turns." },
+        { label: "β⁻", title: "β⁻ · 10Be Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping from divalent s-block metals into trivalent Group 3." },
+        { label: "5", title: "5 · Boron (B)", kind: "main", desc: "Trivalent +3 metalloid anchoring the Group 3 vertical column on spoke A." },
+        { label: "β⁻", title: "β⁻ · 12B Decay Hinge", kind: "beta", desc: "Beta-minus hinge stepping trivalent Boron into four-bond tetravalent Carbon." },
+        { label: "6", title: "6 · Carbon (C)", kind: "main", desc: "Four-bond organic backbone anchoring the Group 4 tetravalent column on spoke B." },
+        { label: "7", title: "7 · Nitrogen (N)", kind: "main", desc: "Pentavalent 5-electron pnictogen anchoring the Group 5 vertical column on spoke C." },
+        { label: "8", title: "8 · Oxygen (O)", kind: "ramp", desc: "Bidirectional 6-electron hinge on C# sealing Turn 1 one half-step before D rollover." }
+      ],
+      // Turn 2 (Oct 2)
+      [
+        { label: "9", title: "9 · Fluorine (F)", kind: "main", desc: "Most electronegative Halogen (+8 above H), resetting the octave register on spoke D." },
+        { label: "β⁻", title: "β⁻ · 20F Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping reactive Fluorine into completely inert Neon." },
+        { label: "10", title: "10 · Neon (Ne)", kind: "main", desc: "Full-octet Noble Gas stacked +8 directly above Helium on the E pillar." },
+        { label: "11", title: "11 · Sodium (Na)", kind: "main", desc: "Soft +1 Alkali Metal stacked +8 above Lithium on the reactive F pillar." },
+        { label: "β⁻", title: "β⁻ · 24Na Decay Hinge", kind: "beta", desc: "Beta-minus spacer aligning +1 Sodium with +2 Magnesium on the G pillar." },
+        { label: "12", title: "12 · Magnesium (Mg)", kind: "main", desc: "Divalent +2 Alkaline Earth stacked +8 above Beryllium on spoke G." },
+        { label: "β⁻", title: "β⁻ · 27Mg Decay Hinge", kind: "beta", desc: "Beta-minus bridge linking s-block Magnesium to p-block trivalent Aluminum." },
+        { label: "13", title: "13 · Aluminum (Al)", kind: "main", desc: "Trivalent +3 metal stacked +8 above Boron on the Group 3 A pillar." },
+        { label: "β⁻", title: "β⁻ · 28Al Decay Hinge", kind: "beta", desc: "Beta-minus hinge stepping trivalent Aluminum into semiconductor Silicon." },
+        { label: "14", title: "14 · Silicon (Si)", kind: "main", desc: "Tetravalent crystal network element stacked +8 above Carbon on spoke B." },
+        { label: "15", title: "15 · Phosphorus (P)", kind: "main", desc: "Pentavalent energy-transfer nonmetal stacked +8 above Nitrogen on spoke C." },
+        { label: "16", title: "16 · Sulfur (S)", kind: "ramp", desc: "Hexavalent chalcogen stacked +8 above Oxygen on the C# register ramp." }
+      ],
+      // Turn 3 (Oct 3)
+      [
+        { label: "17", title: "17 · Chlorine (Cl)", kind: "main", desc: "Classic salt-forming Halogen stacked +8 above Fluorine on the D pillar." },
+        { label: "β⁻", title: "β⁻ · 38Cl Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping Chlorine across the shell closure into Argon." },
+        { label: "18", title: "18 · Argon (Ar)", kind: "main", desc: "Third-period Noble Gas stacked +8 above Neon on the inert E pillar." },
+        { label: "19", title: "19 · Potassium (K)", kind: "main", desc: "Highly reactive +1 Alkali Metal stacked +8 above Sodium on spoke F." },
+        { label: "β⁻", title: "β⁻ · 42K Decay Hinge", kind: "beta", desc: "Beta-minus spacer linking +1 Potassium to +2 Calcium on spoke G." },
+        { label: "20", title: "20 · Calcium (Ca)", kind: "main", desc: "Structural +2 Alkaline Earth stacked +8 above Magnesium on spoke G." },
+        { label: "β⁻", title: "β⁻ · 45Ca Decay Hinge", kind: "beta", desc: "Beta-minus bridge opening the first 3d transition column at Scandium." },
+        { label: "21", title: "21 · Scandium (Sc)", kind: "main", desc: "Trivalent +3 transition opener stacked +8 above Aluminum on spoke A." },
+        { label: "β⁻", title: "β⁻ · 46Sc Decay Hinge", kind: "beta", desc: "Beta-minus hinge stepping trivalent Scandium into tetravalent Titanium." },
+        { label: "22", title: "22 · Titanium (Ti)", kind: "main", desc: "High-strength +4 refractory metal stacked +8 above Silicon on spoke B." },
+        { label: "23", title: "23 · Vanadium (V)", kind: "main", desc: "Pentavalent +5 catalytic metal stacked +8 above Phosphorus on spoke C." },
+        { label: "24", title: "24 · Chromium (Cr)", kind: "ramp", desc: "Half-filled 3d5 Group 6 pivot stacked +8 above Sulfur before the 10-metal expansion." }
+      ],
+      // Turn 4 (Oct 4 Transition Ring)
+      [
+        { label: "β⁻", title: "β⁻ · D Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Halogen column aligned during the 10-element 3d/4p expansion." },
+        { label: "25-27", title: "25–27 · Mn · Fe · Co", kind: "triad", desc: "1<1>1 Iron Triad: ferromagnetic core metals with Fe peaking in nuclear binding energy." },
+        { label: "β⁻", title: "β⁻ · E Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Noble Gas pillar aligned across Turn 4." },
+        { label: "β⁻", title: "β⁻ · F Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkali Metal pillar aligned across Turn 4." },
+        { label: "28-30", title: "28–30 · Ni · Cu · Zn", kind: "triad", desc: "1<1>1 Coinage Triad: d-shell closure with Cu peaking in electrical conductivity." },
+        { label: "β⁻", title: "β⁻ · G Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkaline Earth pillar aligned across Turn 4." },
+        { label: "31-32", title: "31–32 · Ga · Ge", kind: "duo", desc: "Split-half # duo bridging soft post-transition Gallium to semiconductor Germanium." },
+        { label: "β⁻", title: "β⁻ · A Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 3 pillar aligned across Turn 4." },
+        { label: "33-34", title: "33–34 · As · Se", kind: "duo", desc: "Split-half # duo pairing metalloid Arsenic with photoconductive Selenium before Br." },
+        { label: "β⁻", title: "β⁻ · B Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 4 pillar aligned across Turn 4." },
+        { label: "β⁻", title: "β⁻ · C Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 5 pillar aligned across Turn 4." },
+        { label: "β⁻", title: "β⁻ · C# Phase Hold", kind: "beta", desc: "Phase-hold spacer sealing the 10-element bridge (+18 step) into Bromine." }
+      ],
+      // Turn 5 (Oct 5)
+      [
+        { label: "35", title: "35 · Bromine (Br)", kind: "main", desc: "Liquid Halogen landing +18 above Chlorine on D after the 10-element bridge." },
+        { label: "β⁻", title: "β⁻ · 82Br Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping Bromine into closed-shell Krypton." },
+        { label: "36", title: "36 · Krypton (Kr)", kind: "main", desc: "Fourth-period Noble Gas stacked +18 above Argon on the inert E pillar." },
+        { label: "37", title: "37 · Rubidium (Rb)", kind: "main", desc: "Soft +1 Alkali Metal stacked +18 above Potassium on the reactive F pillar." },
+        { label: "β⁻", title: "β⁻ · 87Rb Decay Hinge", kind: "beta", desc: "Beta-minus spacer linking +1 Rubidium to +2 Strontium on spoke G." },
+        { label: "38", title: "38 · Strontium (Sr)", kind: "main", desc: "Divalent +2 Alkaline Earth stacked +18 above Calcium on spoke G." },
+        { label: "β⁻", title: "β⁻ · 90Sr Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping Strontium into trivalent Yttrium." },
+        { label: "39", title: "39 · Yttrium (Y)", kind: "main", desc: "Trivalent +3 transition metal stacked +18 above Scandium on spoke A." },
+        { label: "β⁻", title: "β⁻ · 91Y Decay Hinge", kind: "beta", desc: "Beta-minus hinge stepping Yttrium into tetravalent Zirconium." },
+        { label: "40", title: "40 · Zirconium (Zr)", kind: "main", desc: "Corrosion-resistant +4 metal stacked +18 above Titanium on spoke B." },
+        { label: "41", title: "41 · Niobium (Nb)", kind: "main", desc: "Pentavalent +5 superconducting metal stacked +18 above Vanadium on spoke C." },
+        { label: "42", title: "42 · Molybdenum (Mo)", kind: "ramp", desc: "Hexavalent Group 6 metal stacked +18 above Chromium on the C# ramp." }
+      ],
+      // Turn 6 (Oct 6 Transition Ring)
+      [
+        { label: "β⁻", title: "β⁻ · D Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Halogen column aligned during the 4d/5p expansion." },
+        { label: "43-45", title: "43–45 · Tc · Ru · Rh", kind: "triad", desc: "1<1>1 Ruthenium Triad: dense catalytic platinum-group metals anchored on D#." },
+        { label: "β⁻", title: "β⁻ · E Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Noble Gas pillar aligned across Turn 6." },
+        { label: "β⁻", title: "β⁻ · F Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkali Metal pillar aligned across Turn 6." },
+        { label: "46-48", title: "46–48 · Pd · Ag · Cd", kind: "triad", desc: "1<1>1 Silver Triad: 4d-shell closure peaking in Silver's unmatched conductivity." },
+        { label: "β⁻", title: "β⁻ · G Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkaline Earth pillar aligned across Turn 6." },
+        { label: "49-50", title: "49–50 · In · Sn", kind: "duo", desc: "Split-half # duo pairing soft Indium with allotropic metallic/semiconducting Tin." },
+        { label: "β⁻", title: "β⁻ · A Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 3 pillar aligned across Turn 6." },
+        { label: "51-52", title: "51–52 · Sb · Te", kind: "duo", desc: "Split-half # duo pairing metalloid Antimony with thermoelectric Tellurium before I." },
+        { label: "β⁻", title: "β⁻ · B Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 4 pillar aligned across Turn 6." },
+        { label: "β⁻", title: "β⁻ · C Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 5 pillar aligned across Turn 6." },
+        { label: "β⁻", title: "β⁻ · C# Phase Hold", kind: "beta", desc: "Phase-hold spacer sealing the second +18 shell bridge into Iodine." }
+      ],
+      // Turn 7 (Oct 7)
+      [
+        { label: "53", title: "53 · Iodine (I)", kind: "main", desc: "Heavy solid Halogen stacked +18 above Bromine on the D rollover pillar." },
+        { label: "β⁻", title: "β⁻ · 128I Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping Iodine into heavy Noble Gas Xenon." },
+        { label: "54", title: "54 · Xenon (Xe)", kind: "main", desc: "Fifth-period Noble Gas stacked +18 above Krypton on the inert E pillar." },
+        { label: "55", title: "55 · Cesium (Cs)", kind: "main", desc: "Ultra-reactive +1 Alkali Metal stacked +18 above Rubidium on spoke F." },
+        { label: "β⁻", title: "β⁻ · 134Cs Decay Hinge", kind: "beta", desc: "Beta-minus spacer linking +1 Cesium to +2 Barium on spoke G." },
+        { label: "56", title: "56 · Barium (Ba)", kind: "main", desc: "Dense +2 Alkaline Earth stacked +18 above Strontium on spoke G." },
+        { label: "β⁻", title: "β⁻ · 139Ba Decay Hinge", kind: "beta", desc: "Beta-minus bridge stepping Barium into Lanthanum on spoke A." },
+        { label: "57", title: "57 · Lanthanum (La)", kind: "main", desc: "Trivalent +3 opener stacked +18 above Yttrium before the 14-element 4f shell." },
+        { label: "58-71", title: "58–71 · Lanthanides (Ce–Lu)", kind: "triad", desc: "14-element 4f rare-earth inner shell tucked on A#, creating the +32 outer step." },
+        { label: "72", title: "72 · Hafnium (Hf)", kind: "main", desc: "Tetravalent +4 metal resuming the Group 4 B pillar after Lanthanide contraction." },
+        { label: "73", title: "73 · Tantalum (Ta)", kind: "main", desc: "Pentavalent +5 refractory metal stacked on the Group 5 C pillar." },
+        { label: "74", title: "74 · Tungsten (W)", kind: "ramp", desc: "Highest-melting Group 6 metal anchoring the hexavalent C# register ramp." }
+      ],
+      // Turn 8 (Oct 8 Transition Ring)
+      [
+        { label: "β⁻", title: "β⁻ · D Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Halogen column aligned during the 5d/6p expansion." },
+        { label: "75-77", title: "75–77 · Re · Os · Ir", kind: "triad", desc: "1<1>1 Osmium Triad: densest corrosion-proof precious metals anchored on D#." },
+        { label: "β⁻", title: "β⁻ · E Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Noble Gas pillar aligned across Turn 8." },
+        { label: "β⁻", title: "β⁻ · F Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkali Metal pillar aligned across Turn 8." },
+        { label: "78-80", title: "78–80 · Pt · Au · Hg", kind: "triad", desc: "1<1>1 Gold Triad: noble Gold flanked by catalytic Platinum and liquid Mercury." },
+        { label: "β⁻", title: "β⁻ · G Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Alkaline Earth pillar aligned across Turn 8." },
+        { label: "81-82", title: "81–82 · Tl · Pb", kind: "duo", desc: "Split-half # duo of heavy post-transition Thallium and inert-pair Lead." },
+        { label: "β⁻", title: "β⁻ · A Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 3 pillar aligned across Turn 8." },
+        { label: "83-84", title: "83–84 · Bi · Po", kind: "duo", desc: "Split-half # duo pairing diamagnetic Bismuth with radioactive Polonium before At." },
+        { label: "β⁻", title: "β⁻ · B Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 4 pillar aligned across Turn 8." },
+        { label: "β⁻", title: "β⁻ · C Phase Hold", kind: "beta", desc: "Phase-hold spacer keeping the Group 5 pillar aligned across Turn 8." },
+        { label: "β⁻", title: "β⁻ · C# Phase Hold", kind: "beta", desc: "Phase-hold spacer completing the +32 shell jump into Astatine." }
+      ],
+      // Turn 9 (Oct 9)
+      [
+        { label: "85", title: "85 · Astatine (At)", kind: "main", desc: "Rarest natural Halogen stacked +32 above Iodine on the D rollover pillar." },
+        { label: "β⁻", title: "β⁻ · 211At Decay Hinge", kind: "beta", desc: "Beta/alpha nuclear gate stepping Astatine into Radon." },
+        { label: "86", title: "86 · Radon (Rn)", kind: "main", desc: "Heavy radioactive Noble Gas stacked +32 above Xenon on the E pillar." },
+        { label: "87", title: "87 · Francium (Fr)", kind: "main", desc: "Heaviest natural Alkali Metal stacked +32 above Cesium on spoke F." },
+        { label: "β⁻", title: "β⁻ · 223Fr Decay Hinge", kind: "beta", desc: "Beta-minus decay hinge stepping Francium into Radium." },
+        { label: "88", title: "88 · Radium (Ra)", kind: "main", desc: "Luminescent +2 Alkaline Earth stacked +32 above Barium on spoke G." },
+        { label: "β⁻", title: "β⁻ · 226Ra Decay Hinge", kind: "beta", desc: "Nuclear decay bridge stepping Radium into Actinium on spoke A." },
+        { label: "89", title: "89 · Actinium (Ac)", kind: "main", desc: "Trivalent +3 Actinide opener stacked +32 above Lanthanum on spoke A." },
+        { label: "β⁻", title: "β⁻ · 227Ac Decay Hinge", kind: "beta", desc: "Beta-minus decay hinge stepping Actinium into tetravalent Thorium." },
+        { label: "90", title: "90 · Thorium (Th)", kind: "main", desc: "Tetravalent +4 Actinide aligned vertically with Hafnium, Zirconium, and Carbon." },
+        { label: "91", title: "91 · Protactinium (Pa)", kind: "main", desc: "Pentavalent +5 Actinide aligned vertically with Tantalum, Niobium, and Nitrogen." },
+        { label: "92", title: "92 · Uranium (U)", kind: "ramp", desc: "Hexavalent +6 natural crown closing Turn 9 on the C# Group 6 ramp above W and O." }
+      ]
+    ];
+
+    const NODES = [];
+    for (let t = 0; t < 9; t++) {
+      for (let s = 0; s < 12; s++) {
+        const item = RAW_TURNS[t][s];
+        const midi = 26 + t * 12 + s; // D1 = MIDI 26 up to C#9 = MIDI 133
+        const noteName = SPOKES[s].note + (t + 1);
+        NODES.push({
+          idx: t * 12 + s,
+          turn: t,
+          spoke: s,
+          label: item.label,
+          title: item.title,
+          kind: item.kind,
+          desc: item.desc,
+          family: SPOKES[s].family,
+          noteName,
+          midi
+        });
+      }
+    }
+
+    let selectedIdx = 0;
+    // Camera orientation: default Side Elevation
+    let rotY = 0;
+    let rotX = 0.22;
+    let targetRotY = 0;
+    let targetRotX = 0.22;
+
+    const canvas = document.getElementById("helixCanvas");
+    const ctx = canvas.getContext("2d");
+    const wrap = document.getElementById("canvasWrap");
+
+    let audioCtx = null;
+    function playNote(midi) {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.54);
+      } catch (e) {}
+    }
+
+    function updateUI(shouldPlay = true) {
+      const n = NODES[selectedIdx];
+      document.getElementById("infoNum").textContent = n.title;
+      document.getElementById("infoFam").textContent = n.family;
+      document.getElementById("infoNote").textContent = n.noteName;
+      document.getElementById("infoDesc").textContent = n.desc;
+      if (shouldPlay) playNote(n.midi);
+    }
+
+    function selectNode(idx, shouldPlay = true) {
+      selectedIdx = (idx + NODES.length) % NODES.length;
+      updateUI(shouldPlay);
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => selectNode(selectedIdx - 1, true));
+    document.getElementById("nextBtn").addEventListener("click", () => selectNode(selectedIdx + 1, true));
+    document.getElementById("pingBtn").addEventListener("click", () => playNote(NODES[selectedIdx].midi));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") selectNode(selectedIdx - 1, true);
+      else if (e.key === "ArrowRight") selectNode(selectedIdx + 1, true);
+      else if (e.key === "ArrowUp") selectNode(selectedIdx + 12, true);
+      else if (e.key === "ArrowDown") selectNode(selectedIdx - 12, true);
+    });
+
+    const camBtns = [
+      { id: "camSide", rx: 0.22, ry: 0 },
+      { id: "camIso",  rx: 0.58, ry: -0.45 },
+      { id: "camTop",  rx: 1.54, ry: 0 }
+    ];
+    camBtns.forEach(c => {
+      document.getElementById(c.id).addEventListener("click", () => {
+        targetRotX = c.rx;
+        targetRotY = c.ry;
+        camBtns.forEach(b => document.getElementById(b.id).classList.remove("active"));
+        document.getElementById(c.id).classList.add("active");
+      });
+    });
+
+    // Pointer drag & tap
+    let isDragging = false;
+    let dragMoved = false;
+    let lastX = 0, lastY = 0;
+    let projectedCache = [];
+
+    wrap.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      dragMoved = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+
+    wrap.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+      targetRotY += dx * 0.008;
+      targetRotX = Math.max(-1.55, Math.min(1.55, targetRotX + dy * 0.008));
+      rotY = targetRotY;
+      rotX = targetRotX;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    wrap.addEventListener("pointerup", (e) => {
+      isDragging = false;
+      if (!dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        let best = null;
+        let bestDist = 26;
+        for (const p of projectedCache) {
+          const d = Math.hypot(px - p.sx, py - p.sy);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p.node.idx;
+          }
+        }
+        if (best !== null) selectNode(best, true);
+      }
+    });
+
+    function project3D(x, y, z, w, h) {
+      // Rotate around Y (azimuth)
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      // Rotate around X (elevation tilt)
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 720;
+      const scale = fov / (fov + z2 + 260);
+      return {
+        sx: w * 0.5 + x1 * scale,
+        sy: h * 0.52 - y2 * scale, // +Y climbs UPWARD on screen
+        zDepth: z2,
+        scale
+      };
+    }
+
+    function render() {
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+      }
+      const w = rect.width;
+      const h = rect.height;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      rotX += (targetRotX - rotX) * 0.14;
+      rotY += (targetRotY - rotY) * 0.14;
+
+      const radius = Math.min(w, h) * 0.34;
+      const totalHeight = Math.min(w, h) * 0.72;
+      const yStart = -totalHeight * 0.48;
+      const yStep = totalHeight / 107;
+
+      // Calculate 3D coordinates for all 108 nodes
+      // Opposite-handed spiral: Spoke 0 (D) at 12:00 (0, +R), winding counter-clockwise around top view (-sin, +cos)
+      const pts = NODES.map((node, i) => {
+        const theta = (node.spoke / 12) * Math.PI * 2;
+        const x = -Math.sin(theta) * radius;
+        const z = Math.cos(theta) * radius;
+        const y = yStart + i * yStep;
+        const proj = project3D(x, y, z, w, h);
+        return { node, x, y, z, ...proj };
+      });
+
+      // Draw vertical family pillar lines for the 12 spokes
+      for (let s = 0; s < 12; s++) {
+        const bot = pts[s];
+        const top = pts[8 * 12 + s];
+        const isSelSpoke = NODES[selectedIdx].spoke === s;
+        ctx.beginPath();
+        ctx.moveTo(bot.sx, bot.sy);
+        ctx.lineTo(top.sx, top.sy);
+        ctx.strokeStyle = isSelSpoke
+          ? "rgba(56, 189, 248, 0.55)"
+          : (SPOKES[s].type === "sharp" ? "rgba(245, 158, 11, 0.13)" : "rgba(148, 163, 184, 0.14)");
+        ctx.lineWidth = isSelSpoke ? 2.2 : 1;
+        ctx.stroke();
+
+        // Spoke tip note label above top ring
+        const theta = (s / 12) * Math.PI * 2;
+        const tipProj = project3D(-Math.sin(theta) * (radius * 1.13), yStart + 107 * yStep + 14, Math.cos(theta) * (radius * 1.13), w, h);
+        ctx.font = isSelSpoke ? "700 11px sans-serif" : "600 10px sans-serif";
+        ctx.fillStyle = isSelSpoke ? "#38bdf8" : (SPOKES[s].type === "sharp" ? "#fbbf24" : "#94a3b8");
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(SPOKES[s].note, tipProj.sx, tipProj.sy);
+      }
+
+      // Draw continuous helical ribbon segments
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      // Depth-sort nodes back-to-front (largest zDepth drawn first)
+      const sorted = [...pts].sort((a, b) => b.zDepth - a.zDepth);
+      projectedCache = sorted;
+
+      for (const p of sorted) {
+        const isSel = p.node.idx === selectedIdx;
+        const isSameSpoke = p.node.spoke === NODES[selectedIdx].spoke;
+        let baseR = p.node.kind === "beta" ? 8.2 : (p.node.kind === "triad" || p.node.kind === "duo" ? 11.5 : 10.2);
+        if (isSel) baseR += 3.8;
+        const r = Math.max(5.5, baseR * p.scale);
+
+        let fill = "#0ea5e9";
+        let stroke = "#7dd3fc";
+        let textCol = "#ffffff";
+
+        if (p.node.kind === "beta") {
+          fill = "#1e293b";
+          stroke = "#64748b";
+          textCol = "#94a3b8";
+        } else if (p.node.kind === "triad" || p.node.kind === "duo") {
+          fill = "#d97706";
+          stroke = "#fcd34d";
+          textCol = "#ffffff";
+        } else if (p.node.kind === "ramp") {
+          fill = "#eab308";
+          stroke = "#fef08a";
+          textCol = "#0f172a";
+        } else if (isSameSpoke) {
+          fill = "#0284c7";
+          stroke = "#bae6fd";
+        }
+
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, r + 5, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+          ctx.fill();
+          stroke = "#ffffff";
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = isSel ? 2.2 : 1.1;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+
+        // Draw crisp node label
+        const fontSize = Math.max(7, Math.round((p.node.label.length > 3 ? 7.6 : 9.2) * p.scale));
+        ctx.font = `700 ${fontSize}px -apple-system, sans-serif`;
+        ctx.fillStyle = textCol;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.node.label, p.sx, p.sy + 0.5);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    updateUI(false);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
