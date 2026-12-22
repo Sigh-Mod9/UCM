@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>3D Toroidal Prime Standing-Wave Visualizer — @Sol_Sigh</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --border: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --s1: #3b82f6;
+    --s5: #f97316;
+    --s7: #10b981;
+    --s11: #a855f7;
+    --twin: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    padding: 12px 16px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.9);
+  }
+  header h1 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #f1f5f9;
+  }
+  header span {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    justify-content: center;
+  }
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: radial-gradient(circle at center, #0f1a2e 0%, #060911 100%);
+    touch-action: none;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .hint {
+    position: absolute;
+    bottom: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: rgba(148, 163, 184, 0.7);
+    pointer-events: none;
+  }
+  .telemetry {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  .tel-box .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .tel-box .val {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-top: 2px;
+  }
+  .controls {
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ctrl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  .ctrl-header span.num {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  select, button {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus, button:hover {
+    border-color: var(--accent);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+    background: #1e293b;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #131c31;
+    border: 1px solid #26344d;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .toggle-btn.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .pill {
+    width: 34px;
+    height: 18px;
+    border-radius: 99px;
+    background: #334155;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .pill::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+  .toggle-btn.active .pill {
+    background: var(--accent);
+  }
+  .toggle-btn.active .pill::after {
+    transform: translateX(16px);
+  }
+  footer {
+    margin-top: auto;
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>3D TOROIDAL PRIME STANDING WAVE</h1>
+  <span>@Sol_Sigh · Mod-12</span>
+</header>
+
+<div class="legend">
+  <div class="leg-item"><span class="dot" style="background:var(--s1)"></span>Strand S1 (D#)</div>
+  <div class="leg-item"><span class="dot" style="background:var(--s5)"></span>Strand S5 (G)</div>
+  <div class="leg-item"><span class="dot" style="background:var(--s7)"></span>Strand S7 (A)</div>
+  <div class="leg-item"><span class="dot" style="background:var(--s11)"></span>Strand S11 (C#)</div>
+  <div class="leg-item"><span class="dot" style="background:var(--twin)"></span>Twin Chords</div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="torusCanvas"></canvas>
+  <div class="hint">Drag to tilt · Lock 120° Axis to spin torus</div>
+</div>
+
+<div class="telemetry">
+  <div class="tel-box">
+    <div class="lbl">Harmonic Turns</div>
+    <div class="val" id="telTurns">12 turns</div>
+  </div>
+  <div class="tel-box">
+    <div class="lbl">Poloidal Amp</div>
+    <div class="val" id="telAmp">0.46 R</div>
+  </div>
+  <div class="tel-box">
+    <div class="lbl">Axis Mode</div>
+    <div class="val" id="telAxis">Free Orbit</div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="row-2">
+    <div class="ctrl-group">
+      <div class="ctrl-header"><span>Camera View</span></div>
+      <select id="viewSelect">
+        <option value="overview">3/4 Torus Overview</option>
+        <option value="polar">Top-Down Polar NSEW</option>
+        <option value="eye">Inner Eye Compression</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-header"><span>Trace Mode</span></div>
+      <select id="traceSelect">
+        <option value="both">Chords &amp; 4 Prime Strands</option>
+        <option value="chords">Twin Prime Interior Lattice</option>
+        <option value="strands">4 Locked Strands Only</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-header">
+      <span>Harmonic Turns (Phase-Lock)</span>
+      <span class="num" id="turnsVal">12 turns</span>
+    </div>
+    <input type="range" id="turnsSlider" min="3" max="36" step="3" value="12" />
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-header">
+      <span>Poloidal Amplitude (Tube Expansion)</span>
+      <span class="num" id="ampVal">0.46 R</span>
+    </div>
+    <input type="range" id="ampSlider" min="0.15" max="0.92" step="0.01" value="0.46" />
+  </div>
+
+  <div class="toggles">
+    <div class="toggle-btn active" id="flowToggle">
+      <span>Forward &amp; Return Pulse</span>
+      <div class="pill"></div>
+    </div>
+    <div class="toggle-btn" id="lock120Toggle">
+      <span>Lock 120° Axis &amp; Spin</span>
+      <div class="pill"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Universal Constant Model · @Sol_Sigh · Sigh-Mod9/UCM
+</footer>
+
+<script>
+(() => {
+  const canvas = document.getElementById("torusCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const viewSelect = document.getElementById("viewSelect");
+  const traceSelect = document.getElementById("traceSelect");
+  const turnsSlider = document.getElementById("turnsSlider");
+  const ampSlider = document.getElementById("ampSlider");
+  const turnsVal = document.getElementById("turnsVal");
+  const ampVal = document.getElementById("ampVal");
+  const telTurns = document.getElementById("telTurns");
+  const telAmp = document.getElementById("telAmp");
+  const telAxis = document.getElementById("telAxis");
+  const flowToggle = document.getElementById("flowToggle");
+  const lock120Toggle = document.getElementById("lock120Toggle");
+
+  let harmonicTurns = 12;
+  let poloidalAmp = 0.46;
+  let traceMode = "both";
+  let flowPulse = true;
+  let lock120Spin = false;
+
+  let rotX = 0.68;
+  let rotY = 0.0;
+  let torusSpinAngle = 0.0;
+  let pulsePhase = 0.0;
+
+  let isDragging = false;
+  let lastX = 0, lastY = 0;
+
+  const primeSpokes = [
+    { spoke: 1, label: "S1", color: "#3b82f6" },
+    { spoke: 5, label: "S5", color: "#f97316" },
+    { spoke: 7, label: "S7", color: "#10b981" },
+    { spoke: 11, label: "S11", color: "#a855f7" }
+  ];
+
+  // Generate prime pairs & twin rungs across 360 rings
+  const TOTAL_RINGS = 360;
+  function isPrime(n) {
+    if (n < 2) return false;
+    if (n % 2 === 0) return n === 2;
+    for (let i = 3; i * i <= n; i += 2) {
+      if (n % i === 0) return false;
+    }
+    return true;
+  }
+
+  const twinPairs = [];
+  for (let r = 1; r <= TOTAL_RINGS; r++) {
+    const base = (r - 1) * 12;
+    const p11 = base + 11;
+    const p1 = base + 13; // next ring spoke 1
+    if (isPrime(p11) && isPrime(p1) && r < TOTAL_RINGS) {
+      twinPairs.push({ rA: r, sA: 11, rB: r + 1, sB: 1 });
+    }
+    const p5 = base + 5;
+    const p7 = base + 7;
+    if (isPrime(p5) && isPrime(p7)) {
+      twinPairs.push({ rA: r, sA: 5, rB: r, sB: 7 });
+    }
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function getTorusPoint(u, spokeIndex, R, rTube) {
+    // Apply torus rotation around its central symmetry axis when locked
+    const uRotated = u + torusSpinAngle;
+    const v = (spokeIndex * Math.PI) / 6 + u * harmonicTurns;
+    const radial = R + rTube * Math.cos(v);
+    const x = radial * Math.cos(uRotated);
+    const y = rTube * Math.sin(v);
+    const z = radial * Math.sin(uRotated);
+    return { x, y, z, v };
+  }
+
+  function project(pt, w, h) {
+    // Rotate around X (tilt) and Y (yaw)
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+    let x1 = pt.x * cosY - pt.z * sinY;
+    let z1 = pt.x * sinY + pt.z * cosY;
+    let y2 = pt.y * cosX - z1 * sinX;
+    let z2 = pt.y * sinX + z1 * cosX;
+
+    const fov = 560;
+    const scale = fov / (fov + z2 + 220);
+    return {
+      sx: w * 0.5 + x1 * scale,
+      sy: h * 0.5 + y2 * scale,
+      z: z2,
+      scale
+    };
+  }
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const minDim = Math.min(w, h);
+    const R = minDim * 0.30;
+    const rTube = R * poloidalAmp;
+
+    // Subtle 120-degree tri-phasic axis guides (locked or rotating reference)
+    const triAngles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+    triAngles.forEach((ang, idx) => {
+      const axisU = lock120Spin ? ang : ang + torusSpinAngle;
+      const pOuter = project({
+        x: (R + rTube + 18) * Math.cos(axisU),
+        y: 0,
+        z: (R + rTube + 18) * Math.sin(axisU)
+      }, w, h);
+      const pInner = project({ x: 0, y: 0, z: 0 }, w, h);
+
+      ctx.beginPath();
+      ctx.moveTo(pInner.sx, pInner.sy);
+      ctx.lineTo(pOuter.sx, pOuter.sy);
+      ctx.strokeStyle = lock120Spin ? "rgba(56, 189, 248, 0.38)" : "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = lock120Spin ? 1.5 : 1;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (lock120Spin) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`120°·${idx + 1}`, pOuter.sx, pOuter.sy - 4);
+      }
+    });
+
+    // NSEW Cardinal Compass Badges
+    const cardinals = [
+      { lbl: "N", u: -Math.PI / 2 },
+      { lbl: "E", u: 0 },
+      { lbl: "S", u: Math.PI / 2 },
+      { lbl: "W", u: Math.PI }
+    ];
+    cardinals.forEach(c => {
+      const cu = lock120Spin ? c.u : c.u + torusSpinAngle;
+      const pos = project({
+        x: (R + rTube + 26) * Math.cos(cu),
+        y: 0,
+        z: (R + rTube + 26) * Math.sin(cu)
+      }, w, h);
+      ctx.beginPath();
+      ctx.arc(pos.sx, pos.sy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(c.lbl, pos.sx, pos.sy);
+    });
+
+    // Build depth-sorted render list
+    const renderItems = [];
+
+    // 1. Twin Prime Interior Cross-Chords
+    if (traceMode === "both" || traceMode === "chords") {
+      twinPairs.forEach((tp, idx) => {
+        const uA = (tp.rA / TOTAL_RINGS) * Math.PI * 2;
+        const uB = (tp.rB / TOTAL_RINGS) * Math.PI * 2;
+        const ptA = getTorusPoint(uA, tp.sA, R, rTube);
+        const ptB = getTorusPoint(uB, tp.sB, R, rTube);
+        const prA = project(ptA, w, h);
+        const prB = project(ptB, w, h);
+
+        const waveGlow = flowPulse
+          ? 0.25 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(uA * 3 - pulsePhase * 2), 2)
+          : 0.45;
+
+        renderItems.push({
+          z: (prA.z + prB.z) * 0.5,
+          draw: () => {
+            ctx.beginPath();
+            ctx.moveTo(prA.sx, prA.sy);
+            ctx.lineTo(prB.sx, prB.sy);
+            ctx.strokeStyle = `rgba(245, 158, 11, ${waveGlow.toFixed(2)})`;
+            ctx.lineWidth = traceMode === "chords" ? 1.5 : 1.05;
+            ctx.stroke();
+
+            if (traceMode === "chords" && idx % 2 === 0) {
+              ctx.beginPath();
+              ctx.arc(prA.sx, prA.sy, 2.2 * prA.scale, 0, Math.PI * 2);
+              ctx.fillStyle = "#fbbf24";
+              ctx.fill();
+            }
+          }
+        });
+      });
+    }
+
+    // 2. Four Locked Prime Helical Strands
+    if (traceMode === "both" || traceMode === "strands") {
+      const SEGMENTS = 480;
+      primeSpokes.forEach((sp) => {
+        for (let i = 0; i < SEGMENTS; i++) {
+          const u0 = (i / SEGMENTS) * Math.PI * 2;
+          const u1 = ((i + 1) / SEGMENTS) * Math.PI * 2;
+          const pt0 = getTorusPoint(u0, sp.spoke, R, rTube);
+          const pt1 = getTorusPoint(u1, sp.spoke, R, rTube);
+          const pr0 = project(pt0, w, h);
+          const pr1 = project(pt1, w, h);
+
+          // Highlight forward outer flow vs inward return compression
+          const isInnerEye = Math.cos(pt0.v) < 0;
+          const pulseVal = flowPulse
+            ? 0.45 + 0.55 * Math.sin(u0 * 3 + pt0.v - pulsePhase)
+            : 0.85;
+
+          renderItems.push({
+            z: (pr0.z + pr1.z) * 0.5,
+            draw: () => {
+              ctx.beginPath();
+              ctx.moveTo(pr0.sx, pr0.sy);
+              ctx.lineTo(pr1.sx, pr1.sy);
+              ctx.strokeStyle = sp.color;
+              ctx.globalAlpha = Math.max(0.22, Math.min(1, pulseVal));
+              ctx.lineWidth = (isInnerEye ? 2.6 : 1.9) * pr0.scale;
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            }
+          });
+        }
+      });
+    }
+
+    // Painter's algorithm sort (far to near)
+    renderItems.sort((a, b) => b.z - a.z);
+    for (let i = 0; i < renderItems.length; i++) {
+      renderItems[i].draw();
+    }
+
+    // Central iris core indicator
+    const center = project({ x: 0, y: 0, z: 0 }, w, h);
+    ctx.beginPath();
+    ctx.arc(center.sx, center.sy, Math.max(4, (R - rTube) * 0.16), 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function animate() {
+    if (flowPulse) {
+      pulsePhase += 0.045;
+    }
+    if (lock120Spin && !isDragging) {
+      torusSpinAngle += 0.0085;
+    }
+    draw();
+    requestAnimationFrame(animate);
+  }
+
+  // Pointer & Touch Orbit / Spin
+  canvas.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    if (lock120Spin) {
+      // When 120 axis is locked, horizontal drag spins the torus around its locked axis
+      torusSpinAngle += dx * 0.01;
+      rotX = Math.max(-1.55, Math.min(1.55, rotX + dy * 0.008));
+    } else {
+      rotY += dx * 0.009;
+      rotX = Math.max(-1.55, Math.min(1.55, rotX + dy * 0.009));
+    }
+  });
+
+  canvas.addEventListener("pointerup", (e) => {
+    isDragging = false;
+    canvas.releasePointerCapture(e.pointerId);
+  });
+
+  viewSelect.addEventListener("change", () => {
+    const v = viewSelect.value;
+    if (v === "overview") {
+      rotX = 0.68;
+      rotY = 0.0;
+    } else if (v === "polar") {
+      rotX = 1.52;
+      rotY = 0.0;
+    } else if (v === "eye") {
+      rotX = 0.24;
+      rotY = 0.0;
+    }
+  });
+
+  traceSelect.addEventListener("change", () => {
+    traceMode = traceSelect.value;
+  });
+
+  turnsSlider.addEventListener("input", () => {
+    harmonicTurns = parseInt(turnsSlider.value, 10);
+    turnsVal.textContent = `${harmonicTurns} turns`;
+    telTurns.textContent = `${harmonicTurns} turns`;
+  });
+
+  ampSlider.addEventListener("input", () => {
+    poloidalAmp = parseFloat(ampSlider.value);
+    ampVal.textContent = `${poloidalAmp.toFixed(2)} R`;
+    telAmp.textContent = `${poloidalAmp.toFixed(2)} R`;
+  });
+
+  flowToggle.addEventListener("click", () => {
+    flowPulse = !flowPulse;
+    flowToggle.classList.toggle("active", flowPulse);
+  });
+
+  lock120Toggle.addEventListener("click", () => {
+    lock120Spin = !lock120Spin;
+    lock120Toggle.classList.toggle("active", lock120Spin);
+    telAxis.textContent = lock120Spin ? "120° Locked Spin" : "Free Orbit";
+    if (lock120Spin && viewSelect.value === "overview") {
+      // Snap cleanly to Top-Down Polar NSEW so the 120-degree tri-phasic symmetry is immediately clear
+      rotX = 1.52;
+      rotY = 0.0;
+      viewSelect.value = "polar";
+    }
+  });
+
+  animate();
+})();
+</script>
+</body>
+</html>
