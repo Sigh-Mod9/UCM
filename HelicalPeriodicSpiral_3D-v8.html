@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Helical Harmonic Periodic Spiral (v8) — @Sol_Sigh</title>
+<style>
+  :root {
+    --bg: #04070f;
+    --panel: #0b1120;
+    --border: #1e293b;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --gold: #eab308;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+  .title-block h1 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--cyan);
+  }
+  .title-block p {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .cam-btns {
+    display: flex;
+    gap: 6px;
+  }
+  button {
+    background: #131c31;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--cyan); }
+  button.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  button.primary {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  #canvas-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(11, 17, 32, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    min-width: 195px;
+  }
+  #hud .note-tag {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  #hud .elem-tag {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 2px;
+  }
+  #hud .family-tag {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+  }
+  .step-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .credit {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .credit a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>3D Helical Harmonic Periodic Spiral (v8)</h1>
+    <p>6 Turns · 12 Spokes · All 92 Natural Elements · Pure White-Key Pillars &amp; # Triad Hinges</p>
+  </div>
+  <div class="cam-btns">
+    <button id="btn-side" class="active" onclick="setCam('side')">Side Elevation</button>
+    <button id="btn-iso" onclick="setCam('iso')">3/4 Helix</button>
+    <button id="btn-top" onclick="setCam('top')">Top-Down</button>
+  </div>
+</header>
+
+<div id="canvas-wrap">
+  <canvas id="helixCanvas"></canvas>
+  <div id="hud">
+    <div class="note-tag" id="hud-note">D2</div>
+    <div class="elem-tag" id="hud-elem">H · 1</div>
+    <div class="family-tag" id="hud-family">Spoke D · Halogens</div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="step-group">
+    <button onclick="stepNode(-1)">◀ Step</button>
+    <button onclick="stepNode(1)">Step ▶</button>
+    <button class="primary" onclick="pingSpokeArpeg()">▶ Ping Spoke Row Arpeg</button>
+  </div>
+  <div class="credit">
+    Model &amp; Geometry by <a href="https://x.com/Sol_Sigh" target="_blank">@Sol_Sigh</a> · Sigh-Mod9/UCM
+  </div>
+</div>
+
+<script>
+const SPOKES = [
+  { name: "D",  type: "white", family: "Halogens (Group 17)" },
+  { name: "D#", type: "black", family: "β⁻ / Iron-Platinum Triad Hinge" },
+  { name: "E",  type: "white", family: "Noble Gases (Group 18)" },
+  { name: "F",  type: "white", family: "Alkali Metals (Group 1)" },
+  { name: "F#", type: "black", family: "β⁻ / Coinage Triad Hinge" },
+  { name: "G",  type: "white", family: "Alkaline Earths (Group 2)" },
+  { name: "G#", type: "black", family: "β⁻ / Post-Transition Hinge" },
+  { name: "A",  type: "white", family: "Group 3 Trivalents" },
+  { name: "A#", type: "black", family: "β⁻ / Metalloid & Ln Hinge" },
+  { name: "B",  type: "white", family: "Group 4 Tetravalents" },
+  { name: "C",  type: "white", family: "Group 5 Pentavalents" },
+  { name: "C#", type: "ramp",  family: "Group 6 Chemical Hinge Ramp" }
+];
+
+const TURNS = [
+  // Turn 1 (Octave 2)
+  [
+    { sym: "H",  num: "1" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "He", num: "2" },
+    { sym: "Li", num: "3" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Be", num: "4" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "B",  num: "5" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "C",  num: "6" },
+    { sym: "N",  num: "7" },
+    { sym: "O",  num: "8" }
+  ],
+  // Turn 2 (Octave 3)
+  [
+    { sym: "F",  num: "9" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Ne", num: "10" },
+    { sym: "Na", num: "11" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Mg", num: "12" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Al", num: "13" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Si", num: "14" },
+    { sym: "P",  num: "15" },
+    { sym: "S",  num: "16" }
+  ],
+  // Turn 3 (Octave 4)
+  [
+    { sym: "Cl", num: "17" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Ar", num: "18" },
+    { sym: "K",  num: "19" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Ca", num: "20" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Sc", num: "21" },
+    { sym: "β⁻", num: "β⁻" },
+    { sym: "Ti", num: "22" },
+    { sym: "V",  num: "23" },
+    { sym: "Cr", num: "24" }
+  ],
+  // Turn 4 (Octave 5) - Iron/Coinage Triads packed strictly on # hinges
+  [
+    { sym: "Br",       num: "35" },
+    { sym: "Mn·Fe·Co", num: "25–27" },
+    { sym: "Kr",       num: "36" },
+    { sym: "Rb",       num: "37" },
+    { sym: "Ni·Cu·Zn", num: "28–30" },
+    { sym: "Sr",       num: "38" },
+    { sym: "Ga·Ge",    num: "31–32" },
+    { sym: "Y",        num: "39" },
+    { sym: "As·Se",    num: "33–34" },
+    { sym: "Zr",       num: "40" },
+    { sym: "Nb",       num: "41" },
+    { sym: "Mo",       num: "42" }
+  ],
+  // Turn 5 (Octave 6) - Palladium/Silver Triads + Lanthanides on # hinges
+  [
+    { sym: "I",        num: "53" },
+    { sym: "Tc·Ru·Rh", num: "43–45" },
+    { sym: "Xe",       num: "54" },
+    { sym: "Cs",       num: "55" },
+    { sym: "Pd·Ag·Cd", num: "46–48" },
+    { sym: "Ba",       num: "56" },
+    { sym: "In·Sn",    num: "49–50" },
+    { sym: "La",       num: "57" },
+    { sym: "Sb·Te·Ln", num: "51–52, 58–71" },
+    { sym: "Hf",       num: "72" },
+    { sym: "Ta",       num: "73" },
+    { sym: "W",        num: "74" }
+  ],
+  // Turn 6 (Octave 7) - Platinum/Gold Triads on # hinges up to U (92)
+  [
+    { sym: "At",       num: "85" },
+    { sym: "Re·Os·Ir", num: "75–77" },
+    { sym: "Rn",       num: "86" },
+    { sym: "Fr",       num: "87" },
+    { sym: "Pt·Au·Hg", num: "78–80" },
+    { sym: "Ra",       num: "88" },
+    { sym: "Tl·Pb",    num: "81–82" },
+    { sym: "Ac",       num: "89" },
+    { sym: "Bi·Po",    num: "83–84" },
+    { sym: "Th",       num: "90" },
+    { sym: "Pa",       num: "91" },
+    { sym: "U",        num: "92" }
+  ]
+];
+
+const NODES = [];
+for (let t = 0; t < TURNS.length; t++) {
+  for (let s = 0; s < 12; s++) {
+    const midi = 38 + t * 12 + s; // Linear MIDI: D2 = 38
+    const noteOctave = Math.floor(midi / 12) - 1;
+    const noteLabel = SPOKES[s].name + noteOctave;
+    const angle = (s * 30 - 90) * (Math.PI / 180); // 12:00 = D, clockwise
+    const totalStep = t * 12 + s;
+    NODES.push({
+      id: totalStep,
+      turn: t,
+      spoke: s,
+      midi,
+      noteLabel,
+      sym: TURNS[t][s].sym,
+      num: TURNS[t][s].num,
+      type: SPOKES[s].type,
+      family: SPOKES[s].family,
+      angle,
+      zNorm: (totalStep / 71) * 2 - 1
+    });
+  }
+}
+
+let selectedId = 0;
+let rotY = 0.0;
+let rotX = 0.14; // Side elevation default
+let isDragging = false;
+let lastX = 0, lastY = 0;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playMidi(midi, duration = 0.55) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.24, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function selectNode(id, play = true) {
+  selectedId = (id + NODES.length) % NODES.length;
+  const n = NODES[selectedId];
+  document.getElementById("hud-note").textContent = n.noteLabel;
+  document.getElementById("hud-elem").textContent = n.sym === "β⁻" ? "β⁻ Decay Hinge" : `${n.sym} · ${n.num}`;
+  document.getElementById("hud-family").textContent = `Spoke ${SPOKES[n.spoke].name} · ${n.family}`;
+  if (play) playMidi(n.midi);
+  draw();
+}
+
+function stepNode(delta) {
+  selectNode(selectedId + delta, true);
+}
+
+function pingSpokeArpeg() {
+  ensureAudio();
+  const targetSpoke = NODES[selectedId].spoke;
+  const columnNodes = NODES.filter(n => n.spoke === targetSpoke);
+  columnNodes.forEach((n, idx) => {
+    setTimeout(() => {
+      selectNode(n.id, true);
+    }, idx * 210);
+  });
+}
+
+function setCam(mode) {
+  document.querySelectorAll(".cam-btns button").forEach(b => b.classList.remove("active"));
+  document.getElementById("btn-" + mode).classList.add("active");
+  if (mode === "side") { rotX = 0.12; rotY = 0.0; }
+  if (mode === "iso")  { rotX = 0.52; rotY = -0.35; }
+  if (mode === "top")  { rotX = 1.54; rotY = 0.0; }
+  draw();
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") stepNode(1);
+  if (e.key === "ArrowLeft")  stepNode(-1);
+  if (e.key === "ArrowUp")    stepNode(12);
+  if (e.key === "ArrowDown")  stepNode(-12);
+});
+
+const canvas = document.getElementById("helixCanvas");
+const ctx = canvas.getContext("2d");
+let projectedCache = [];
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener("resize", resize);
+
+function project3D(x, y, z, w, h) {
+  // Rotate around Y
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const x1 = x * cosY - z * sinY;
+  const z1 = x * sinY + z * cosY;
+  // Rotate around X
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  const y2 = y * cosX - z1 * sinX;
+  const z2 = y * sinX + z1 * cosX;
+
+  const fov = 680;
+  const scale = fov / (fov + z2 + 320);
+  return {
+    px: w / 2 + x1 * scale,
+    py: h / 2 + y2 * scale,
+    scale,
+    depth: z2
+  };
+}
+
+function draw() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const radius = Math.min(w, h) * 0.27;
+  const heightSpan = Math.min(w, h) * 0.62;
+  const activeSpoke = NODES[selectedId].spoke;
+
+  // Draw vertical spoke pillars
+  for (let s = 0; s < 12; s++) {
+    const ang = (s * 30 - 90) * (Math.PI / 180);
+    const x = Math.cos(ang) * radius;
+    const z = Math.sin(ang) * radius;
+    const pBot = project3D(x, heightSpan * 0.54, z, w, h);
+    const pTop = project3D(x, -heightSpan * 0.56, z, w, h);
+
+    ctx.beginPath();
+    ctx.moveTo(pBot.px, pBot.py);
+    ctx.lineTo(pTop.px, pTop.py);
+    ctx.strokeStyle = (s === activeSpoke)
+      ? "rgba(56, 189, 248, 0.55)"
+      : "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = (s === activeSpoke) ? 2 : 1;
+    ctx.stroke();
+
+    // Spoke tip note label at top
+    ctx.fillStyle = (s === activeSpoke) ? "#38bdf8" : "#94a3b8";
+    ctx.font = (s === activeSpoke) ? "bold 12px sans-serif" : "11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(SPOKES[s].name, pTop.px, pTop.py - 10);
+  }
+
+  // Project all 72 nodes
+  const pts = NODES.map((n) => {
+    const x = Math.cos(n.angle) * radius;
+    const z = Math.sin(n.angle) * radius;
+    const y = -n.zNorm * (heightSpan * 0.5);
+    const proj = project3D(x, y, z, w, h);
+    return { ...n, ...proj };
+  });
+
+  // Draw continuous helical path
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    if (idx === 0) ctx.moveTo(p.px, p.py);
+    else ctx.lineTo(p.px, p.py);
+  });
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Sort back-to-front by depth for proper 3D occlusion
+  const sorted = [...pts].sort((a, b) => b.depth - a.depth);
+  projectedCache = sorted;
+
+  sorted.forEach((p) => {
+    const isSel = p.id === selectedId;
+    const isCol = p.spoke === activeSpoke;
+    const baseR = p.sym.length > 3 ? 13 : 10.5;
+    const r = baseR * p.scale * (isSel ? 1.32 : 1);
+
+    let fill = "#0ea5e9";
+    let stroke = "#38bdf8";
+    if (p.type === "black") {
+      fill = "#b45309";
+      stroke = "#f59e0b";
+    } else if (p.type === "ramp") {
+      fill = "#a16207";
+      stroke = "#eab308";
+    }
+
+    if (isSel) {
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, Math.PI * 2);
+    ctx.fillStyle = isSel ? "#ffffff" : fill;
+    ctx.fill();
+    ctx.lineWidth = isSel ? 2.5 : (isCol ? 1.8 : 1);
+    ctx.strokeStyle = isSel ? "#38bdf8" : stroke;
+    ctx.stroke();
+
+    // Symbol inside sphere
+    ctx.fillStyle = isSel ? "#04070f" : "#ffffff";
+    const fontSize = Math.max(8, Math.round((p.sym.length > 4 ? 7.5 : 9.5) * p.scale));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.sym, p.px, p.py);
+
+    // Raw atomic number below sphere when zoomed/close enough
+    if (p.scale > 0.78 && p.num !== "β⁻") {
+      ctx.fillStyle = isSel ? "#38bdf8" : "rgba(226, 232, 240, 0.78)";
+      ctx.font = `${Math.max(7, Math.round(8 * p.scale))}px sans-serif`;
+      ctx.fillText(p.num, p.px, p.py + r + 8 * p.scale);
+    }
+  });
+}
+
+// Pointer drag & tap handling
+let downX = 0, downY = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  isDragging = true;
+  downX = lastX = e.clientX;
+  downY = lastY = e.clientY;
+});
+window.addEventListener("pointermove", (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  rotY += dx * 0.008;
+  rotX = Math.max(-1.55, Math.min(1.55, rotX + dy * 0.008));
+  lastX = e.clientX;
+  lastY = e.clientY;
+  draw();
+});
+window.addEventListener("pointerup", (e) => {
+  if (!isDragging) return;
+  isDragging = false;
+  const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+  if (dist < 6) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    // Hit test front-to-back
+    for (let i = projectedCache.length - 1; i >= 0; i--) {
+      const p = projectedCache[i];
+      if (Math.hypot(mx - p.px, my - p.py) <= 18 * p.scale) {
+        selectNode(p.id, true);
+        break;
+      }
+    }
+  }
+});
+
+resize();
+selectNode(0, false);
+</script>
+</body>
+</html>
