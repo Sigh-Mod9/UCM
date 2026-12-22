@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Harmonic Periodic Wheel — 9 Octaves (2D) | @Sol_Sigh</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --border: #1e293b;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --gold: #eab308;
+    --violet: #a78bfa;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 12px;
+    overflow-x: hidden;
+  }
+  header {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+  }
+  header span {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .canvas-wrap {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 1 / 1;
+    position: relative;
+    margin: 8px 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .hud {
+    width: 100%;
+    max-width: 640px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .node-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .node-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    white-space: nowrap;
+  }
+  .node-badge.beta {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  .node-badge.triad {
+    background: rgba(167, 139, 250, 0.16);
+    color: var(--violet);
+    border-color: rgba(167, 139, 250, 0.4);
+  }
+  .node-badge.ramp {
+    background: rgba(234, 179, 8, 0.16);
+    color: var(--gold);
+    border-color: rgba(234, 179, 8, 0.4);
+  }
+  .blurb {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #cbd5e1;
+    min-height: 2.4em;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+    margin-top: 2px;
+  }
+  button {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover, button:active {
+    background: #334155;
+    border-color: var(--cyan);
+  }
+  .step-counter {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    padding: 0 6px;
+  }
+  footer {
+    margin-top: 10px;
+    font-size: 0.7rem;
+    color: #64748b;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>12-SPOKE HARMONIC PERIODIC WHEEL</h1>
+  <span>@Sol_Sigh · Sigh-Mod9/UCM</span>
+</header>
+
+<div class="canvas-wrap">
+  <canvas id="wheel"></canvas>
+</div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="node-title" id="nodeTitle">1 · Hydrogen (H)</div>
+    <div class="node-badge" id="nodeBadge">D1 · Halogens</div>
+  </div>
+  <div class="blurb" id="nodeBlurb"></div>
+  <div class="controls">
+    <button id="prevBtn" aria-label="Previous Node">◀ Prev Node</button>
+    <div class="step-counter" id="stepCounter">1 / 108</div>
+    <button id="nextBtn" aria-label="Next Node">Next Node ▶</button>
+  </div>
+</div>
+
+<footer>Universal Constant Model · 9-Octave 12-Spoke D-Axis Spiral · @Sol_Sigh</footer>
+
+<script>
+const SPOKES = ["D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#"];
+
+const RINGS = [
+  // Ring 1 (Oct 1)
+  [
+    { sym: "1 H", name: "1 · Hydrogen (H)", type: "main", fam: "Halogens / Origin", blurb: "Primordial single-proton origin anchoring the D-axis halogen column at the base of the wheel." },
+    { sym: "β⁻", name: "D#1 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Nuclear beta hinge bridging single-proton hydrogen into the sealed helium noble gas shell." },
+    { sym: "2 He", name: "2 · Helium (He)", type: "main", fam: "Noble Gases", blurb: "First sealed noble gas shell launching the inert E-spoke pillar across all nine octaves." },
+    { sym: "3 Li", name: "3 · Lithium (Li)", type: "main", fam: "Alkali Metals", blurb: "First +1 alkali metal donor anchoring the reactive F-spoke pillar across the wheel." },
+    { sym: "β⁻", name: "F#1 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Beta-decay spacing hinge separating +1 alkali donors from +2 paired alkaline earth shells." },
+    { sym: "4 Be", name: "4 · Beryllium (Be)", type: "main", fam: "Alkaline Earths", blurb: "Lightest +2 alkaline earth metal establishing the divalent G-spoke structural pillar." },
+    { sym: "β⁻", name: "G#1 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Nuclear decay bridge pacing light s-block metals into the trivalent Group 3 p-block." },
+    { sym: "5 B", name: "5 · Boron (B)", type: "main", fam: "Group 3 Trivalents", blurb: "Trivalent metalloid launching the three-bond A-spoke column across every octave ring." },
+    { sym: "β⁻", name: "A#1 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Beta-decay hinge stepping trivalent boron into the four-bond carbon backbone spoke." },
+    { sym: "6 C", name: "6 · Carbon (C)", type: "main", fam: "Group 4 Tetravalents", blurb: "Four-bond organic backbone anchoring the B-spoke tetravalent network column." },
+    { sym: "7 N", name: "7 · Nitrogen (N)", type: "main", fam: "Group 5 Pentavalents", blurb: "Five-valence-electron pnictogen anchoring the C-spoke biological energy column." },
+    { sym: "8 O", name: "8 · Oxygen (O)", type: "ramp", fam: "Group 6 Hinge Ramp", blurb: "Two-way six-valence oxidizer sealing Ring 1 one half-step before the D register reset." }
+  ],
+  // Ring 2 (Oct 2)
+  [
+    { sym: "9 F", name: "9 · Fluorine (F)", type: "main", fam: "Halogens", blurb: "Most electronegative halogen resetting the D-spoke column into the second octave ring." },
+    { sym: "β⁻", name: "D#2 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Unstable fluorine-20 beta hinge stepping one proton forward into neon's closed shell." },
+    { sym: "10 Ne", name: "10 · Neon (Ne)", type: "main", fam: "Noble Gases", blurb: "Complete eight-electron neon shell locking onto the E-spoke noble gas pillar." },
+    { sym: "11 Na", name: "11 · Sodium (Na)", type: "main", fam: "Alkali Metals", blurb: "Soft +1 alkali metal aligning directly above lithium on the reactive F-spoke pillar." },
+    { sym: "β⁻", name: "F#2 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Sodium-24 beta-decay hinge bridging +1 alkali reactivity into +2 alkaline earth stability." },
+    { sym: "12 Mg", name: "12 · Magnesium (Mg)", type: "main", fam: "Alkaline Earths", blurb: "Divalent +2 structural metal stacking cleanly above beryllium on the G-spoke pillar." },
+    { sym: "β⁻", name: "G#2 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Magnesium-27 beta hinge pacing the second octave from alkaline earths to trivalents." },
+    { sym: "13 Al", name: "13 · Aluminum (Al)", type: "main", fam: "Group 3 Trivalents", blurb: "Lightweight +3 trivalent metal stacking directly above boron on the A-spoke column." },
+    { sym: "β⁻", name: "A#2 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Aluminum-28 beta hinge stepping trivalent aluminum into silicon's crystal network." },
+    { sym: "14 Si", name: "14 · Silicon (Si)", type: "main", fam: "Group 4 Tetravalents", blurb: "Four-bond semiconductor crystal aligning above carbon on the B-spoke network pillar." },
+    { sym: "15 P", name: "15 · Phosphorus (P)", type: "main", fam: "Group 5 Pentavalents", blurb: "Five-valence genetic backbone element stacking above nitrogen on the C-spoke column." },
+    { sym: "16 S", name: "16 · Sulfur (S)", type: "ramp", fam: "Group 6 Hinge Ramp", blurb: "Six-valence chalcogen stacking above oxygen on the C# half-step ramp into Ring 3." }
+  ],
+  // Ring 3 (Oct 3)
+  [
+    { sym: "17 Cl", name: "17 · Chlorine (Cl)", type: "main", fam: "Halogens", blurb: "Reactive halogen gas continuing the D-spoke salt-forming column into Octave 3." },
+    { sym: "β⁻", name: "D#3 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Chlorine-38 beta hinge stepping across the sharp into argon's closed noble shell." },
+    { sym: "18 Ar", name: "18 · Argon (Ar)", type: "main", fam: "Noble Gases", blurb: "Inert third-ring noble gas locking onto the E-spoke pillar above helium and neon." },
+    { sym: "19 K", name: "19 · Potassium (K)", type: "main", fam: "Alkali Metals", blurb: "Highly reactive +1 electrolyte metal continuing the F-spoke alkali column outward." },
+    { sym: "β⁻", name: "F#3 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Potassium-42 beta hinge bridging +1 alkali metals into +2 calcium on the G-spoke." },
+    { sym: "20 Ca", name: "20 · Calcium (Ca)", type: "main", fam: "Alkaline Earths", blurb: "Essential +2 mineral metal stacking above magnesium on the G-spoke pillar." },
+    { sym: "β⁻", name: "G#3 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Calcium-45 beta hinge introducing the first d-orbital transition elements on the wheel." },
+    { sym: "21 Sc", name: "21 · Scandium (Sc)", type: "main", fam: "Group 3 Trivalents", blurb: "First d-block +3 metal aligning cleanly with boron and aluminum on the A-spoke." },
+    { sym: "β⁻", name: "A#3 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Scandium-46 beta hinge stepping trivalent scandium into four-bond titanium." },
+    { sym: "22 Ti", name: "22 · Titanium (Ti)", type: "main", fam: "Group 4 Tetravalents", blurb: "High-strength +4 refractory metal stacking above carbon and silicon on the B-spoke." },
+    { sym: "23 V", name: "23 · Vanadium (V)", type: "main", fam: "Group 5 Pentavalents", blurb: "Five-valence catalytic transition metal aligning above nitrogen and phosphorus on C." },
+    { sym: "24 Cr", name: "24 · Chromium (Cr)", type: "ramp", fam: "Group 6 Hinge Ramp", blurb: "Half-filled d-shell +6 metal sealing Ring 3 right before the first transition expansion." }
+  ],
+  // Ring 4 (Oct 4 — Transition Ring)
+  [
+    { sym: "β⁻", name: "D4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold placeholder keeping the D halogen column open during d-block expansion." },
+    { sym: "25-27 Mn·Fe·Co", name: "25–27 · Iron Triad (Mn·Fe·Co)", type: "triad", fam: "1<1>1 Magnetic Triad", blurb: "Classic Group VIII ferromagnetic triad centered on peak-binding iron (Mn < Fe > Co)." },
+    { sym: "β⁻", name: "E4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer preserving the E noble gas column while inner d-shells fill." },
+    { sym: "β⁻", name: "F4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the F alkali column open across the transition turn." },
+    { sym: "28-30 Ni·Cu·Zn", name: "28–30 · Coinage Triad (Ni·Cu·Zn)", type: "triad", fam: "1<1>1 Conductive Triad", blurb: "Late d-shell triad peaking at high-conductivity copper between Ni and filled-shell Zn." },
+    { sym: "β⁻", name: "G4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the G alkaline earth pillar aligned across Ring 4." },
+    { sym: "31-32 Ga·Ge", name: "31–32 · Semiconductor Duo (Ga·Ge)", type: "triad", fam: "Split-Half # Duo", blurb: "Post-transition metal and metalloid duo splitting the G# hinge into p-block electronics." },
+    { sym: "β⁻", name: "A4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the A Group 3 column open during p-block completion." },
+    { sym: "33-34 As·Se", name: "33–34 · Chalcogen Duo (As·Se)", type: "triad", fam: "Split-Half # Duo", blurb: "Metalloid and photoconductive chalcogen duo bridging the A# hinge toward bromine." },
+    { sym: "β⁻", name: "B4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer preserving the B tetravalent pillar across the transition ring." },
+    { sym: "β⁻", name: "C4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the C pentavalent column in phase for Ring 5." },
+    { sym: "β⁻", name: "C#4 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Final Ring 4 phase-hold hinge stepping directly into bromine at the Ring 5 D reset." }
+  ],
+  // Ring 5 (Oct 5)
+  [
+    { sym: "35 Br", name: "35 · Bromine (Br)", type: "main", fam: "Halogens", blurb: "Liquid halogen resuming the D-spoke pillar in exact phase after the first d-block turn." },
+    { sym: "β⁻", name: "D#5 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Bromine-82 beta hinge stepping across the sharp into krypton's closed noble shell." },
+    { sym: "36 Kr", name: "36 · Krypton (Kr)", type: "main", fam: "Noble Gases", blurb: "Fourth noble gas locking cleanly onto the E-spoke pillar above argon." },
+    { sym: "37 Rb", name: "37 · Rubidium (Rb)", type: "main", fam: "Alkali Metals", blurb: "Reactive +1 alkali metal resuming the F-spoke column directly above potassium." },
+    { sym: "β⁻", name: "F#5 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Rubidium-87 beta hinge bridging +1 alkali rubidium into +2 alkaline earth strontium." },
+    { sym: "38 Sr", name: "38 · Strontium (Sr)", type: "main", fam: "Alkaline Earths", blurb: "Divalent +2 alkaline earth metal stacking directly above calcium on the G-spoke." },
+    { sym: "β⁻", name: "G#5 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Strontium-90 beta hinge stepping divalent strontium into trivalent yttrium on A." },
+    { sym: "39 Y", name: "39 · Yttrium (Y)", type: "main", fam: "Group 3 Trivalents", blurb: "Trivalent +3 transition metal stacking above scandium on the A-spoke column." },
+    { sym: "β⁻", name: "A#5 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Yttrium-91 beta hinge stepping trivalent yttrium into four-bond zirconium on B." },
+    { sym: "40 Zr", name: "40 · Zirconium (Zr)", type: "main", fam: "Group 4 Tetravalents", blurb: "Corrosion-resistant +4 refractory metal stacking above titanium on the B-spoke." },
+    { sym: "41 Nb", name: "41 · Niobium (Nb)", type: "main", fam: "Group 5 Pentavalents", blurb: "Superconducting +5 transition metal aligning above vanadium on the C-spoke column." },
+    { sym: "42 Mo", name: "42 · Molybdenum (Mo)", type: "ramp", fam: "Group 6 Hinge Ramp", blurb: "High-melting +6 metal (#42) sealing Ring 5 right before the second transition turn." }
+  ],
+  // Ring 6 (Oct 6 — Transition Ring)
+  [
+    { sym: "β⁻", name: "D6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold placeholder holding the D halogen column open across the 4d expansion." },
+    { sym: "43-45 Tc·Ru·Rh", name: "43–45 · Ruthenium Triad (Tc·Ru·Rh)", type: "triad", fam: "1<1>1 Platinum Triad", blurb: "Second Group VIII triad centering catalytic ruthenium between technetium and rhodium." },
+    { sym: "β⁻", name: "E6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer preserving the E noble gas pillar during 4d subshell filling." },
+    { sym: "β⁻", name: "F6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the F alkali metal pillar open across Ring 6." },
+    { sym: "46-48 Pd·Ag·Cd", name: "46–48 · Silver Triad (Pd·Ag·Cd)", type: "triad", fam: "1<1>1 Conductive Triad", blurb: "4d coinage triad peaking at silver—the highest electrical conductor—between Pd and Cd." },
+    { sym: "β⁻", name: "G6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the G alkaline earth column aligned across Ring 6." },
+    { sym: "49-50 In·Sn", name: "49–50 · Soft Metal Duo (In·Sn)", type: "triad", fam: "Split-Half # Duo", blurb: "Low-melting post-transition metal duo splitting G# between indium and dual-phase tin." },
+    { sym: "β⁻", name: "A6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the A Group 3 column aligned across the 4d turn." },
+    { sym: "51-52 Sb·Te", name: "51–52 · Thermoelectric Duo (Sb·Te)", type: "triad", fam: "Split-Half # Duo", blurb: "Semimetal and chalcogen duo bridging A# with high-efficiency thermoelectric synergy." },
+    { sym: "β⁻", name: "B6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the B tetravalent column open for Ring 7." },
+    { sym: "β⁻", name: "C6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the C pentavalent column locked in vertical phase." },
+    { sym: "β⁻", name: "C#6 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Ring 6 phase-hold hinge stepping directly into iodine at the Ring 7 D reset." }
+  ],
+  // Ring 7 (Oct 7)
+  [
+    { sym: "53 I", name: "53 · Iodine (I)", type: "main", fam: "Halogens", blurb: "Heavy solid halogen resuming the D-spoke column in exact alignment above bromine." },
+    { sym: "β⁻", name: "D#7 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Iodine-128 beta hinge stepping across the sharp into xenon's heavy noble shell." },
+    { sym: "54 Xe", name: "54 · Xenon (Xe)", type: "main", fam: "Noble Gases", blurb: "Fifth noble gas locking cleanly onto the E-spoke pillar above krypton." },
+    { sym: "55 Cs", name: "55 · Cesium (Cs)", type: "main", fam: "Alkali Metals", blurb: "Ultra-reactive +1 alkali metal resuming the F-spoke column above rubidium." },
+    { sym: "β⁻", name: "F#7 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Cesium-134 beta hinge bridging +1 alkali cesium into +2 alkaline earth barium." },
+    { sym: "56 Ba", name: "56 · Barium (Ba)", type: "main", fam: "Alkaline Earths", blurb: "Heavy +2 alkaline earth metal stacking directly above strontium on the G-spoke." },
+    { sym: "β⁻", name: "G#7 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Barium-139 beta hinge stepping divalent barium into trivalent lanthanum on A." },
+    { sym: "57 La", name: "57 · Lanthanum (La)", type: "main", fam: "Group 3 Trivalents", blurb: "Trivalent +3 lanthanide gateway stacking above yttrium on the A-spoke pillar." },
+    { sym: "58-71 Ce–Lu", name: "58–71 · Lanthanide Series (Ce–Lu)", type: "triad", fam: "Inner f-Block Gate", blurb: "All 14 rare-earth f-block elements tucked cleanly into the A# gate before hafnium." },
+    { sym: "72 Hf", name: "72 · Hafnium (Hf)", type: "main", fam: "Group 4 Tetravalents", blurb: "Tetravalent +4 refractory metal resuming the B-spoke pillar directly above zirconium." },
+    { sym: "73 Ta", name: "73 · Tantalum (Ta)", type: "main", fam: "Group 5 Pentavalents", blurb: "Corrosion-proof +5 metal aligning above niobium on the C-spoke pentavalent column." },
+    { sym: "74 W", name: "74 · Tungsten (W)", type: "ramp", fam: "Group 6 Hinge Ramp", blurb: "Highest-melting +6 metal sealing Ring 7 right before the third transition expansion." }
+  ],
+  // Ring 8 (Oct 8 — Transition Ring)
+  [
+    { sym: "β⁻", name: "D8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold placeholder holding the D halogen column open across the 5d turn." },
+    { sym: "75-77 Re·Os·Ir", name: "75–77 · Osmium Triad (Re·Os·Ir)", type: "triad", fam: "1<1>1 Dense Triad", blurb: "Ultra-dense Group VIII triad centering osmium—the densest element—between Re and Ir." },
+    { sym: "β⁻", name: "E8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer preserving the E noble gas pillar during 5d subshell filling." },
+    { sym: "β⁻", name: "F8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the F alkali metal pillar open across Ring 8." },
+    { sym: "78-80 Pt·Au·Hg", name: "78–80 · Gold Triad (Pt·Au·Hg)", type: "triad", fam: "1<1>1 Noble Triad", blurb: "Heavy coinage triad centering noble gold between catalytic platinum and liquid mercury." },
+    { sym: "β⁻", name: "G8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the G alkaline earth column aligned across Ring 8." },
+    { sym: "81-82 Tl·Pb", name: "81–82 · Heavy Metal Duo (Tl·Pb)", type: "triad", fam: "Split-Half # Duo", blurb: "Heavy p-block post-transition duo splitting G# between thallium and stable lead." },
+    { sym: "β⁻", name: "A8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer holding the A Group 3 column aligned for the actinide ring." },
+    { sym: "83-84 Bi·Po", name: "83–84 · Radioactive Duo (Bi·Po)", type: "triad", fam: "Split-Half # Duo", blurb: "Terminal heavy metalloid-chalcogen duo bridging A# right up to astatine on Ring 9." },
+    { sym: "β⁻", name: "B8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer preserving the B tetravalent column for thorium on Ring 9." },
+    { sym: "β⁻", name: "C8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Beta phase-hold spacer keeping the C pentavalent column open for protactinium." },
+    { sym: "β⁻", name: "C#8 · Phase Hold", type: "beta", fam: "Main-Spoke Phase Hold", blurb: "Final Ring 8 phase-hold hinge stepping into astatine at the Ring 9 D reset." }
+  ],
+  // Ring 9 (Oct 9)
+  [
+    { sym: "85 At", name: "85 · Astatine (At)", type: "main", fam: "Halogens", blurb: "Rarest natural halogen completing the D-spoke column on the ninth octave ring." },
+    { sym: "β⁻", name: "D#9 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Astatine-211 decay hinge stepping across the sharp into radon's final natural noble gas." },
+    { sym: "86 Rn", name: "86 · Radon (Rn)", type: "main", fam: "Noble Gases", blurb: "Heaviest natural noble gas crowning the E-spoke pillar on the ninth ring." },
+    { sym: "87 Fr", name: "87 · Francium (Fr)", type: "main", fam: "Alkali Metals", blurb: "Heaviest natural +1 alkali metal crowning the F-spoke column above cesium." },
+    { sym: "β⁻", name: "F#9 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Francium-223 beta hinge bridging +1 alkali francium into +2 alkaline earth radium." },
+    { sym: "88 Ra", name: "88 · Radium (Ra)", type: "main", fam: "Alkaline Earths", blurb: "Luminous +2 alkaline earth metal crowning the G-spoke pillar above barium." },
+    { sym: "β⁻", name: "G#9 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Radium-226 decay hinge stepping divalent radium into trivalent actinium on A." },
+    { sym: "89 Ac", name: "89 · Actinium (Ac)", type: "main", fam: "Group 3 / Actinides", blurb: "Trivalent +3 actinide gateway crowning the A-spoke pillar above lanthanum." },
+    { sym: "β⁻", name: "A#9 · Beta Hinge", type: "beta", fam: "Beta-Decay Hinge", blurb: "Actinium-227 beta hinge stepping trivalent actinium into tetravalent thorium." },
+    { sym: "90 Th", name: "90 · Thorium (Th)", type: "main", fam: "Group 4 / Actinides", blurb: "Tetravalent +4 actinide metal aligning above hafnium on the B-spoke pillar." },
+    { sym: "91 Pa", name: "91 · Protactinium (Pa)", type: "main", fam: "Group 5 / Actinides", blurb: "Pentavalent +5 actinide metal aligning above tantalum on the C-spoke pillar." },
+    { sym: "92 U", name: "92 · Uranium (U)", type: "ramp", fam: "Group 6 Hinge Crown", blurb: "Hexavalent +6 natural crown sealing the 9th octave on the C# Group 6 ramp." }
+  ]
+];
+
+const NODES = [];
+for (let r = 0; r < 9; r++) {
+  for (let s = 0; s < 12; s++) {
+    const item = RINGS[r][s];
+    const midi = 26 + r * 12 + s; // D1 (26) up to C#9 (133)
+    NODES.push({
+      idx: r * 12 + s,
+      ring: r,
+      spoke: s,
+      note: `${SPOKES[s]}${r + 1}`,
+      midi,
+      ...item
+    });
+  }
+}
+
+let activeIdx = 0;
+let audioCtx = null;
+
+function playTone(midi) {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.52);
+  } catch (e) {}
+}
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function getNodePos(ring, spoke, cx, cy, minR, maxR) {
+  const radius = minR + (ring / 8) * (maxR - minR);
+  const angle = -Math.PI / 2 + (spoke * Math.PI) / 6;
+  return {
+    x: cx + Math.cos(angle) * radius,
+    y: cy + Math.sin(angle) * radius,
+    radius,
+    angle
+  };
+}
+
+function draw() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxR = Math.min(w, h) * 0.43;
+  const minR = maxR * 0.16;
+  const activeNode = NODES[activeIdx];
+
+  // Concentric rings
+  for (let r = 0; r < 9; r++) {
+    const rad = minR + (r / 8) * (maxR - minR);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = r === activeNode.ring ? "rgba(56, 189, 248, 0.35)" : "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = r === activeNode.ring ? 1.5 : 1;
+    ctx.stroke();
+  }
+
+  // 12 Radial Spokes & Tip Labels
+  for (let s = 0; s < 12; s++) {
+    const angle = -Math.PI / 2 + (s * Math.PI) / 6;
+    const isSharp = SPOKES[s].includes("#");
+    const isSelectedSpoke = s === activeNode.spoke;
+
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * (minR * 0.6), cy + Math.sin(angle) * (minR * 0.6));
+    ctx.lineTo(cx + Math.cos(angle) * (maxR + 12), cy + Math.sin(angle) * (maxR + 12));
+    ctx.strokeStyle = isSelectedSpoke
+      ? "rgba(56, 189, 248, 0.55)"
+      : isSharp
+      ? "rgba(245, 158, 11, 0.14)"
+      : "rgba(148, 163, 184, 0.15)";
+    ctx.lineWidth = isSelectedSpoke ? 2 : 1;
+    ctx.stroke();
+
+    const tipR = maxR + 23;
+    const tx = cx + Math.cos(angle) * tipR;
+    const ty = cy + Math.sin(angle) * tipR;
+    ctx.font = isSelectedSpoke ? "700 12px system-ui, sans-serif" : "600 11px system-ui, sans-serif";
+    ctx.fillStyle = isSelectedSpoke ? "#38bdf8" : isSharp ? "#f59e0b" : "#94a3b8";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(SPOKES[s], tx, ty);
+  }
+
+  // Center Hub
+  ctx.beginPath();
+  ctx.arc(cx, cy, minR * 0.55, 0, Math.PI * 2);
+  ctx.fillStyle = "#0f172a";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "700 10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("D-AXIS", cx, cy);
+
+  // Nodes
+  NODES.forEach((n) => {
+    const { x, y } = getNodePos(n.ring, n.spoke, cx, cy, minR, maxR);
+    const isSel = n.idx === activeIdx;
+    const baseRad = n.type === "triad" ? 11.5 : n.type === "beta" ? 8.2 : 10.2;
+    const r = isSel ? baseRad + 2.8 : baseRad;
+
+    let fill = "#0f172a";
+    let stroke = "#38bdf8";
+    let textCol = "#f8fafc";
+
+    if (n.type === "beta") {
+      fill = isSel ? "#f59e0b" : "#1c1917";
+      stroke = "#f59e0b";
+      textCol = isSel ? "#070b14" : "#fbbf24";
+    } else if (n.type === "triad") {
+      fill = isSel ? "#a78bfa" : "#1e1b4b";
+      stroke = "#a78bfa";
+      textCol = isSel ? "#070b14" : "#ddd6fe";
+    } else if (n.type === "ramp") {
+      fill = isSel ? "#eab308" : "#272009";
+      stroke = "#eab308";
+      textCol = isSel ? "#070b14" : "#fef08a";
+    } else {
+      fill = isSel ? "#38bdf8" : "#0c192e";
+      stroke = "#38bdf8";
+      textCol = isSel ? "#070b14" : "#e0f2fe";
+    }
+
+    if (isSel) {
+      ctx.beginPath();
+      ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = isSel ? 2 : 1.2;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+
+    // Label
+    const shortLabel = n.sym.split(" ")[0];
+    ctx.fillStyle = textCol;
+    ctx.font = n.type === "triad" ? "700 6.8px system-ui, sans-serif" : "700 7.6px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(shortLabel, x, y);
+  });
+}
+
+function selectNode(idx, silent = false) {
+  activeIdx = (idx + NODES.length) % NODES.length;
+  const n = NODES[activeIdx];
+  document.getElementById("nodeTitle").textContent = n.name;
+  const badge = document.getElementById("nodeBadge");
+  badge.textContent = `${n.note} · ${n.fam}`;
+  badge.className = "node-badge" + (n.type === "beta" ? " beta" : n.type === "triad" ? " triad" : n.type === "ramp" ? " ramp" : "");
+  document.getElementById("nodeBlurb").textContent = n.blurb.slice(0, 140);
+  document.getElementById("stepCounter").textContent = `${activeIdx + 1} / ${NODES.length}`;
+  draw();
+  if (!silent) playTone(n.midi);
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxR = Math.min(w, h) * 0.43;
+  const minR = maxR * 0.16;
+
+  let best = -1;
+  let bestDist = 24;
+  NODES.forEach((n) => {
+    const { x, y } = getNodePos(n.ring, n.spoke, cx, cy, minR, maxR);
+    const d = Math.hypot(px - x, py - y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = n.idx;
+    }
+  });
+  if (best !== -1) selectNode(best, false);
+});
+
+document.getElementById("prevBtn").addEventListener("click", () => selectNode(activeIdx - 1, false));
+document.getElementById("nextBtn").addEventListener("click", () => selectNode(activeIdx + 1, false));
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") { e.preventDefault(); selectNode(activeIdx - 1, false); }
+  if (e.key === "ArrowRight") { e.preventDefault(); selectNode(activeIdx + 1, false); }
+});
+
+window.addEventListener("resize", resizeCanvas);
+selectNode(0, true);
+resizeCanvas();
+</script>
+</body>
+</html>
