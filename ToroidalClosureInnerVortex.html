@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Toroidal Closure &amp; Inner Vortex Visualizer — Mod-12 / Base-9</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(12, 18, 32, 0.92);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    z-index: 10;
+  }
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .title-block h1 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #f8fafc;
+  }
+  .title-block p {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 6px 14px;
+    background: rgba(9, 14, 26, 0.88);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    z-index: 10;
+  }
+  .stat {
+    color: #94a3b8;
+  }
+  .stat strong {
+    color: #f1f5f9;
+    font-weight: 600;
+  }
+  #canvas-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    cursor: grab;
+  }
+  #canvas-wrap:active {
+    cursor: grabbing;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hint-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    font-size: 11px;
+    color: rgba(148, 163, 184, 0.72);
+    pointer-events: none;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px 14px;
+    padding: 10px 14px 12px;
+    background: rgba(12, 18, 32, 0.95);
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    z-index: 10;
+  }
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .control-label span.val {
+    color: #38bdf8;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    grid-column: 1 / -1;
+    padding-top: 2px;
+  }
+  button {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover {
+    background: #334155;
+    border-color: rgba(148, 163, 184, 0.45);
+  }
+  button.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  button.danger {
+    background: #3f1d2e;
+    border-color: rgba(244, 63, 94, 0.4);
+    color: #fda4af;
+  }
+  button.danger:hover {
+    background: #58233c;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title-block">
+      <h1>Toroidal Closure &amp; Inner Vortex Visualizer</h1>
+      <p>9 &rarr; 8 Fencepost Closure (&middot;1 Remainder Accumulation) &bull; Mod-12 Helical Strands &bull; 120&deg; Tri-Phasic Spine</p>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><i class="dot" style="background:#3b82f6"></i>S1 (D#)</span>
+      <span class="legend-item"><i class="dot" style="background:#f97316"></i>S5 (G)</span>
+      <span class="legend-item"><i class="dot" style="background:#10b981"></i>S7 (A)</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>S11 (C#)</span>
+      <span class="legend-item"><i class="dot" style="background:#facc15"></i>120&deg; Spine</span>
+    </div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat">Cycles Closed (9&rarr;8): <strong id="stat-cycles">0</strong></div>
+    <div class="stat">Accumulated .1 Tax: <strong id="stat-tax">0.0</strong></div>
+    <div class="stat">Active Particles: <strong id="stat-particles">0 / 3600</strong></div>
+    <div class="stat">Vortex Core Fill: <strong id="stat-vortex">0%</strong></div>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+    <div class="hint-overlay">Drag to orbit 3D &bull; Scroll to zoom</div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <div class="control-label">
+        <span>Ejection Speed</span>
+        <span class="val" id="val-speed">12x</span>
+      </div>
+      <input type="range" id="slider-speed" min="1" max="50" step="1" value="12" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Harmonic Turns (Winding)</span>
+        <span class="val" id="val-harmonic">12</span>
+      </div>
+      <input type="range" id="slider-harmonic" min="3" max="36" step="3" value="12" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Poloidal Radius (r / R)</span>
+        <span class="val" id="val-poloidal">0.85 R</span>
+      </div>
+      <input type="range" id="slider-poloidal" min="0.20" max="1.15" step="0.01" value="0.85" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Camera Zoom</span>
+        <span class="val" id="val-zoom">1.00x</span>
+      </div>
+      <input type="range" id="slider-zoom" min="0.50" max="2.40" step="0.05" value="1.00" />
+    </div>
+
+    <div class="btn-row">
+      <button id="btn-pause">Pause</button>
+      <button id="btn-lines" class="active">Force Lines: ON</button>
+      <button id="btn-view-34" class="active">3/4 Tilt View</button>
+      <button id="btn-view-top">Top-Down Polar</button>
+      <button id="btn-reset" class="danger">Reset to 0</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const wrap = document.getElementById("canvas-wrap");
+
+  // UI Elements
+  const sliderSpeed = document.getElementById("slider-speed");
+  const sliderHarmonic = document.getElementById("slider-harmonic");
+  const sliderPoloidal = document.getElementById("slider-poloidal");
+  const sliderZoom = document.getElementById("slider-zoom");
+
+  const valSpeed = document.getElementById("val-speed");
+  const valHarmonic = document.getElementById("val-harmonic");
+  const valPoloidal = document.getElementById("val-poloidal");
+  const valZoom = document.getElementById("val-zoom");
+
+  const statCycles = document.getElementById("stat-cycles");
+  const statTax = document.getElementById("stat-tax");
+  const statParticles = document.getElementById("stat-particles");
+  const statVortex = document.getElementById("stat-vortex");
+
+  const btnPause = document.getElementById("btn-pause");
+  const btnLines = document.getElementById("btn-lines");
+  const btnView34 = document.getElementById("btn-view-34");
+  const btnViewTop = document.getElementById("btn-view-top");
+  const btnReset = document.getElementById("btn-reset");
+
+  // Mod-12 Prime Residue Strands: S1 (30 deg), S5 (150 deg), S7 (210 deg), S11 (330 deg)
+  const STRANDS = [
+    { spoke: 1,  color: "#3b82f6", phase: (1 / 12) * Math.PI * 2 },
+    { spoke: 5,  color: "#f97316", phase: (5 / 12) * Math.PI * 2 },
+    { spoke: 7,  color: "#10b981", phase: (7 / 12) * Math.PI * 2 },
+    { spoke: 11, color: "#a855f7", phase: (11 / 12) * Math.PI * 2 }
+  ];
+
+  // State
+  const MAX_PARTICLES = 3600;
+  let particles = [];
+  let cyclesClosed = 0;
+  let cycleAccumulator = 0;
+  let paused = false;
+  let showForceLines = true;
+
+  let speed = 12;
+  let harmonicTurns = 12;
+  let poloidalRatio = 0.85;
+  let zoom = 1.0;
+
+  // Camera angles (radians)
+  let rotX = 0.92; // 3/4 tilt
+  let rotY = 0.0;
+  let autoSpin = 0.0022;
+
+  // Pointer drag state
+  let isDragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  // Sizing
+  let width = 0;
+  let height = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    const rect = wrap.getBoundingClientRect();
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Controls
+  sliderSpeed.addEventListener("input", () => {
+    speed = parseInt(sliderSpeed.value, 10);
+    valSpeed.textContent = speed + "x";
+  });
+
+  sliderHarmonic.addEventListener("input", () => {
+    harmonicTurns = parseInt(sliderHarmonic.value, 10);
+    valHarmonic.textContent = harmonicTurns;
+  });
+
+  sliderPoloidal.addEventListener("input", () => {
+    poloidalRatio = parseFloat(sliderPoloidal.value);
+    valPoloidal.textContent = poloidalRatio.toFixed(2) + " R";
+  });
+
+  sliderZoom.addEventListener("input", () => {
+    zoom = parseFloat(sliderZoom.value);
+    valZoom.textContent = zoom.toFixed(2) + "x";
+  });
+
+  btnPause.addEventListener("click", () => {
+    paused = !paused;
+    btnPause.textContent = paused ? "Resume" : "Pause";
+    btnPause.classList.toggle("active", paused);
+  });
+
+  btnLines.addEventListener("click", () => {
+    showForceLines = !showForceLines;
+    btnLines.textContent = "Force Lines: " + (showForceLines ? "ON" : "OFF");
+    btnLines.classList.toggle("active", showForceLines);
+  });
+
+  btnView34.addEventListener("click", () => {
+    rotX = 0.92;
+    btnView34.classList.add("active");
+    btnViewTop.classList.remove("active");
+  });
+
+  btnViewTop.addEventListener("click", () => {
+    rotX = 1.56;
+    btnViewTop.classList.add("active");
+    btnView34.classList.remove("active");
+  });
+
+  btnReset.addEventListener("click", () => {
+    particles = [];
+    cyclesClosed = 0;
+    cycleAccumulator = 0;
+    updateStats();
+  });
+
+  // Mouse & Touch Orbit
+  wrap.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    wrap.setPointerCapture(e.pointerId);
+  });
+
+  wrap.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    rotY += dx * 0.007;
+    rotX = Math.max(-1.57, Math.min(1.57, rotX + dy * 0.007));
+    btnView34.classList.remove("active");
+    btnViewTop.classList.remove("active");
+  });
+
+  wrap.addEventListener("pointerup", (e) => {
+    isDragging = false;
+    wrap.releasePointerCapture(e.pointerId);
+  });
+
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    zoom = Math.max(0.5, Math.min(2.4, zoom - e.deltaY * 0.0008));
+    sliderZoom.value = zoom.toFixed(2);
+    valZoom.textContent = zoom.toFixed(2) + "x";
+  }, { passive: false });
+
+  // Eject one .1 remainder particle upon 9 -> 8 closure
+  function ejectParticle() {
+    const idx = cyclesClosed % 4;
+    const strand = STRANDS[idx];
+    const startU = (cyclesClosed * 0.61803398875) * Math.PI * 2;
+    if (particles.length < MAX_PARTICLES) {
+      particles.push({
+        strandIdx: idx,
+        u: startU,
+        ejectT: 0.0, // 0 = central eye, 1 = seated in torus field
+        radialLayer: particles.length / MAX_PARTICLES, // inward accumulation rank
+        jitter: (Math.random() - 0.5) * 0.14
+      });
+    } else {
+      // Recycle oldest slot into new inward vortex shell
+      const slot = cyclesClosed % MAX_PARTICLES;
+      particles[slot].strandIdx = idx;
+      particles[slot].u = startU;
+      particles[slot].ejectT = 0.0;
+    }
+    cyclesClosed++;
+  }
+
+  function updateStats() {
+    statCycles.textContent = cyclesClosed.toLocaleString();
+    statTax.textContent = (cyclesClosed * 0.1).toFixed(1);
+    statParticles.textContent = particles.length + " / " + MAX_PARTICLES;
+    const fillPct = Math.min(100, Math.round((particles.length / MAX_PARTICLES) * 100));
+    statVortex.textContent = fillPct + "%";
+  }
+
+  // 3D Projection Helper
+  function project(x, y, z, cx, cy, scale, cosX, sinX, cosY, sinY) {
+    // Rotate around Y
+    const x1 = x * cosY - z * sinY;
+    const z1 = x * sinY + z * cosY;
+    // Rotate around X
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+
+    const fov = 950;
+    const depth = Math.max(120, fov + z2);
+    const p = (fov / depth) * scale;
+    return {
+      sx: cx + x1 * p,
+      sy: cy + y2 * p,
+      z: z2,
+      p: p
+    };
+  }
+
+  // Pre-allocated buckets for fast batched canvas rendering
+  const strandBuckets = [[], [], [], []];
+
+  function draw(dt) {
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const baseR = Math.min(width, height) * 0.255 * zoom;
+    const tubeR = baseR * poloidalRatio;
+
+    if (!paused) {
+      // 9-step closure rhythm scaled by Ejection Speed
+      cycleAccumulator += dt * speed * 2.4;
+      while (cycleAccumulator >= 1.0) {
+        cycleAccumulator -= 1.0;
+        ejectParticle();
+      }
+      if (!isDragging) {
+        rotY += autoSpin;
+      }
+    }
+
+    const cosX = Math.cos(rotX);
+    const sinX = Math.sin(rotX);
+    const cosY = Math.cos(rotY);
+    const sinY = Math.sin(rotY);
+
+    // Clear frame
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle central eye glow
+    const eyeGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, Math.max(18, baseR * 0.28));
+    eyeGrad.addColorStop(0, "rgba(250, 204, 21, 0.38)");
+    eyeGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.10)");
+    eyeGrad.addColorStop(1, "rgba(7, 11, 20, 0)");
+    ctx.fillStyle = eyeGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(18, baseR * 0.28), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optional Force Lines: 3 tri-phasic 120-deg axes + 4 Mod-12 helical strands
+    if (showForceLines) {
+      // 120-degree tri-phasic standing wave axes (0, 120, 240 deg)
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.34)";
+      const axisSpan = baseR + tubeR * 1.12;
+      for (let a = 0; a < 3; a++) {
+        const ang = (a * 2 * Math.PI) / 3;
+        const xA = Math.cos(ang) * axisSpan;
+        const zA = Math.sin(ang) * axisSpan;
+        const p1 = project(-xA, 0, -zA, cx, cy, 1, cosX, sinX, cosY, sinY);
+        const p2 = project(xA, 0, zA, cx, cy, 1, cosX, sinX, cosY, sinY);
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4 Mod-12 Helical Force Strands
+      const steps = Math.max(140, harmonicTurns * 14);
+      ctx.lineWidth = 1.05;
+      for (let s = 0; s < 4; s++) {
+        const strand = STRANDS[s];
+        ctx.strokeStyle = strand.color + "44";
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * Math.PI * 2;
+          const v = harmonicTurns * u + strand.phase;
+          const rad = baseR + tubeR * Math.cos(v);
+          const x = rad * Math.cos(u);
+          const y = tubeR * Math.sin(v);
+          const z = rad * Math.sin(u);
+          const pt = project(x, y, z, cx, cy, 1, cosX, sinX, cosY, sinY);
+          if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+          else ctx.lineTo(pt.sx, pt.sy);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // Update & bucket particles for batched fillRect drawing
+    for (let b = 0; b < 4; b++) strandBuckets[b].length = 0;
+
+    const totalP = particles.length;
+    const fillRatio = totalP / MAX_PARTICLES; // 0 -> 1 as chamber fills
+    const dU = paused ? 0 : dt * (0.28 + speed * 0.018);
+
+    for (let i = 0; i < totalP; i++) {
+      const p = particles[i];
+      if (!paused) {
+        p.u += dU;
+        if (p.ejectT < 1.0) {
+          p.ejectT = Math.min(1.0, p.ejectT + dt * (1.4 + speed * 0.06));
+        }
+      }
+
+      const strand = STRANDS[p.strandIdx];
+      // As particles accumulate, newer shells pack progressively inward toward the central vortex eye
+      const ageNorm = i / Math.max(1, totalP);
+      const vortexPull = fillRatio * (1.0 - ageNorm * 0.65) * 0.62;
+      const effectiveMajorR = baseR * (1.0 - vortexPull);
+      const effectiveTubeR = tubeR * (1.0 - vortexPull * 0.72);
+
+      const v = harmonicTurns * p.u + strand.phase + p.jitter;
+      const targetRad = effectiveMajorR + effectiveTubeR * Math.cos(v);
+      const targetX = targetRad * Math.cos(p.u);
+      const targetY = effectiveTubeR * Math.sin(v);
+      const targetZ = targetRad * Math.sin(p.u);
+
+      // Smooth radial ejection from central eye (0,0,0) into toroidal shell
+      const ease = 1 - Math.pow(1 - p.ejectT, 3);
+      const x = targetX * ease;
+      const y = targetY * ease;
+      const z = targetZ * ease;
+
+      const proj = project(x, y, z, cx, cy, 1, cosX, sinX, cosY, sinY);
+      const size = proj.z < 0 ? 2.4 : 1.65;
+      strandBuckets[p.strandIdx].push(proj.sx, proj.sy, size);
+    }
+
+    // Batched fillRect calls (zero per-particle shadowBlur for 60fps performance)
+    for (let s = 0; s < 4; s++) {
+      const pts = strandBuckets[s];
+      if (pts.length === 0) continue;
+      ctx.fillStyle = STRANDS[s].color;
+      for (let j = 0; j < pts.length; j += 3) {
+        const sz = pts[j + 2];
+        ctx.fillRect(pts[j] - sz * 0.5, pts[j + 1] - sz * 0.5, sz, sz);
+      }
+    }
+
+    // Central singularity core point
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!paused) updateStats();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) * 0.001);
+    lastTime = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
