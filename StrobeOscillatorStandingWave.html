@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UCM Mod-12 · 0 ↔ Limit Strobe Oscillator &amp; Standing-Wave Torus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 12px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 12px 16px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .subtitle {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 14px;
+    text-align: right;
+  }
+  .metric-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #64748b;
+  }
+  .metric-val {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f1f5f9;
+    margin-top: 2px;
+  }
+  .phase-bar-wrap {
+    margin-top: 8px;
+    width: 100%;
+    height: 5px;
+    background: rgba(30, 41, 59, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .phase-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3b82f6, #10b981, #f97316, #a855f7);
+    border-radius: 999px;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 14px;
+    flex: 1;
+    max-width: 840px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 4px;
+    background: #1e293b;
+    border-radius: 4px;
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+
+  @media (max-width: 860px) {
+    .hud-top { flex-direction: column; }
+    .readout-grid { text-align: left; }
+    .controls-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <div class="title">
+      0 ↔ LIMIT STROBE OSCILLATOR
+      <span class="badge">144 CLOSURE · MOD-12</span>
+    </div>
+    <div class="subtitle">Seamless C∞ sin²(φ/2) breathing envelope · 9 strata expansion &amp; light-speed persistence</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#3b82f6"></i>S1 (D#)</span>
+      <span><i class="dot" style="background:#f97316"></i>S5 (G)</span>
+      <span><i class="dot" style="background:#10b981"></i>S7 (A)</span>
+      <span><i class="dot" style="background:#a855f7"></i>S11 (C#)</span>
+      <span><i class="dot" style="background:#eab308"></i>120° Tri-Phasic Spine</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="readout-grid">
+      <div>
+        <div class="metric-label">Strobe Rate</div>
+        <div class="metric-val" id="freqReadout">1.0 Hz</div>
+      </div>
+      <div>
+        <div class="metric-label">Strata / Envelope</div>
+        <div class="metric-val" id="strataReadout">0.00 · 0/9</div>
+      </div>
+      <div>
+        <div class="metric-label">State</div>
+        <div class="metric-val" id="stateReadout">DISCRETE TICKS</div>
+      </div>
+    </div>
+    <div class="phase-bar-wrap">
+      <div class="phase-bar" id="phaseBar"></div>
+    </div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="card controls-grid">
+    <div class="ctrl">
+      <label>Strobe Freq (0 ↔ c) <span id="freqVal">1.0 Hz</span></label>
+      <input type="range" id="freqSlider" min="0" max="100" step="0.2" value="12" />
+    </div>
+    <div class="ctrl">
+      <label>Harmonic Turns <span id="turnsVal">12</span></label>
+      <input type="range" id="turnsSlider" min="3" max="33" step="3" value="12" />
+    </div>
+    <div class="ctrl">
+      <label>Poloidal Radius <span id="poloidalVal">0.68 R</span></label>
+      <input type="range" id="poloidalSlider" min="0.20" max="0.92" step="0.01" value="0.68" />
+    </div>
+    <div class="ctrl">
+      <label>Camera Zoom <span id="zoomVal">1.00×</span></label>
+      <input type="range" id="zoomSlider" min="0.55" max="2.10" step="0.02" value="1.00" />
+    </div>
+  </div>
+
+  <div class="card btn-group">
+    <button id="pauseBtn">Pause</button>
+    <button id="axesBtn" class="active">120° Axes</button>
+    <button id="view34Btn" class="active">3/4 Tilt</button>
+    <button id="viewTopBtn">Top Polar</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // UI elements
+  const freqSlider = document.getElementById("freqSlider");
+  const turnsSlider = document.getElementById("turnsSlider");
+  const poloidalSlider = document.getElementById("poloidalSlider");
+  const zoomSlider = document.getElementById("zoomSlider");
+
+  const freqVal = document.getElementById("freqVal");
+  const turnsVal = document.getElementById("turnsVal");
+  const poloidalVal = document.getElementById("poloidalVal");
+  const zoomVal = document.getElementById("zoomVal");
+
+  const freqReadout = document.getElementById("freqReadout");
+  const strataReadout = document.getElementById("strataReadout");
+  const stateReadout = document.getElementById("stateReadout");
+  const phaseBar = document.getElementById("phaseBar");
+
+  const pauseBtn = document.getElementById("pauseBtn");
+  const axesBtn = document.getElementById("axesBtn");
+  const view34Btn = document.getElementById("view34Btn");
+  const viewTopBtn = document.getElementById("viewTopBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  // State with smooth interpolation targets (zero hitches)
+  let paused = false;
+  let showAxes = true;
+  let phase = 0; // Uninterrupted continuous phase accumulator
+
+  let targetFreqSlider = parseFloat(freqSlider.value);
+  let smoothFreqSlider = targetFreqSlider;
+
+  let targetTurns = parseFloat(turnsSlider.value);
+  let smoothTurns = targetTurns;
+
+  let targetPoloidal = parseFloat(poloidalSlider.value);
+  let smoothPoloidal = targetPoloidal;
+
+  let targetZoom = parseFloat(zoomSlider.value);
+  let smoothZoom = targetZoom;
+
+  let rotX = 0.62;
+  let rotY = 0.25;
+  let targetRotX = 0.62;
+  let targetRotY = 0.25;
+  let autoSpin = true;
+
+  // Logarithmic mapping from slider [0..100] -> [0.25 Hz .. 240 Hz (c saturation)]
+  function sliderToHz(s) {
+    const minHz = 0.25;
+    const maxHz = 240.0;
+    return minHz * Math.pow(maxHz / minHz, s / 100);
+  }
+
+  freqSlider.addEventListener("input", () => {
+    targetFreqSlider = parseFloat(freqSlider.value);
+  });
+  turnsSlider.addEventListener("input", () => {
+    targetTurns = parseFloat(turnsSlider.value);
+  });
+  poloidalSlider.addEventListener("input", () => {
+    targetPoloidal = parseFloat(poloidalSlider.value);
+  });
+  zoomSlider.addEventListener("input", () => {
+    targetZoom = parseFloat(zoomSlider.value);
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "Resume" : "Pause";
+    pauseBtn.classList.toggle("active", paused);
+  });
+
+  axesBtn.addEventListener("click", () => {
+    showAxes = !showAxes;
+    axesBtn.classList.toggle("active", showAxes);
+  });
+
+  view34Btn.addEventListener("click", () => {
+    targetRotX = 0.62;
+    autoSpin = true;
+    view34Btn.classList.add("active");
+    viewTopBtn.classList.remove("active");
+  });
+
+  viewTopBtn.addEventListener("click", () => {
+    targetRotX = 1.54;
+    autoSpin = false;
+    viewTopBtn.classList.add("active");
+    view34Btn.classList.remove("active");
+  });
+
+  resetBtn.addEventListener("click", () => {
+    phase = 0;
+    targetFreqSlider = 12;
+    freqSlider.value = 12;
+    targetTurns = 12;
+    turnsSlider.value = 12;
+    targetPoloidal = 0.68;
+    poloidalSlider.value = 0.68;
+    targetZoom = 1.0;
+    zoomSlider.value = 1.0;
+    targetRotX = 0.62;
+    targetRotY = 0.25;
+    autoSpin = true;
+    paused = false;
+    pauseBtn.textContent = "Pause";
+    pauseBtn.classList.remove("active");
+    view34Btn.classList.add("active");
+    viewTopBtn.classList.remove("active");
+  });
+
+  // Drag to orbit 3D
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    autoSpin = false;
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    targetRotY += dx * 0.0065;
+    targetRotX = Math.max(-1.56, Math.min(1.56, targetRotX + dy * 0.0065));
+    view34Btn.classList.remove("active");
+    viewTopBtn.classList.remove("active");
+  });
+  window.addEventListener("pointerup", () => { dragging = false; });
+
+  // 4 Mod-12 Prime Strands (1, 5, 7, 11)
+  const strands = [
+    { spoke: 1,  color: "#3b82f6", rgb: "59, 130, 246" },
+    { spoke: 5,  color: "#f97316", rgb: "249, 115, 22" },
+    { spoke: 7,  color: "#10b981", rgb: "16, 185, 129" },
+    { spoke: 11, color: "#a855f7", rgb: "168, 85, 247" }
+  ];
+
+  // 144 nodes per strand for smooth closed torus sampling
+  const NODES = 144;
+  const TWO_PI = Math.PI * 2;
+
+  function project3D(x, y, z, cosX, sinX, cosY, sinY, fov, cx, cy) {
+    // Rotate around Y
+    const x1 = x * cosY - z * sinY;
+    const z1 = x * sinY + z * cosY;
+    // Rotate around X
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+
+    const depth = fov / (fov + z2 + 520);
+    return {
+      x: cx + x1 * depth,
+      y: cy + y2 * depth,
+      z: z2,
+      scale: depth
+    };
+  }
+
+  let lastTime = performance.now();
+
+  function frame(now) {
+    const rawDt = (now - lastTime) * 0.001;
+    lastTime = now;
+    // Clamp dt cleanly so tab switches never cause phase jumps
+    const dt = Math.min(rawDt, 0.05);
+
+    // Smooth parameter damping (eliminates slider zipper/hitch)
+    const lerp = 1 - Math.exp(-12 * dt);
+    smoothFreqSlider += (targetFreqSlider - smoothFreqSlider) * lerp;
+    smoothTurns += (targetTurns - smoothTurns) * lerp;
+    smoothPoloidal += (targetPoloidal - smoothPoloidal) * lerp;
+    smoothZoom += (targetZoom - smoothZoom) * lerp;
+    rotX += (targetRotX - rotX) * lerp;
+    if (autoSpin && !paused) {
+      targetRotY += 0.22 * dt;
+    }
+    rotY += (targetRotY - rotY) * lerp;
+
+    const hz = sliderToHz(smoothFreqSlider);
+    const saturation = Math.min(1, Math.max(0, (smoothFreqSlider - 28) / 72));
+
+    if (!paused) {
+      // Uninterrupted phase integration (never resets or wraps abruptly)
+      phase += TWO_PI * hz * dt;
+    }
+
+    // C-infinity smooth breathing envelope: 0 -> 1 -> 0 with zero derivative discontinuity
+    const rawWave = 0.5 * (1 - Math.cos(phase));
+    // At high frequencies (approaching c), standing-wave persistence locks envelope near 1
+    const envelope = rawWave * (1 - saturation * 0.84) + saturation * 0.84;
+
+    // Update HUD readouts
+    const hzLabel = hz >= 180 ? `${hz.toFixed(0)} Hz (c)` : `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
+    freqVal.textContent = hzLabel;
+    freqReadout.textContent = hzLabel;
+    turnsVal.textContent = `${Math.round(smoothTurns)}`;
+    poloidalVal.textContent = `${smoothPoloidal.toFixed(2)} R`;
+    zoomVal.textContent = `${smoothZoom.toFixed(2)}×`;
+
+    const strataStep = Math.min(9, Math.floor(envelope * 9.999));
+    strataReadout.textContent = `${envelope.toFixed(2)} · ${strataStep}/9`;
+    phaseBar.style.width = `${(envelope * 100).toFixed(1)}%`;
+
+    if (saturation > 0.85) {
+      stateReadout.textContent = "LIGHT-SPEED SOLID (c)";
+      stateReadout.style.color = "#38bdf8";
+    } else if (saturation > 0.35) {
+      stateReadout.textContent = "STANDING-WAVE LOCK";
+      stateReadout.style.color = "#10b981";
+    } else {
+      stateReadout.textContent = "0 ↔ LIMIT STROBE";
+      stateReadout.style.color = "#f1f5f9";
+    }
+
+    // Persistence trail fade: slow ticks clear cleanly, high strobe frequency accumulates luminous field
+    const trailAlpha = 0.34 - saturation * 0.25;
+    ctx.fillStyle = `rgba(7, 11, 20, ${trailAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, width, height);
+
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const baseRadius = Math.min(width, height) * 0.23 * smoothZoom;
+    const majorR = baseRadius * (0.06 + 0.94 * envelope);
+    const minorR = majorR * smoothPoloidal;
+    const fov = 760;
+
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+    // Draw 9 subtle concentric strata guide rings on equatorial plane
+    ctx.lineWidth = 1;
+    for (let s = 1; s <= 9; s++) {
+      const sr = (baseRadius * (1 + smoothPoloidal)) * (s / 9);
+      const isSpine = (s === 3 || s === 6 || s === 9);
+      ctx.strokeStyle = isSpine
+        ? `rgba(234, 179, 8, ${0.08 + 0.08 * envelope})`
+        : "rgba(148, 163, 184, 0.05)";
+      ctx.beginPath();
+      const segs = 72;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * TWO_PI;
+        const p = project3D(Math.cos(a) * sr, 0, Math.sin(a) * sr, cosX, sinX, cosY, sinY, fov, cx, cy);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    // Draw 3 tri-phasic 120° stationary spine axes
+    if (showAxes) {
+      const axisLen = baseRadius * (1.15 + smoothPoloidal * 0.75);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = `rgba(234, 179, 8, ${0.35 + 0.35 * (1 - envelope * 0.5)})`;
+      for (let k = 0; k < 3; k++) {
+        const ang = (k * TWO_PI) / 3;
+        const p1 = project3D(-Math.cos(ang) * axisLen, 0, -Math.sin(ang) * axisLen, cosX, sinX, cosY, sinY, fov, cx, cy);
+        const p2 = project3D(Math.cos(ang) * axisLen, 0, Math.sin(ang) * axisLen, cosX, sinX, cosY, sinY, fov, cx, cy);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Precompute 4 Mod-12 helical strand trajectories on closed torus
+    const strandPts = strands.map((st) => {
+      const pts = new Array(NODES + 1);
+      const spokeOffset = (st.spoke / 12) * TWO_PI;
+      for (let i = 0; i <= NODES; i++) {
+        const u = (i / NODES) * TWO_PI;
+        const v = smoothTurns * u + spokeOffset;
+        const rRing = majorR + minorR * Math.cos(v);
+        const x = rRing * Math.cos(u);
+        const z = rRing * Math.sin(u);
+        const y = minorR * Math.sin(v);
+        pts[i] = project3D(x, y, z, cosX, sinX, cosY, sinY, fov, cx, cy);
+      }
+      return pts;
+    });
+
+    // Draw twin-prime / cross-chord interior lattice rungs
+    const chordAlpha = 0.08 + 0.26 * envelope;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(250, 204, 21, ${chordAlpha.toFixed(3)})`;
+    ctx.beginPath();
+    for (let i = 0; i < NODES; i += 2) {
+      // Bridge S5 <-> S7 (indices 1 & 2) and S1 <-> S11 (indices 0 & 3)
+      const p5 = strandPts[1][i];
+      const p7 = strandPts[2][i];
+      ctx.moveTo(p5.x, p5.y);
+      ctx.lineTo(p7.x, p7.y);
+
+      const p1 = strandPts[0][i + 1];
+      const p11 = strandPts[3][i + 1];
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p11.x, p11.y);
+    }
+    ctx.stroke();
+
+    // Draw the 4 Mod-12 helical strands
+    for (let s = 0; s < strands.length; s++) {
+      const pts = strandPts[s];
+      ctx.lineWidth = 1.6 + 0.9 * saturation;
+      ctx.strokeStyle = `rgba(${strands[s].rgb}, ${(0.55 + 0.42 * envelope).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i <= NODES; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+
+      // Batched node dots along each strand
+      ctx.fillStyle = strands[s].color;
+      ctx.beginPath();
+      const dotR = 1.6 + 0.9 * envelope;
+      for (let i = 0; i < NODES; i += 2) {
+        ctx.moveTo(pts[i].x + dotR, pts[i].y);
+        ctx.arc(pts[i].x, pts[i].y, dotR, 0, TWO_PI);
+      }
+      ctx.fill();
+    }
+
+    // Central zero-singularity core pulse (brightest when wave inverts back through 0)
+    const zeroFlash = 1 - envelope;
+    const coreR = (3.5 + 9 * zeroFlash) * smoothZoom;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 2.4);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${(0.45 + 0.55 * zeroFlash).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.25 + 0.45 * zeroFlash).toFixed(3)})`);
+    grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 2.4, 0, TWO_PI);
+    ctx.fill();
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
