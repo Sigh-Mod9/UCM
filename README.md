@@ -102,8 +102,6 @@ Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.
 - [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — Sequencer `v2` with per-ring phase-offset controls.
 
 **3D Helices & Tori**
-- [`demos/HelicalPeriodicSpiral_3D.html`](demos/HelicalPeriodicSpiral_3D.html) — 3D XYZ harmonic periodic helix from H #1 to U #92.
-- [`demos/HelicalPeriodicSpiral_3D-v8.html`](demos/HelicalPeriodicSpiral_3D-v8.html) — Helical spiral `v8`: 6 turns, 12 spokes, all 92 natural elements.
 - [`demos/HelicalPeriodicSpiral_3D_9Octaves.html`](demos/HelicalPeriodicSpiral_3D_9Octaves.html) — 3D helical spiral across 9 octaves and 108 nodes.
 - [`demos/TwistedMod12PrimeHelix_2000Rings.html`](demos/TwistedMod12PrimeHelix_2000Rings.html) — Twisted Mod-12 prime helix with 2,000 rings.
 - [`demos/ToroidalPrimeStandingWave_3D.html`](demos/ToroidalPrimeStandingWave_3D.html) — 3D toroidal prime standing-wave visualizer.
