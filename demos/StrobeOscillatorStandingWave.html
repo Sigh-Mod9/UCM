@@ -269,8 +269,8 @@
       <input type="range" id="freqSlider" min="0" max="100" step="0.2" value="12" />
     </div>
     <div class="ctrl">
-      <label>Harmonic Turns <span id="turnsVal">12</span></label>
-      <input type="range" id="turnsSlider" min="3" max="33" step="3" value="12" />
+      <label>Harmonic Turns <span id="turnsVal">144</span></label>
+      <input type="range" id="turnsSlider" min="3" max="144" step="3" value="144" />
     </div>
     <div class="ctrl">
       <label>Poloidal Radius <span id="poloidalVal">0.68 R</span></label>
@@ -402,8 +402,8 @@
     phase = 0;
     targetFreqSlider = 12;
     freqSlider.value = 12;
-    targetTurns = 12;
-    turnsSlider.value = 12;
+    targetTurns = 144;
+    turnsSlider.value = 144;
     targetPoloidal = 0.68;
     poloidalSlider.value = 0.68;
     targetZoom = 1.0;
@@ -448,9 +448,16 @@
     { spoke: 11, color: "#a855f7", rgb: "168, 85, 247" }
   ];
 
-  // 144 nodes per strand for smooth closed torus sampling
-  const NODES = 144;
+  // Floor of 144 nodes (12² seal); scale with winding so 144 turns stay smooth.
+  const MIN_NODES = 144;
+  const SAMPLES_PER_TURN = 12;
   const TWO_PI = Math.PI * 2;
+
+  function strandNodeCount(turns) {
+    let nodes = Math.max(MIN_NODES, Math.ceil(Math.abs(turns) * SAMPLES_PER_TURN));
+    if (nodes % 2) nodes += 1;
+    return nodes;
+  }
 
   function project3D(x, y, z, cosX, sinX, cosY, sinY, fov, cx, cy) {
     // Rotate around Y
@@ -579,6 +586,7 @@
     }
 
     // Precompute 4 Mod-12 helical strand trajectories on closed torus
+    const NODES = strandNodeCount(smoothTurns);
     const strandPts = strands.map((st) => {
       const pts = new Array(NODES + 1);
       const spokeOffset = (st.spoke / 12) * TWO_PI;
