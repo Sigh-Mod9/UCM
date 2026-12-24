@@ -6,6 +6,9 @@
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![X @Sol_Sigh](https://img.shields.io/badge/X-@Sol__Sigh-111111?style=flat-square&logo=x&logoColor=white)](https://x.com/Sol_Sigh)
 
+**The Universal Constant Model.**
+A primal geometry of Mod-9 (`3–6–9`) cycles and the Base-12 clock—formalized in Lean 4 and explored through live harmonic and toroidal visualizers.
+
 <p align="center">
   <a href="https://sigh-mod9.github.io/UCM/">
     <img src="docs/previews/og-preview.jpg" alt="UCM gallery preview: toroidal standing wave, harmonic wheel, wavetable synth, and 3D helix" width="920">
