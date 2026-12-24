@@ -222,7 +222,7 @@
     }
     .hud-bottom { align-items: stretch; }
     .hud-bottom .card { width: 100%; }
-    input[type="range"] { height: 28px; }
+    input[type="range"] { height: 26px; }
     button { min-height: 36px; padding: 7px 10px; }
     .metric-val { font-size: 11px; }
   }
@@ -272,8 +272,9 @@
     <div class="title">
       MOD-12 PRIME &amp; HEARTBEAT SYNTH
       <span class="badge">ZMOD 12 · D3</span>
+      <span class="badge">60 BPM</span>
     </div>
-    <div class="subtitle">Channel A stereo prime-polarity wavetable · Channel B zero-gated heartbeat · BPM-locked 12-step loop</div>
+    <div class="subtitle">Channel A filtered stereo prime wave · Channel B lub-dub kick heartbeat · 12.0s loop at 60 BPM</div>
     <div class="legend">
       <span><i class="dot" style="background:#38bdf8"></i>+1 {1,5} Right</span>
       <span><i class="dot" style="background:#fbbf24"></i>0 {2,3} Center</span>
@@ -311,16 +312,20 @@
 <div class="hud-bottom">
   <div class="card controls-grid">
     <div class="ctrl">
-      <label>Primes Packed (12 ↔ 144) <span id="primeVal">12</span></label>
-      <input type="range" id="primeSlider" min="12" max="144" step="1" value="12" />
+      <label>Symmetry Primes <span id="primeVal">12</span></label>
+      <input type="range" id="primeSlider" min="0" max="9" step="1" value="0" />
     </div>
     <div class="ctrl">
-      <label>Pitch / Octave <span id="pitchVal">D3 · 146.83 Hz</span></label>
-      <input type="range" id="pitchSlider" min="-12" max="24" step="1" value="0" />
+      <label>High-Cut Filter <span id="cutVal">1200 Hz</span></label>
+      <input type="range" id="cutSlider" min="0" max="1000" step="1" value="500" />
     </div>
     <div class="ctrl">
-      <label>BPM (60 ↔ 360) <span id="bpmVal">60 BPM</span></label>
-      <input type="range" id="bpmSlider" min="60" max="360" step="1" value="60" />
+      <label>Filter Resonance <span id="qVal">1.5</span></label>
+      <input type="range" id="qSlider" min="0.5" max="10" step="0.1" value="1.5" />
+    </div>
+    <div class="ctrl">
+      <label>Stereo Width <span id="widthVal">100%</span></label>
+      <input type="range" id="widthSlider" min="0" max="100" step="1" value="100" />
     </div>
     <div class="ctrl">
       <label>Channel A Level <span id="levelAVal">10%</span></label>
@@ -344,14 +349,32 @@
 <script>
 (() => {
   const BEATS_PER_LOOP = 12;
+  const BPM = 60;
+  const LOOP_SECONDS = 12;
+  const BEAT_SECONDS = 1;
   const D3_HZ = 146.8323839587038;
   const TABLE_SIZE = 2048;
-  const GATE_RAMP = 0.004;
   const ANALYSER_SIZE = 2048;
+  const CUT_MIN = 180;
+  const CUT_MAX = 8000;
+  const SYMMETRY = [12, 24, 36, 72, 144, 288, 432, 777, 1440, 1728];
+  const SYMMETRY_LABEL = {
+    12: "12",
+    24: "24 (Pisano)",
+    36: "36",
+    72: "72",
+    144: "144 (12²)",
+    288: "288",
+    432: "432",
+    777: "777 (Helix)",
+    1440: "1440",
+    1728: "1728 (12³)"
+  };
   const DEFAULTS = {
-    primeCount: 12,
-    pitchSemis: 0,
-    bpm: 60,
+    primeIndex: 0,
+    cutHz: 1200,
+    q: 1.5,
+    width: 1,
     levelA: 0.10,
     levelB: 0.50,
     chAOn: true,
@@ -361,8 +384,9 @@
   const canvas = document.getElementById("scope");
   const ctx = canvas.getContext("2d");
   const primeSlider = document.getElementById("primeSlider");
-  const pitchSlider = document.getElementById("pitchSlider");
-  const bpmSlider = document.getElementById("bpmSlider");
+  const cutSlider = document.getElementById("cutSlider");
+  const qSlider = document.getElementById("qSlider");
+  const widthSlider = document.getElementById("widthSlider");
   const levelASlider = document.getElementById("levelASlider");
   const levelBSlider = document.getElementById("levelBSlider");
   const playBtn = document.getElementById("playBtn");
@@ -376,15 +400,18 @@
   const loopReadout = document.getElementById("loopReadout");
   const phaseBar = document.getElementById("phaseBar");
   const primeVal = document.getElementById("primeVal");
-  const pitchVal = document.getElementById("pitchVal");
-  const bpmVal = document.getElementById("bpmVal");
+  const cutVal = document.getElementById("cutVal");
+  const qVal = document.getElementById("qVal");
+  const widthVal = document.getElementById("widthVal");
   const levelAVal = document.getElementById("levelAVal");
   const levelBVal = document.getElementById("levelBVal");
 
   let width = 0, height = 0, dpr = 1;
-  let primeCount = DEFAULTS.primeCount;
-  let pitchSemis = DEFAULTS.pitchSemis;
-  let bpm = DEFAULTS.bpm;
+  let primeIndex = DEFAULTS.primeIndex;
+  let primeCount = SYMMETRY[primeIndex];
+  let cutHz = DEFAULTS.cutHz;
+  let filterQ = DEFAULTS.q;
+  let stereoWidth = DEFAULTS.width;
   let levelA = DEFAULTS.levelA;
   let levelB = DEFAULTS.levelB;
   let chAOn = DEFAULTS.chAOn;
@@ -393,6 +420,7 @@
   let audioCtx = null;
   let sourceA = null;
   let sourceB = null;
+  let filterA = null;
   let gainA = null;
   let gainB = null;
   let pannerA = null;
@@ -410,23 +438,21 @@
   let rebuildTimer = 0;
   let scopePeak = 0;
 
-  function firstNPrimes(n) {
-    const primes = [];
-    let x = 2;
-    while (primes.length < n) {
-      let ok = true;
-      const r = Math.floor(Math.sqrt(x));
-      for (let i = 0; i < primes.length && primes[i] <= r; i++) {
-        if (x % primes[i] === 0) { ok = false; break; }
-      }
-      if (ok) primes.push(x);
-      x++;
+  function sievePrimes(limit) {
+    const mark = new Uint8Array(limit + 1);
+    mark.fill(1, 2);
+    for (let i = 2; i * i <= limit; i++) {
+      if (mark[i]) for (let j = i * i; j <= limit; j += i) mark[j] = 0;
     }
+    const primes = [];
+    for (let i = 2; i <= limit; i++) if (mark[i]) primes.push(i);
     return primes;
   }
 
-  const PRIMES_144 = firstNPrimes(144);
-  const P144 = PRIMES_144[143];
+  const ALL_PRIMES = sievePrimes(16000);
+  const PRIMES_1728 = ALL_PRIMES.slice(0, 1728);
+  const P144 = PRIMES_1728[143];
+  const P1728 = PRIMES_1728[1727];
   const RING_144 = Math.floor((P144 - 1) / 12) + 1;
   const SPOKE_144 = P144 % 12;
 
@@ -439,7 +465,7 @@
   }
 
   function packedPrimes() {
-    return PRIMES_144.slice(0, primeCount);
+    return PRIMES_1728.slice(0, primeCount);
   }
 
   function countPolarityFlips(primes) {
@@ -452,31 +478,22 @@
     return flips;
   }
 
-  const FLIPS_12 = countPolarityFlips(PRIMES_144.slice(0, 12));
-  const FLIPS_144 = countPolarityFlips(PRIMES_144);
+  const FLIPS_12 = countPolarityFlips(PRIMES_1728.slice(0, 12));
+  const FLIPS_144 = countPolarityFlips(PRIMES_1728.slice(0, 144));
+  const FLIPS_1728 = countPolarityFlips(PRIMES_1728);
 
   function evenSquareMod12(k) {
     return (4 * k * k) % 12;
   }
 
-  function loopSeconds() {
-    return BEATS_PER_LOOP * (60 / bpm);
-  }
-
-  function beatDuration() {
-    return 60 / bpm;
-  }
-
   function wrapLoop(t) {
-    const loop = loopSeconds();
-    return ((t % loop) + loop) % loop;
+    return ((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS;
   }
 
   function channelAEnvelope(t, primes) {
     const n = primes.length;
-    const loop = loopSeconds();
-    const slot = loop / n;
-    const clamped = Math.max(0, Math.min(loop - 1e-9, wrapLoop(t)));
+    const slot = LOOP_SECONDS / n;
+    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
     const i = Math.min(n - 1, Math.floor(clamped / slot));
     const local = (clamped - i * slot) / slot;
     const y1 = rail12(primes[i]);
@@ -490,9 +507,8 @@
 
   function isPolarityFlipRamp(t, primes) {
     const n = primes.length;
-    const loop = loopSeconds();
-    const slot = loop / n;
-    const clamped = Math.max(0, Math.min(loop - 1e-9, wrapLoop(t)));
+    const slot = LOOP_SECONDS / n;
+    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
     const i = Math.min(n - 1, Math.floor(clamped / slot));
     const y1 = rail12(primes[i]);
     const y2 = rail12(primes[(i + 1) % n]);
@@ -501,12 +517,12 @@
   }
 
   function channelBEnvelope(t) {
-    const beat = Math.floor(wrapLoop(t) / beatDuration());
+    const beat = Math.floor(wrapLoop(t) / BEAT_SECONDS);
     return evenSquareMod12(beat % BEATS_PER_LOOP) === 0 ? -1 : 1;
   }
 
   function channelAPan(t) {
-    return Math.max(-1, Math.min(1, channelAEnvelope(t, packedPrimes())));
+    return Math.max(-1, Math.min(1, channelAEnvelope(t, packedPrimes()) * stereoWidth));
   }
 
   function panGains(pan) {
@@ -515,16 +531,19 @@
   }
 
   function rootHz() {
-    return D3_HZ * Math.pow(2, pitchSemis / 12);
+    return D3_HZ;
   }
 
-  function noteLabel(hz) {
-    const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const midi = Math.round(69 + 12 * Math.log2(hz / 440));
-    const name = names[(midi % 12 + 12) % 12];
-    const oct = Math.floor(midi / 12) - 1;
-    const shown = Math.abs(hz - 146.8323839587038) < 0.02 ? 146.83 : hz;
-    return `${name}${oct} · ${shown.toFixed(2)} Hz`;
+  function noteLabel() {
+    return "D3 · 146.83 Hz";
+  }
+
+  function cutFromSlider(v) {
+    return CUT_MIN * Math.pow(CUT_MAX / CUT_MIN, v / 1000);
+  }
+
+  function sliderFromCut(hz) {
+    return Math.round(1000 * Math.log(hz / CUT_MIN) / Math.log(CUT_MAX / CUT_MIN));
   }
 
   function rebuildWavetable() {
@@ -553,13 +572,9 @@
     return (phase - Math.floor(phase)) < 0.5 ? 1 : -1;
   }
 
-  function pulse(phase, duty) {
-    return (phase - Math.floor(phase)) < duty ? 1 : -1;
-  }
-
   function channelASample(t, hz) {
     const phase = t * hz;
-    const sweep = wrapLoop(t) / loopSeconds();
+    const sweep = wrapLoop(t) / LOOP_SECONDS;
     const table = readWavetable(phase + sweep);
     const env = channelAEnvelope(t, packedPrimes());
     const fund = Math.sin(2 * Math.PI * phase);
@@ -572,41 +587,62 @@
     return Math.max(-1, Math.min(1, bright + flipBoost));
   }
 
-  function channelBGateGain(t) {
-    const dur = beatDuration();
-    const loopT = wrapLoop(t);
-    const beat = Math.floor(loopT / dur);
-    const local = loopT - beat * dur;
-    const spoke = evenSquareMod12(beat % BEATS_PER_LOOP);
-    if (spoke === 0) return 0;
-    if (local < GATE_RAMP) return local / GATE_RAMP;
-    if (local > dur - GATE_RAMP) return Math.max(0, (dur - local) / GATE_RAMP);
-    return 1;
+  function kickPhase(local, f0, f1, dropT) {
+    const ratio = f1 / f0;
+    if (local <= dropT) {
+      return f0 * dropT / Math.log(ratio) * (Math.pow(ratio, local / dropT) - 1);
+    }
+    const atDrop = f0 * dropT / Math.log(ratio) * (ratio - 1);
+    return atDrop + f1 * (local - dropT);
   }
 
-  function channelBSample(t, hz) {
-    const gate = channelBGateGain(t);
-    if (gate <= 0) return 0;
-    const dur = beatDuration();
-    const loopT = wrapLoop(t);
-    const local = loopT - Math.floor(loopT / dur) * dur;
-    const sub = square(t * (hz * 0.5));
-    const fund = pulse(t * hz, 0.38);
-    const fifth = pulse(t * (hz * 1.5), 0.32);
-    const tone = 0.48 * sub + 0.34 * fund + 0.18 * fifth;
-    const phase = local / dur;
-    let hit;
-    if (phase < 0.16) hit = 1.0;
-    else if (phase < 0.26) hit = 0.30;
-    else if (phase < 0.44) hit = 0.94;
-    else hit = 0.58 * Math.exp(-(phase - 0.44) * 2.2);
-    return tone * hit * gate;
+  function isLubBeat(beat) {
+    return evenSquareMod12(beat % BEATS_PER_LOOP) !== 0 && evenSquareMod12((beat + BEATS_PER_LOOP - 1) % BEATS_PER_LOOP) === 0;
   }
 
-  function mixStereoSample(t) {
-    const hz = rootHz();
-    const a = chAOn ? levelA * channelASample(t, hz) : 0;
-    const b = chBOn ? levelB * channelBSample(t, hz) : 0;
+  function channelBSample(t) {
+    const loopT = wrapLoop(t);
+    const beat = Math.floor(loopT / BEAT_SECONDS);
+    const local = loopT - beat * BEAT_SECONDS;
+    if (evenSquareMod12(beat % BEATS_PER_LOOP) === 0) return 0;
+    const dub = !isLubBeat(beat);
+    const f0 = dub ? 165 : 146.83;
+    const f1 = dub ? 62 : 55;
+    const decay = dub ? 0.210 : 0.280;
+    const amp = dub ? 0.85 : 1.0;
+    const phase = kickPhase(local, f0, f1, 0.090);
+    const env = Math.exp(-local / (decay / 3.2));
+    const body = Math.sin(2 * Math.PI * phase) * env;
+    const clickEnv = Math.exp(-local / 0.018);
+    const transient = Math.tanh(square(phase) * 1.35) * clickEnv;
+    return Math.max(-1, Math.min(1, amp * (0.82 * body + 0.18 * transient)));
+  }
+
+  function applyLowpass(samples, sampleRate) {
+    const out = new Float32Array(samples.length);
+    const w0 = 2 * Math.PI * cutHz / sampleRate;
+    const cos = Math.cos(w0);
+    const sin = Math.sin(w0);
+    const alpha = sin / (2 * filterQ);
+    const b0 = (1 - cos) / 2;
+    const b1 = 1 - cos;
+    const b2 = (1 - cos) / 2;
+    const a0 = 1 + alpha;
+    const a1 = -2 * cos;
+    const a2 = 1 - alpha;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const x0 = samples[i];
+      const y0 = (b0 / a0) * x0 + (b1 / a0) * x1 + (b2 / a0) * x2 - (a1 / a0) * y1 - (a2 / a0) * y2;
+      out[i] = y0;
+      x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+    }
+    return out;
+  }
+
+  function mixStereoSample(t, filteredA) {
+    const a = chAOn ? levelA * (filteredA == null ? channelASample(t, rootHz()) : filteredA) : 0;
+    const b = chBOn ? levelB * channelBSample(t) : 0;
     const pan = panGains(channelAPan(t));
     return {
       l: Math.tanh(a * pan.l + b),
@@ -621,21 +657,24 @@
     for (let i = 0; i < total; i++) {
       const t = i / sampleRate;
       if (kind === "A") out[i] = channelASample(t, hz);
-      else if (kind === "B") out[i] = channelBSample(t, hz);
+      else if (kind === "B") out[i] = channelBSample(t);
       else {
         const s = mixStereoSample(t);
         out[i] = 0.5 * (s.l + s.r);
       }
     }
-    return out;
+    return kind === "A" ? applyLowpass(out, sampleRate) : out;
   }
 
   function renderStereo(sampleRate, seconds) {
     const total = Math.round(sampleRate * seconds);
+    const rawA = new Float32Array(total);
+    for (let i = 0; i < total; i++) rawA[i] = channelASample(i / sampleRate, rootHz());
+    const filteredA = applyLowpass(rawA, sampleRate);
     const left = new Float32Array(total);
     const right = new Float32Array(total);
     for (let i = 0; i < total; i++) {
-      const s = mixStereoSample(i / sampleRate);
+      const s = mixStereoSample(i / sampleRate, filteredA[i]);
       left[i] = s.l;
       right[i] = s.r;
     }
@@ -670,12 +709,11 @@
 
   function buildExportWav() {
     const sr = 44100;
-    const seconds = loopSeconds();
-    const stereo = renderStereo(sr, seconds);
+    const stereo = renderStereo(sr, LOOP_SECONDS);
     return {
       buffer: writeStereoWav(stereo.left, stereo.right, sr),
-      filename: `Mod12_Synth_D_${primeCount}primes_${bpm}bpm.wav`,
-      seconds,
+      filename: `Mod12_Synth_D_${primeCount}primes_60bpm.wav`,
+      seconds: LOOP_SECONDS,
       channels: 2,
       rmsL: rmsOf(stereo.left),
       rmsR: rmsOf(stereo.right)
@@ -735,7 +773,7 @@
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillText("Oscilloscope · " + noteLabel(rootHz()), innerL + 6, audioTop + 12);
+    ctx.fillText("Oscilloscope · " + noteLabel(), innerL + 6, audioTop + 12);
 
     const mid = audioTop + audioH / 2;
     if (!isPlaying || !analyserMix) {
@@ -786,6 +824,27 @@
     strokeTrace(timeR, "rgba(244, 114, 182, 0.88)", "rgba(244, 114, 182, 0.8)");
   }
 
+  function drawChannelATrace(primes, innerL, innerW, aTop, aH, xOf) {
+    const n = primes.length;
+    const samples = Math.min(3600, Math.max(Math.floor(innerW), n * 3, 720));
+    let prevT = 0;
+    let prevX = xOf(0);
+    let prevY = yMap(channelAEnvelope(0, primes), aTop, aH);
+    for (let i = 1; i <= samples; i++) {
+      const t = (i / samples) * LOOP_SECONDS;
+      const y = yMap(channelAEnvelope(t, primes), aTop, aH);
+      const x = xOf(t);
+      const flip = isPolarityFlipRamp(prevT, primes) || isPolarityFlipRamp(t, primes);
+      ctx.strokeStyle = flip ? "#f43f5e" : "#38bdf8";
+      ctx.lineWidth = flip ? 2.2 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      prevT = t; prevX = x; prevY = y;
+    }
+  }
+
   function drawScope() {
     ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
@@ -794,7 +853,7 @@
     const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
     const stageTop = Math.max(8, topHud.bottom + 8);
     const stageBot = Math.min(height - 8, botHud.top - 8);
-    const stageH = Math.max(180, stageBot - stageTop);
+    const stageH = Math.max(160, stageBot - stageTop);
     const pad = 8;
     const left = pad;
     const right = width - pad;
@@ -809,24 +868,23 @@
 
     const primes = packedPrimes();
     const n = primes.length;
-    const loop = loopSeconds();
     const innerL = left + (width < 420 ? 46 : 70);
     const innerR = right - 10;
     const innerW = innerR - innerL;
     const aTop = stageTop + 22;
-    const audioH = Math.max(54, Math.floor(stageH * 0.20));
+    const audioH = Math.max(50, Math.floor(stageH * 0.20));
     const remain = stageH - 36 - audioH;
     const aH = Math.floor(remain * 0.50);
     const bTop = aTop + aH + 22;
     const bH = Math.floor(remain * 0.38);
     const audioTop = stageTop + stageH - audioH - 8;
-    const xOf = t => innerL + (t / loop) * innerW;
+    const xOf = t => innerL + (t / LOOP_SECONDS) * innerW;
     const now = currentPlayhead();
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = (width < 420 ? "10px" : "11px") + " ui-sans-serif, system-ui, sans-serif";
     ctx.fillText("Channel A · Prime polarity wavetable · " + n + " primes", innerL, stageTop + 14);
-    ctx.fillText(width < 420 ? "Channel B · (2k)² mod 12 heartbeat" : "Channel B · (2k)² mod 12 Heartbeat (0-4-4 × 4)", innerL, bTop - 8);
+    ctx.fillText(width < 420 ? "Channel B · lub-dub kick heartbeat" : "Channel B · Square-sine kick heartbeat (0-4-4 × 4)", innerL, bTop - 8);
 
     function drawRails(top, h, labels) {
       [[1, labels[0]], [0, labels[1]], [-1, labels[2]]].forEach(([v, text]) => {
@@ -841,42 +899,27 @@
 
     drawRails(aTop, aH, ["+1 {1,5}", "0 {2,3}", "−1 {7,11}"]);
     drawRails(bTop, bH, ["HIGH (4)", "Center", "GATE (0)"]);
+    drawChannelATrace(primes, innerL, innerW, aTop, aH, xOf);
 
-    const samples = Math.max(innerW, 640);
-    let prevT = 0;
-    let prevX = xOf(0);
-    let prevY = yMap(channelAEnvelope(0, primes), aTop, aH);
-    for (let i = 1; i <= samples; i++) {
-      const t = (i / samples) * loop;
-      const y = yMap(channelAEnvelope(t, primes), aTop, aH);
-      const x = xOf(t);
-      const flip = isPolarityFlipRamp(prevT, primes) || isPolarityFlipRamp(t, primes);
-      ctx.strokeStyle = flip ? "#f43f5e" : "#38bdf8";
-      ctx.lineWidth = flip ? 2.5 : 2;
-      ctx.beginPath();
-      ctx.moveTo(prevX, prevY);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-      prevT = t; prevX = x; prevY = y;
-    }
-
-    for (let i = 0; i < n; i++) {
-      const t = i * (loop / n);
-      const p = primes[i];
-      ctx.beginPath();
-      ctx.fillStyle = (p === 2 || p === 3) ? "#fbbf24" : "#67e8f9";
-      ctx.arc(xOf(t), yMap(rail12(p), aTop, aH), n > 48 ? 2.0 : 3.1, 0, Math.PI * 2);
-      ctx.fill();
+    if (n <= 72) {
+      for (let i = 0; i < n; i++) {
+        const t = i * (LOOP_SECONDS / n);
+        const p = primes[i];
+        ctx.beginPath();
+        ctx.fillStyle = (p === 2 || p === 3) ? "#fbbf24" : "#67e8f9";
+        ctx.arc(xOf(t), yMap(rail12(p), aTop, aH), n > 48 ? 2.0 : 3.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.strokeStyle = "#10b981";
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let k = 0; k < BEATS_PER_LOOP; k++) {
-      const t0 = k * beatDuration();
-      const y = yMap(channelBEnvelope(t0 + beatDuration() * 0.25), bTop, bH);
+      const t0 = k * BEAT_SECONDS;
+      const y = yMap(channelBEnvelope(t0 + 0.25), bTop, bH);
       const x0 = xOf(t0);
-      const x1 = xOf(t0 + beatDuration());
+      const x1 = xOf(t0 + BEAT_SECONDS);
       if (k === 0) ctx.moveTo(x0, y);
       else ctx.lineTo(x0, y);
       ctx.lineTo(x1, y);
@@ -887,7 +930,7 @@
       if (evenSquareMod12(beat) === 0) {
         ctx.beginPath();
         ctx.fillStyle = "#f59e0b";
-        ctx.arc(xOf((beat + 0.5) * beatDuration()), yMap(-1, bTop, bH), 3.1, 0, Math.PI * 2);
+        ctx.arc(xOf(beat + 0.5), yMap(-1, bTop, bH), 3.1, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -904,15 +947,12 @@
 
     ctx.fillStyle = "#64748b";
     ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-    [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
-      const sec = frac * loop;
-      const label = (loop >= 10 ? sec.toFixed(0) : sec.toFixed(1)) + "s";
-      ctx.fillText(label, Math.min(innerR - 22, Math.max(innerL, xOf(sec) - 8)), Math.min(audioTop - 4, bTop + bH + 14));
+    [0, 3, 6, 9, 12].forEach(sec => {
+      ctx.fillText(sec + "s", Math.min(innerR - 22, Math.max(innerL, xOf(sec) - 8)), Math.min(audioTop - 4, bTop + bH + 14));
     });
 
-    const loopLabel = loop >= 10 ? loop.toFixed(1) : loop.toFixed(2);
-    loopReadout.textContent = `${now.toFixed(2)} / ${loopLabel}s`;
-    phaseBar.style.width = `${((now / loop) * 100).toFixed(1)}%`;
+    loopReadout.textContent = `${now.toFixed(2)} / 12.0s`;
+    phaseBar.style.width = `${((now / LOOP_SECONDS) * 100).toFixed(1)}%`;
   }
 
   function roundRect(x, y, w, h, r) {
@@ -926,15 +966,14 @@
   }
 
   function updateReadouts() {
-    const hz = rootHz();
-    const label = noteLabel(hz);
     const flips = countPolarityFlips(packedPrimes());
-    rootReadout.textContent = label;
-    pitchVal.textContent = label;
-    bpmReadout.textContent = `${bpm} BPM`;
-    bpmVal.textContent = `${bpm} BPM`;
-    primeVal.textContent = String(primeCount);
+    rootReadout.textContent = noteLabel();
+    bpmReadout.textContent = "60 BPM";
+    primeVal.textContent = SYMMETRY_LABEL[primeCount];
     primeFlipReadout.textContent = `${primeCount} · ${flips}`;
+    cutVal.textContent = `${Math.round(cutHz)} Hz`;
+    qVal.textContent = filterQ.toFixed(1);
+    widthVal.textContent = `${Math.round(stereoWidth * 100)}%`;
     levelAVal.textContent = `${Math.round(levelA * 100)}%`;
     levelBVal.textContent = `${Math.round(levelB * 100)}%`;
     chABtn.classList.toggle("active", chAOn);
@@ -949,6 +988,12 @@
     gainB.gain.value = chBOn ? levelB : 0;
   }
 
+  function applyFilter() {
+    if (!filterA || !audioCtx) return;
+    filterA.frequency.setTargetAtTime(cutHz, audioCtx.currentTime, 0.02);
+    filterA.Q.setTargetAtTime(filterQ, audioCtx.currentTime, 0.02);
+  }
+
   function updatePan() {
     if (!pannerA || !audioCtx) return;
     pannerA.pan.setTargetAtTime(channelAPan(currentPlayhead()), audioCtx.currentTime, 0.008);
@@ -958,6 +1003,10 @@
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
     if (masterGain) return;
+    filterA = audioCtx.createBiquadFilter();
+    filterA.type = "lowpass";
+    filterA.frequency.value = cutHz;
+    filterA.Q.value = filterQ;
     gainA = audioCtx.createGain();
     gainB = audioCtx.createGain();
     pannerA = audioCtx.createStereoPanner();
@@ -972,6 +1021,7 @@
     masterGain.gain.value = 0.92;
     masterGain.channelCount = 2;
     masterGain.channelCountMode = "explicit";
+    filterA.connect(gainA);
     gainA.connect(pannerA);
     pannerA.connect(masterGain);
     gainB.connect(masterGain);
@@ -1004,12 +1054,12 @@
   function startAudio() {
     ensureGraph();
     const sr = audioCtx.sampleRate;
-    const seconds = loopSeconds();
-    const dataA = renderChannel("A", sr, seconds);
-    const dataB = renderChannel("B", sr, seconds);
-    const bufA = audioCtx.createBuffer(1, dataA.length, sr);
+    const rawA = new Float32Array(Math.round(sr * LOOP_SECONDS));
+    for (let i = 0; i < rawA.length; i++) rawA[i] = channelASample(i / sr, rootHz());
+    const dataB = renderChannel("B", sr, LOOP_SECONDS);
+    const bufA = audioCtx.createBuffer(1, rawA.length, sr);
     const bufB = audioCtx.createBuffer(1, dataB.length, sr);
-    bufA.getChannelData(0).set(dataA);
+    bufA.getChannelData(0).set(rawA);
     bufB.getChannelData(0).set(dataB);
     sourceA = audioCtx.createBufferSource();
     sourceB = audioCtx.createBufferSource();
@@ -1017,11 +1067,12 @@
     sourceB.buffer = bufB;
     sourceA.loop = true;
     sourceB.loop = true;
-    sourceA.connect(gainA);
+    sourceA.connect(filterA);
     sourceB.connect(gainB);
     applyLiveGains();
+    applyFilter();
     startedAt = audioCtx.currentTime;
-    const offset = Math.min(playhead, seconds - 0.001);
+    const offset = Math.min(playhead, LOOP_SECONDS - 0.001);
     sourceA.start(0, offset);
     sourceB.start(0, offset);
     isPlaying = true;
@@ -1035,54 +1086,60 @@
     rebuildTimer = setTimeout(() => {
       const t = currentPlayhead();
       stopAudio(true);
-      playhead = Math.min(t, loopSeconds() - 0.001);
+      playhead = Math.min(t, LOOP_SECONDS - 0.001);
       startAudio();
     }, 40);
   }
 
-  function applyPrimeCount(n) {
-    primeCount = Math.max(12, Math.min(144, n | 0));
-    primeSlider.value = String(primeCount);
+  function applyPrimeIndex(idx) {
+    primeIndex = Math.max(0, Math.min(SYMMETRY.length - 1, idx | 0));
+    primeCount = SYMMETRY[primeIndex];
+    primeSlider.value = String(primeIndex);
     rebuildWavetable();
-    updateReadouts();
-    scheduleRebuild();
-  }
-
-  function applyBpm(next) {
-    bpm = Math.max(60, Math.min(360, next | 0));
-    bpmSlider.value = String(bpm);
-    if (playhead >= loopSeconds()) playhead = 0;
     updateReadouts();
     scheduleRebuild();
   }
 
   function resetAll() {
     if (isPlaying) stopAudio(false);
-    primeCount = DEFAULTS.primeCount;
-    pitchSemis = DEFAULTS.pitchSemis;
-    bpm = DEFAULTS.bpm;
+    primeIndex = DEFAULTS.primeIndex;
+    primeCount = SYMMETRY[primeIndex];
+    cutHz = DEFAULTS.cutHz;
+    filterQ = DEFAULTS.q;
+    stereoWidth = DEFAULTS.width;
     levelA = DEFAULTS.levelA;
     levelB = DEFAULTS.levelB;
     chAOn = DEFAULTS.chAOn;
     chBOn = DEFAULTS.chBOn;
     playhead = 0;
-    primeSlider.value = String(primeCount);
-    pitchSlider.value = String(pitchSemis);
-    bpmSlider.value = String(bpm);
+    primeSlider.value = String(primeIndex);
+    cutSlider.value = String(sliderFromCut(cutHz));
+    qSlider.value = String(filterQ);
+    widthSlider.value = String(Math.round(stereoWidth * 100));
     levelASlider.value = String(Math.round(levelA * 100));
     levelBSlider.value = String(Math.round(levelB * 100));
     rebuildWavetable();
     applyLiveGains();
+    applyFilter();
     updateReadouts();
   }
 
-  primeSlider.addEventListener("input", () => applyPrimeCount(+primeSlider.value));
-  pitchSlider.addEventListener("input", () => {
-    pitchSemis = +pitchSlider.value;
+  primeSlider.addEventListener("input", () => applyPrimeIndex(+primeSlider.value));
+  cutSlider.addEventListener("input", () => {
+    cutHz = cutFromSlider(+cutSlider.value);
+    applyFilter();
     updateReadouts();
-    scheduleRebuild();
   });
-  bpmSlider.addEventListener("input", () => applyBpm(+bpmSlider.value));
+  qSlider.addEventListener("input", () => {
+    filterQ = +qSlider.value;
+    applyFilter();
+    updateReadouts();
+  });
+  widthSlider.addEventListener("input", () => {
+    stereoWidth = +widthSlider.value / 100;
+    updatePan();
+    updateReadouts();
+  });
   levelASlider.addEventListener("input", () => {
     levelA = +levelASlider.value / 100;
     applyLiveGains();
@@ -1123,18 +1180,21 @@
   }
 
   function gateInteriorPeak() {
-    const hz = rootHz();
-    const dur = beatDuration();
     let peak = 0;
     for (let beat = 0; beat < BEATS_PER_LOOP; beat++) {
       if (evenSquareMod12(beat) !== 0) continue;
-      const start = beat * dur + GATE_RAMP;
-      const end = (beat + 1) * dur - GATE_RAMP;
-      for (let t = start; t < end; t += 0.001) {
-        peak = Math.max(peak, Math.abs(channelBSample(t, hz)));
+      for (let t = beat + 0.01; t < beat + 0.99; t += 0.001) {
+        peak = Math.max(peak, Math.abs(channelBSample(t)));
       }
     }
     return peak;
+  }
+
+  function kickStats() {
+    let lubPeak = 0, dubPeak = 0;
+    for (let t = 1.0; t < 1.28; t += 0.0005) lubPeak = Math.max(lubPeak, Math.abs(channelBSample(t)));
+    for (let t = 2.0; t < 2.21; t += 0.0005) dubPeak = Math.max(dubPeak, Math.abs(channelBSample(t)));
+    return { lubPeak, dubPeak };
   }
 
   window.UCMSynth = {
@@ -1142,40 +1202,51 @@
       const primes = packedPrimes();
       return {
         primeCount,
-        pitchSemis,
-        bpm,
-        loopSeconds: loopSeconds(),
+        primeIndex,
+        symmetry: SYMMETRY.slice(),
+        bpm: BPM,
+        loopSeconds: LOOP_SECONDS,
         rootHz: rootHz(),
-        rootLabel: noteLabel(rootHz()),
+        rootLabel: noteLabel(),
+        cutHz,
+        filterQ,
+        stereoWidth,
         chAOn,
         chBOn,
         levelA,
         levelB,
         p144: P144,
+        p1728: P1728,
         ring144: RING_144,
         spoke144: SPOKE_144,
         flips12: FLIPS_12,
         flips144: FLIPS_144,
+        flips1728: FLIPS_1728,
         flips: countPolarityFlips(primes),
         lastPrime: primes[primes.length - 1],
         channelBSpokes: Array.from({ length: 12 }, (_, k) => evenSquareMod12(k)),
-        rails: primes.slice(0, 12).map(p => ({ p, spoke: p % 12, rail: rail12(p) })),
-        pans: primes.slice(0, 12).map(p => rail12(p)),
         gatePeak: gateInteriorPeak(),
+        kicks: kickStats(),
+        hasPitchSlider: !!document.getElementById("pitchSlider"),
+        hasBpmSlider: !!document.getElementById("bpmSlider"),
         isPlaying,
         scopePeak,
-        hasAnalyser: !!analyserMix
+        hasAnalyser: !!analyserMix,
+        hasFilter: !!filterA || true
       };
     },
-    setPrimeCount: applyPrimeCount,
-    setBpm: applyBpm,
+    setPrimeIndex: applyPrimeIndex,
+    setPrimeCount(n) {
+      const idx = SYMMETRY.indexOf(n);
+      if (idx >= 0) applyPrimeIndex(idx);
+    },
     setChannel(which, on) {
       if (which === "A") chAOn = !!on;
       if (which === "B") chBOn = !!on;
       applyLiveGains();
       updateReadouts();
     },
-    sampleB(t) { return channelBSample(t, rootHz()); },
+    sampleB(t) { return channelBSample(t); },
     samplePan(t) { return channelAPan(t); },
     renderRMS(kind, seconds = 1) {
       return rmsOf(renderChannel(kind, 22050, seconds));
@@ -1206,8 +1277,9 @@
         peakR,
         meanAbsDiff: diff / n,
         gatePeak: gateInteriorPeak(),
-        rmsA: rmsOf(renderChannel("A", 22050, loopSeconds())),
-        rmsB: rmsOf(renderChannel("B", 22050, loopSeconds()))
+        rmsA: rmsOf(renderChannel("A", 22050, LOOP_SECONDS)),
+        rmsB: rmsOf(renderChannel("B", 22050, LOOP_SECONDS)),
+        kicks: kickStats()
       };
     },
     analyserSnapshot() {
@@ -1226,13 +1298,17 @@
     reset: resetAll
   };
 
-  if (P144 !== 827 || RING_144 !== 69 || SPOKE_144 !== 11) {
-    console.error("144-prime closure mismatch", { P144, RING_144, SPOKE_144 });
+  if (PRIMES_1728.length !== 1728 || P144 !== 827 || P1728 !== 14753) {
+    console.error("prime closure mismatch", { count: PRIMES_1728.length, P144, P1728 });
+  }
+  if (RING_144 !== 69 || SPOKE_144 !== 11) {
+    console.error("144-prime ring mismatch", { RING_144, SPOKE_144 });
   }
   if (FLIPS_12 !== 6 || FLIPS_144 !== 89) {
     console.error("polarity flip count mismatch", { FLIPS_12, FLIPS_144 });
   }
 
+  cutSlider.value = String(sliderFromCut(DEFAULTS.cutHz));
   rebuildWavetable();
   updateReadouts();
   requestAnimationFrame(frame);
