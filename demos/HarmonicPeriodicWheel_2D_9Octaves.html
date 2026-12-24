@@ -25,7 +25,7 @@
     flex-direction: column;
     align-items: center;
     min-height: 100dvh;
-    padding: 12px;
+    padding: 48px 12px 12px;
     overflow-x: hidden;
   }
   header {
@@ -148,9 +148,40 @@
     color: #64748b;
     text-align: center;
   }
+
+  .gallery-back {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
 </style>
 </head>
 <body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <header>
   <h1>12-SPOKE HARMONIC PERIODIC WHEEL</h1>
   <span>@Sol_Sigh · Sigh-Mod9/UCM</span>

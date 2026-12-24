@@ -7,7 +7,7 @@
 <style>
   :root { --bg: #0b0f17; --panel: #131a26; --border: #253247; --cyan: #38bdf8; --emerald: #10b981; --gold: #f59e0b; --text: #e2e8f0; }
   * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
+  body { margin: 0; padding: 52px 20px 20px; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
   .synth { max-width: 780px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
   h1 { margin: 0 0 6px; font-size: 1.25rem; color: var(--cyan); letter-spacing: 0.5px; }
   .sub { margin: 0 0 18px; font-size: 0.82rem; color: #94a3b8; }
@@ -26,9 +26,40 @@
   .play-btn.playing { background: #ef4444; color: #fff; }
   .wav-btn { background: var(--gold); color: #160e02; border: none; padding: 12px 20px; font-size: 0.9rem; }
   .readout { margin-top: 14px; font-size: 0.78rem; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  .gallery-back {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
 </style>
 </head>
 <body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <div class="synth">
   <h1>MOD-9 PRIME & EVEN-SQUARE WAVETABLE SYNTH</h1>
   <p class="sub">Channel A: Primes on ZMod 9 active spokes {1,2,4,5,7,8} (sin 40°·s) &nbsp;|&nbsp; Channel B: Even Squares (2k)² mod 9 (2:1 PWM)</p>

@@ -271,6 +271,135 @@
       .feature-card, .card, .thumb, .feature-thumb { transition: none; }
       .feature-card:hover, .card:hover { transform: none; }
       .feature-card:hover .feature-thumb, .card:hover .thumb { transform: none; }
+      .diagram-card { transition: none; }
+      .diagram-card:hover { transform: none; }
+    }
+
+    .diagrams { padding: 8px 0 12px; }
+    .diagrams[hidden] { display: none; }
+    .diagrams-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 12px;
+    }
+    .diagrams-head p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .diagram-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: inherit;
+      cursor: zoom-in;
+      font: inherit;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .diagram-card:hover, .diagram-card:focus-visible {
+      border-color: var(--cyan);
+      outline: none;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(8, 18, 36, 0.45);
+    }
+    .diagram-card:focus-visible {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
+    }
+    .diagram-card[hidden] { display: none; }
+    .diagram-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #0a0f18;
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-caption {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 14px 14px;
+    }
+    .diagram-caption strong { font-size: 0.95rem; line-height: 1.3; }
+    .diagram-caption span { color: var(--muted); font-size: 0.84rem; }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 6, 12, 0.88);
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      width: min(1080px, 100%);
+      max-height: calc(100vh - 36px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lightbox-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      flex: 1;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .lightbox-bar, .lightbox-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .lightbox-bar { justify-content: space-between; }
+    .lightbox-nav { justify-content: center; }
+    .lightbox button, .lightbox a.orig {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      text-decoration: none;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lightbox button:hover, .lightbox a.orig:hover,
+    .lightbox button:focus-visible, .lightbox a.orig:focus-visible {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      outline: none;
+    }
+    .lightbox-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .lightbox-title { margin: 0; font-size: 0.95rem; }
+    @media (max-width: 640px) {
+      .diagram-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lightbox { padding: 10px; }
+      .lightbox-stage img { max-height: calc(100vh - 190px); }
     }
   </style>
 </head>
@@ -279,12 +408,13 @@
     <div class="wrap">
       <p class="kicker">Sigh-Mod9 / UCM</p>
       <h1>Base-9 Geometric Origin Demo Gallery</h1>
-      <p class="lede">11 interactive sketches for the Universal Constant Model: Mod-9 registers, 3-axis standing waves, harmonic wheels, helices, tori, and geometric instruments. Open any card to run the demo in the browser.</p>
+      <p class="lede">11 interactive sketches for the Universal Constant Model: Mod-9 registers, 3-axis standing waves, harmonic wheels, helices, tori, and geometric instruments. Open any card to run the demo in the browser, or jump to the hand-drawn diagram viewer.</p>
       <nav class="top-links" aria-label="Project links">
         <a class="primary" href="https://github.com/Sigh-Mod9/UCM">GitHub repository</a>
         <a href="lean/Base9GeometricOrigin_v4.lean">Newest Lean 4 file</a>
         <a href="docs/Base9_Geometric_System_Field_Guide.pdf">Field guide PDF</a>
         <a href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean">Verify Lean live</a>
+        <a href="#diagrams">Hand-Drawn Diagrams</a>
         <a href="README.md">README</a>
       </nav>
     </div>
@@ -338,6 +468,7 @@
         <button type="button" data-filter="audio" aria-pressed="false">Audio &amp; Synths</button>
         <button type="button" data-filter="helix" aria-pressed="false">3D Helices &amp; Tori</button>
         <button type="button" data-filter="wheel" aria-pressed="false">Harmonic Wheels &amp; Cymatics</button>
+        <button type="button" data-filter="diagrams" aria-pressed="false">Hand-Drawn Diagrams</button>
       </div>
       <label class="search">
         <span class="file">Search demos</span>
@@ -453,28 +584,215 @@
       </div>
     </section>
 
+
+    <section class="diagrams" id="diagrams" data-group="diagrams" aria-labelledby="diagrams-heading">
+      <div class="diagrams-head">
+        <h2 id="diagrams-heading">Hand-Drawn Diagrams (20)</h2>
+        <p>Original notebook sketches and the radial periodic-table chart. Click any image to zoom.</p>
+      </div>
+      <div class="diagram-grid">
+        <button type="button" class="diagram-card" data-index="0" data-search="12-spoke d-axis harmonic periodic spiral radial periodic table mapping chemical families and nuclear hinges onto a 5-octave chromatic wheel. docs/radialptable.jpg" aria-label="Open 12-spoke D-axis harmonic periodic spiral">
+          <img src="docs/RadialPtable.jpg" alt="12-spoke D-axis harmonic periodic spiral" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>12-spoke D-axis harmonic periodic spiral</strong>
+            <span>Radial periodic table mapping chemical families and nuclear hinges onto a 5-octave chromatic wheel.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="1" data-search="colored nested-squares mandala hand-inked nested squares rotated around a circular core. docs/images/hygcyjtaaaatykz.jpg" aria-label="Open Colored nested-squares mandala">
+          <img src="docs/Images/HYgcyJTaAAATYKz.jpg" alt="Colored nested-squares mandala" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Colored nested-squares mandala</strong>
+            <span>Hand-inked nested squares rotated around a circular core.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="2" data-search="nested rotated squares tracing tracing-paper overlay of rotated square grids inside concentric circles. docs/images/htjwukfbwaajoox.jpg" aria-label="Open Nested rotated squares tracing">
+          <img src="docs/Images/HTJwukFbwAAJoox.jpg" alt="Nested rotated squares tracing" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Nested rotated squares tracing</strong>
+            <span>Tracing-paper overlay of rotated square grids inside concentric circles.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="3" data-search="compass string-art diamond dense string-art diamond labeled with compass bearings and 45° / 90° ticks. docs/images/hobfusibiaa4-eq.jpg" aria-label="Open Compass string-art diamond">
+          <img src="docs/Images/HOBfusIbIAA4-eq.jpg" alt="Compass string-art diamond" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Compass string-art diamond</strong>
+            <span>Dense string-art diamond labeled with compass bearings and 45° / 90° ticks.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="4" data-search="complete graphs 1 through 9 stepwise complete-graph construction from a point to a 9-node square, with invert and energy/matter notes. docs/images/hs_v5oyaoaae21v.jpg" aria-label="Open Complete graphs 1 through 9">
+          <img src="docs/Images/HS_v5OYaoAAE21V.jpg" alt="Complete graphs 1 through 9" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Complete graphs 1 through 9</strong>
+            <span>Stepwise complete-graph construction from a point to a 9-node square, with invert and energy/matter notes.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="5" data-search="labeled 9-grid circle and cube fold circle-in-square register with a–g labels, compass points, and a folded cube sketch. docs/images/20261213_153642.jpg" aria-label="Open Labeled 9-grid circle and cube fold">
+          <img src="docs/Images/20261213_153642.jpg" alt="Labeled 9-grid circle and cube fold" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Labeled 9-grid circle and cube fold</strong>
+            <span>Circle-in-square register with A–G labels, compass points, and a folded cube sketch.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="6" data-search="resistance and push square 9-grid circle with inward resistance, outward push, diagonal arrows, and a helical sketch. docs/images/20261212_181632.jpg" aria-label="Open Resistance and push square">
+          <img src="docs/Images/20261212_181632.jpg" alt="Resistance and push square" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Resistance and push square</strong>
+            <span>9-grid circle with inward resistance, outward push, diagonal arrows, and a helical sketch.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="7" data-search="quadrant circle with nsew axes 9×9 square, inscribed circle, 4.5 midlines, and north/south/east/west plus forward/return axes. docs/images/20261202_204147.jpg" aria-label="Open Quadrant circle with NSEW axes">
+          <img src="docs/Images/20261202_204147.jpg" alt="Quadrant circle with NSEW axes" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Quadrant circle with NSEW axes</strong>
+            <span>9×9 square, inscribed circle, 4.5 midlines, and North/South/East/West plus Forward/Return axes.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="8" data-search="cube origin with axis ticks central cube labeled p with north/south/east/west and forward/return tick axes. docs/images/20261205_182301.jpg" aria-label="Open Cube origin with axis ticks">
+          <img src="docs/Images/20261205_182301.jpg" alt="Cube origin with axis ticks" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Cube origin with axis ticks</strong>
+            <span>Central cube labeled P with North/South/East/West and Forward/Return tick axes.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="9" data-search="octave triangle strip 0.0 to 1.0 doubling wheels, dice, and a shaded triangle strip from 0.0 to 1.0 with compass cube. docs/images/20261205_100400.jpg" aria-label="Open Octave triangle strip 0.0 to 1.0">
+          <img src="docs/Images/20261205_100400.jpg" alt="Octave triangle strip 0.0 to 1.0" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Octave triangle strip 0.0 to 1.0</strong>
+            <span>Doubling wheels, dice, and a shaded triangle strip from 0.0 to 1.0 with compass cube.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="10" data-search="doubling circuit and compass cube early sketch of 1–9 doubling wheels, a triangle wave, and a compass-oriented cube. docs/images/20261128_153611.jpg" aria-label="Open Doubling circuit and compass cube">
+          <img src="docs/Images/20261128_153611.jpg" alt="Doubling circuit and compass cube" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Doubling circuit and compass cube</strong>
+            <span>Early sketch of 1–9 doubling wheels, a triangle wave, and a compass-oriented cube.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="11" data-search="circle in a 9-grid with square arithmetic inscribed circle on a square grid, with notes for 1+1, 2×2, 3×3, and 9÷2. docs/images/20261212_193225.jpg" aria-label="Open Circle in a 9-grid with square arithmetic">
+          <img src="docs/Images/20261212_193225.jpg" alt="Circle in a 9-grid with square arithmetic" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Circle in a 9-grid with square arithmetic</strong>
+            <span>Inscribed circle on a square grid, with notes for 1+1, 2×2, 3×3, and 9÷2.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="12" data-search="decimal 0.0 to 1.0 circle grid clean circle inscribed in a square whose top edge runs .0 through .9 to .0. docs/images/hnry2vzaqaai7qf.jpg" aria-label="Open Decimal 0.0 to 1.0 circle grid">
+          <img src="docs/Images/HNRy2vzaQAAi7qF.jpg" alt="Decimal 0.0 to 1.0 circle grid" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Decimal 0.0 to 1.0 circle grid</strong>
+            <span>Clean circle inscribed in a square whose top edge runs .0 through .9 to .0.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="13" data-search="radial grid square square lattice with rays from the center through a ring of boundary nodes. docs/images/hmubawtbmaad-yn.jpg" aria-label="Open Radial grid square">
+          <img src="docs/Images/HMUBawtbMAAd-yn.jpg" alt="Radial grid square" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Radial grid square</strong>
+            <span>Square lattice with rays from the center through a ring of boundary nodes.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="14" data-search="hydrogen family tree alpha, beta, and gamma hydrogen orientations with octave tick lines and a compass cube. docs/images/hj4kjklbwaaxbqx.jpg" aria-label="Open Hydrogen family tree">
+          <img src="docs/Images/HJ4KjkLbwAAXbQx.jpg" alt="Hydrogen family tree" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Hydrogen family tree</strong>
+            <span>Alpha, beta, and gamma hydrogen orientations with octave tick lines and a compass cube.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="15" data-search="proton formation triangle three quark squares in a triangle inside a circle, labeled proton formation. docs/images/hkdsryjamaa61iw.jpg" aria-label="Open Proton formation triangle">
+          <img src="docs/Images/HKDsRyJaMAA61iW.jpg" alt="Proton formation triangle" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Proton formation triangle</strong>
+            <span>Three quark squares in a triangle inside a circle, labeled proton formation.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="16" data-search="seed 1, doubling, and divide by 3 radiating seed 1 with ± axes, ×2 doubling, and ÷3 thirds. docs/images/hs_v5pdbyaaq2cs.jpg" aria-label="Open Seed 1, doubling, and divide by 3">
+          <img src="docs/Images/HS_v5pdbYAAq2cs.jpg" alt="Seed 1, doubling, and divide by 3" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Seed 1, doubling, and divide by 3</strong>
+            <span>Radiating seed 1 with ± axes, ×2 doubling, and ÷3 thirds.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="17" data-search="shared 1 and complete shape cycle notebook notes: shared .1, triangle, cube, and .9 = 1 complete shape cycle. docs/images/hnrm2txayaerlgb.jpg" aria-label="Open Shared 1 and complete shape cycle">
+          <img src="docs/Images/HNRm2TXaYAERlgb.jpg" alt="Shared 1 and complete shape cycle" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Shared 1 and complete shape cycle</strong>
+            <span>Notebook notes: shared .1, triangle, cube, and .9 = 1 complete shape cycle.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="18" data-search="hiding in plane sight 1 × 1 = 1 sketch with the note that nothing to see is still here. docs/images/hnmq8x3b0aazq3v.jpg" aria-label="Open Hiding in plane sight">
+          <img src="docs/Images/HNmQ8x3b0AAzq3V.jpg" alt="Hiding in plane sight" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Hiding in plane sight</strong>
+            <span>1 × 1 = 1 sketch with the note that nothing to see is still here.</span>
+          </span>
+        </button>
+        <button type="button" class="diagram-card" data-index="19" data-search="finger counting 0 to 10 to 0 two hands under a 0–10–0 finger count with a forward and return arrow. docs/images/hkcqbf2a4aa1lp_.jpg" aria-label="Open Finger counting 0 to 10 to 0">
+          <img src="docs/Images/HKCQbf2a4AA1Lp_.jpg" alt="Finger counting 0 to 10 to 0" loading="lazy" decoding="async">
+          <span class="diagram-caption">
+            <strong>Finger counting 0 to 10 to 0</strong>
+            <span>Two hands under a 0–10–0 finger count with a forward and return arrow.</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
     <p class="empty" id="empty">No demos match that filter.</p>
   </main>
+
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-bar">
+        <p class="lightbox-title" id="lightbox-title"></p>
+        <button type="button" id="lightbox-close" aria-label="Close diagram viewer">Close</button>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightbox-image" alt="">
+      </div>
+      <div class="lightbox-nav">
+        <button type="button" id="lightbox-prev" aria-label="Previous diagram">Prev</button>
+        <span class="lightbox-count" id="lightbox-count"></span>
+        <button type="button" id="lightbox-next" aria-label="Next diagram">Next</button>
+        <a class="orig" id="lightbox-original" href="#" target="_blank" rel="noopener">Open original</a>
+      </div>
+    </div>
+  </div>
 
   <footer>
     <div class="wrap">
       Independent research gallery for the Base-9 Geometric Origin. Formal proofs live in the Lean 4 files; visual notes are in the field guide PDF.
+      <span aria-hidden="true"> · </span>
+      <a href="https://github.com/Sigh-Mod9/UCM">GitHub</a>
+      <span aria-hidden="true"> · </span>
+      <a href="https://x.com/Sol_Sigh">X (@Sol_Sigh)</a>
     </div>
   </footer>
 
   <script>
     const buttons = [...document.querySelectorAll(".filters button")];
-    const sections = [...document.querySelectorAll("main section")];
+    const sections = [...document.querySelectorAll("main section[data-group]:not([data-group='diagrams'])")];
     const query = document.getElementById("q");
     const empty = document.getElementById("empty");
     const featured = document.getElementById("featured");
+    const diagrams = document.getElementById("diagrams");
+    const diagramCards = [...document.querySelectorAll(".diagram-card")];
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImage = document.getElementById("lightbox-image");
+    const lightboxTitle = document.getElementById("lightbox-title");
+    const lightboxCount = document.getElementById("lightbox-count");
+    const lightboxOriginal = document.getElementById("lightbox-original");
     let filter = "all";
+    let lightboxIndex = 0;
+    let lastFocus = null;
+
+    function visibleDiagrams() {
+      return diagramCards.filter((card) => !card.hidden);
+    }
 
     function apply() {
       const q = query.value.trim().toLowerCase();
       let visible = 0;
+      const diagramsOnly = filter === "diagrams";
       sections.forEach((section) => {
-        const groupOk = filter === "all" || section.dataset.group === filter;
+        const groupOk = !diagramsOnly && (filter === "all" || section.dataset.group === filter);
         let sectionVisible = 0;
         section.querySelectorAll(".card").forEach((card) => {
           const hay = (card.textContent + " " + (card.dataset.search || "")).toLowerCase();
@@ -487,8 +805,53 @@
         });
         section.hidden = sectionVisible === 0;
       });
+      let diagramVisible = 0;
+      const showDiagrams = filter === "all" || diagramsOnly;
+      diagramCards.forEach((card) => {
+        const hay = (card.textContent + " " + (card.dataset.search || "")).toLowerCase();
+        const show = showDiagrams && (!q || hay.includes(q));
+        card.hidden = !show;
+        if (show) diagramVisible += 1;
+      });
+      diagrams.hidden = diagramVisible === 0;
       featured.hidden = !(filter === "all" && !q);
-      empty.style.display = visible ? "none" : "block";
+      empty.style.display = (visible || diagramVisible) ? "none" : "block";
+      empty.textContent = diagramsOnly ? "No diagrams match that search." : "No demos match that filter.";
+    }
+
+    function openLightbox(index) {
+      const cards = visibleDiagrams();
+      if (!cards.length) return;
+      lightboxIndex = (index + cards.length) % cards.length;
+      const card = cards[lightboxIndex];
+      const img = card.querySelector("img");
+      lastFocus = document.activeElement;
+      lightboxImage.src = img.getAttribute("src");
+      lightboxImage.alt = img.alt;
+      lightboxTitle.textContent = card.querySelector("strong").textContent;
+      lightboxCount.textContent = (lightboxIndex + 1) + " / " + cards.length;
+      lightboxOriginal.href = img.getAttribute("src");
+      lightbox.hidden = false;
+      lightbox.classList.add("open");
+      document.body.style.overflow = "hidden";
+      document.getElementById("lightbox-close").focus();
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+      lightbox.hidden = true;
+      lightboxImage.removeAttribute("src");
+      document.body.style.overflow = "";
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    function stepLightbox(delta) {
+      const cards = visibleDiagrams();
+      if (!cards.length) return;
+      const current = cards[lightboxIndex];
+      const nextCard = cards[(lightboxIndex + delta + cards.length) % cards.length];
+      openLightbox(cards.indexOf(nextCard));
+      lastFocus = current;
     }
 
     buttons.forEach((button) => {
@@ -496,9 +859,41 @@
         filter = button.dataset.filter;
         buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
         apply();
+        if (filter === "diagrams") diagrams.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
     query.addEventListener("input", apply);
+    diagramCards.forEach((card) => {
+      card.addEventListener("click", () => openLightbox(visibleDiagrams().indexOf(card)));
+    });
+    document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
+    document.getElementById("lightbox-prev").addEventListener("click", () => stepLightbox(-1));
+    document.getElementById("lightbox-next").addEventListener("click", () => stepLightbox(1));
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (event.key === "Escape") closeLightbox();
+      if (event.key === "ArrowLeft") stepLightbox(-1);
+      if (event.key === "ArrowRight") stepLightbox(1);
+    });
+    document.querySelector('a[href="#diagrams"]')?.addEventListener("click", (event) => {
+      event.preventDefault();
+      filter = "diagrams";
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === "diagrams")));
+      apply();
+      history.replaceState(null, "", "#diagrams");
+      diagrams.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    if (location.hash === "#diagrams") {
+      filter = "diagrams";
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === "diagrams")));
+    }
+    apply();
+    if (location.hash === "#diagrams") {
+      diagrams.scrollIntoView({ block: "start" });
+    }
   </script>
 </body>
 </html>

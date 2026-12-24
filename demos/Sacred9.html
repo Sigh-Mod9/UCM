@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mod-9 Sacred Geometry & Phyllotaxis Generator</title>
 <style>
-  body { margin: 0; background: #060913; color: #f1f5f9; font-family: ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  body { margin: 0; background: #060913; color: #f1f5f9; font-family: ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; padding: 48px 14px 14px; }
   canvas { width: 100%; max-width: 640px; aspect-ratio: 1/1; background: #03050a; border: 1px solid #1e293b; border-radius: 12px; }
   .bar, .grid { width: 100%; max-width: 640px; display: grid; gap: 8px; margin-top: 10px; }
   .bar { grid-template-columns: repeat(3, 1fr); }
@@ -14,9 +14,40 @@
   button:hover { border-color: #38bdf8; }
   label { background: #0d1422; border: 1px solid #1e293b; border-radius: 8px; padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
   input { width: 100%; accent-color: #38bdf8; }
+
+  .gallery-back {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
 </style>
 </head>
 <body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <canvas id="cv" width="640" height="640"></canvas>
 <div class="bar">
   <button onclick="setPreset(60, 7, 1)">Seed of Life (60°)</button>

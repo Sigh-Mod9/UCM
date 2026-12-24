@@ -1,0 +1,28 @@
+name: Lean 4 CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+      - name: Verify every Lean file in lean/
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(lean/*.lean)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Lean files found in lean/"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "Checking ${f}"
+            lake env lean "${f}"
+          done
