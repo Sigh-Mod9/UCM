@@ -1,5 +1,33 @@
 # Base-9 Geometric Origin: Visual Axioms, 3-Axis Symmetry & Harmonic Synthesis
 
+[![Live Demos](https://img.shields.io/badge/Live%20Demos-GitHub%20Pages-38bdf8?style=flat-square)](https://sigh-mod9.github.io/UCM/)
+[![Live Lean 4 Proof](https://img.shields.io/badge/Live%20Lean%204-Proof-f5b041?style=flat-square)](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean)
+[![Lean 4 CI](https://github.com/Sigh-Mod9/UCM/actions/workflows/lean-ci.yml/badge.svg)](https://github.com/Sigh-Mod9/UCM/actions/workflows/lean-ci.yml)
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+[![X @Sol_Sigh](https://img.shields.io/badge/X-@Sol__Sigh-111111?style=flat-square&logo=x&logoColor=white)](https://x.com/Sol_Sigh)
+
+<p align="center">
+  <a href="https://sigh-mod9.github.io/UCM/">
+    <img src="docs/previews/og-preview.jpg" alt="UCM gallery preview: toroidal standing wave, harmonic wheel, wavetable synth, and 3D helix" width="920">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://sigh-mod9.github.io/UCM/demos/ToroidalPrimeStandingWave_3D.html">
+    <img src="docs/previews/ToroidalPrimeStandingWave_3D.webp" alt="3D toroidal prime standing wave demo" width="30%">
+  </a>
+  <a href="https://sigh-mod9.github.io/UCM/demos/HarmonicPeriodicWheel_2D_9Octaves.html">
+    <img src="docs/previews/HarmonicPeriodicWheel_2D_9Octaves.webp" alt="2D harmonic periodic wheel demo" width="30%">
+  </a>
+  <a href="https://sigh-mod9.github.io/UCM/demos/Mod9-synth.html">
+    <img src="docs/previews/Mod9-synth.webp" alt="Mod-9 wavetable synthesizer demo" width="30%">
+  </a>
+</p>
+
+<p align="center">
+  Author / Follow: <a href="https://x.com/Sol_Sigh">@Sol_Sigh</a> on X
+</p>
+
 > **Status: Work in Progress** — An independent, solo research project translating hand-drawn geometric sketches into machine-checked mathematics using **Lean 4 + Mathlib**.
 
 ## Verify Live in Your Browser
@@ -70,6 +98,15 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 - [`docs/`](docs/) — field guide, diagrams, and the sketch gallery
 - [`archive/`](archive/) — earlier Lean milestones kept for reference
 
+Build the Lean 4 files locally with [elan](https://github.com/leanprover/elan):
+
+```bash
+lake exe cache get
+lake build
+```
+
+GitHub Actions (`.github/workflows/lean-ci.yml`) rebuilds every file in `lean/` on push and pull request.
+
 ### Lean 4 formalizations
 
 - [`lean/Base9GeometricOrigin_v4.lean`](lean/Base9GeometricOrigin_v4.lean) — Newest ground-up Lean 4 formalization (`v4`): visual origin through Golden Ratio / `2π` closure, **22 theorems**.
@@ -88,10 +125,11 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 - [`docs/Base9_Geometric_System_Field_Guide.pdf`](docs/Base9_Geometric_System_Field_Guide.pdf) — Visual diagrams, divisor tables, and geometric notes.
 - [`docs/RadialPtable.jpg`](docs/RadialPtable.jpg) — Radial periodic-table diagram.
 - [`docs/Images/`](docs/Images/) — Hand-drawn and photographed diagram gallery (`docs/Images/README.md`).
+- [Hand-Drawn Diagrams viewer](https://sigh-mod9.github.io/UCM/#diagrams) — Browse every notebook sketch and the radial periodic table on the live gallery, with click-to-zoom, previous/next navigation, and original-image links.
 
 ### Interactive HTML demos
 
-There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
+There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`:
 
 **Audio & Synths** (3)
 - [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
@@ -109,6 +147,14 @@ There are **11** interactive HTML demos. Open the live gallery at **[https://sig
 - [`demos/HarmonicPeriodicWheel_2D_9Octaves.html`](demos/HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.
 - [`demos/Cube.html`](demos/Cube.html) — Mod-9 perfect cymatic cube with X/Y/Z frequency controls.
 - [`demos/Sacred9.html`](demos/Sacred9.html) — Mod-9 sacred geometry and phyllotaxis generator.
+
+---
+
+## Author
+
+Independent research by [Sigh-Mod9](https://github.com/Sigh-Mod9). Follow on X: [@Sol_Sigh](https://x.com/Sol_Sigh).
+
+Licensed under the [MIT License](LICENSE).
 
 ---
 
