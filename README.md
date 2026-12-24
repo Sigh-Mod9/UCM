@@ -91,28 +91,22 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 
 ### Interactive HTML demos
 
-Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
+There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
 
-**Audio & Synths**
+**Audio & Synths** (3)
 - [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
-- [`demos/Piano.html`](demos/Piano.html) — Mod-9 / Base-12 3D chromatic cube instrument.
-- [`demos/Drums.html`](demos/Drums.html) — 12-spoke polyrhythm with kick, snare, and hi-hat rings.
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
-- [`demos/mod9-polyrhythm-sequencer.html`](demos/mod9-polyrhythm-sequencer.html) — Mod-9 geometric polyrhythm sequencer (9 spokes, 40° wedges).
-- [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — Sequencer `v2` with per-ring phase-offset controls.
+- [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — 9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.
 
-**3D Helices & Tori**
-- [`demos/HelicalPeriodicSpiral_3D.html`](demos/HelicalPeriodicSpiral_3D.html) — 3D XYZ harmonic periodic helix from H #1 to U #92.
-- [`demos/HelicalPeriodicSpiral_3D-v8.html`](demos/HelicalPeriodicSpiral_3D-v8.html) — Helical spiral `v8`: 6 turns, 12 spokes, all 92 natural elements.
+**3D Helices & Tori** (5)
 - [`demos/HelicalPeriodicSpiral_3D_9Octaves.html`](demos/HelicalPeriodicSpiral_3D_9Octaves.html) — 3D helical spiral across 9 octaves and 108 nodes.
 - [`demos/TwistedMod12PrimeHelix_2000Rings.html`](demos/TwistedMod12PrimeHelix_2000Rings.html) — Twisted Mod-12 prime helix with 2,000 rings.
 - [`demos/ToroidalPrimeStandingWave_3D.html`](demos/ToroidalPrimeStandingWave_3D.html) — 3D toroidal prime standing-wave visualizer.
 - [`demos/ToroidalClosureInnerVortex.html`](demos/ToroidalClosureInnerVortex.html) — Toroidal closure and inner-vortex visualizer (Mod-12 / Base-9).
 - [`demos/StrobeOscillatorStandingWave.html`](demos/StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
 
-**Harmonic Wheels & Cymatics**
+**Harmonic Wheels & Cymatics** (3)
 - [`demos/HarmonicPeriodicWheel_2D_9Octaves.html`](demos/HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.
-- [`demos/HarmonicPeriodicWheel_9Octaves-v2.html`](demos/HarmonicPeriodicWheel_9Octaves-v2.html) — 9-octave 12-spoke D-axis wheel with chromatic families and beta-decay hinges.
 - [`demos/Cube.html`](demos/Cube.html) — Mod-9 perfect cymatic cube with X/Y/Z frequency controls.
 - [`demos/Sacred9.html`](demos/Sacred9.html) — Mod-9 sacred geometry and phyllotaxis generator.
 
