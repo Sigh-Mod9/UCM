@@ -11,7 +11,7 @@ A primal geometry of Mod-9 (`3–6–9`) cycles and the Base-12 clock—formaliz
 
 <p align="center">
   <a href="https://sigh-mod9.github.io/UCM/">
-    <img src="docs/previews/og-preview.jpg" alt="UCM gallery preview: toroidal standing wave, harmonic wheel, wavetable synth, and 3D helix" width="920">
+    <img src="docs/previews/og-preview.jpg" alt="UCM gallery preview: toroidal standing wave, harmonic wheel, and 3D helix" width="920">
   </a>
 </p>
 
@@ -22,8 +22,8 @@ A primal geometry of Mod-9 (`3–6–9`) cycles and the Base-12 clock—formaliz
   <a href="https://sigh-mod9.github.io/UCM/demos/HarmonicPeriodicWheel_2D_9Octaves.html">
     <img src="docs/previews/HarmonicPeriodicWheel_2D_9Octaves.webp" alt="2D harmonic periodic wheel demo" width="30%">
   </a>
-  <a href="https://sigh-mod9.github.io/UCM/demos/Mod9-synth.html">
-    <img src="docs/previews/Mod9-synth.webp" alt="Mod-12 prime and heartbeat synthesizer demo" width="30%">
+  <a href="https://sigh-mod9.github.io/UCM/demos/Geoctave.html">
+    <img src="docs/previews/Geoctave.webp" alt="D-centered 3-octave harmony wheel demo" width="30%">
   </a>
 </p>
 
@@ -181,12 +181,11 @@ These AI-generated infographics and visualizations are for visual exploration an
 
 ### Interactive HTML demos
 
-There are **11** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
+There are **10** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
 
-Together, the 11 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 prime ladder, `34.3°` helix, toroidal standing wave, and `0 ↔ Limit` strobe, then back to the seed.
+Together, the 10 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 prime ladder, `34.3°` helix, toroidal standing wave, and `0 ↔ Limit` strobe, then back to the seed.
 
-**Audio & Synths** (3)
-- [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-12 prime polarity and heartbeat synthesizer, tuned to D.
+**Audio & Synths** (2)
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
 - [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — 9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.
 
