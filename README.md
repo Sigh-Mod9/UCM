@@ -91,11 +91,10 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 
 ### Interactive HTML demos
 
-There are **13** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
+There are **12** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
 
-**Audio & Synths** (4)
+**Audio & Synths** (3)
 - [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
-- [`demos/Piano.html`](demos/Piano.html) — Mod-9 / Base-12 3D chromatic cube instrument.
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
 - [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — 9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.
 
