@@ -4,7 +4,9 @@
 
 ## Verify Live in Your Browser
 
-- [Run `Base9GeometricOrigin_v1.lean` Live in Lean 4](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/Base9GeometricOrigin_v1.lean)
+- [Interactive demo gallery (GitHub Pages)](https://sigh-mod9.github.io/UCM/)
+- [Run `Base9GeometricOrigin_v4 (5).lean` Live in Lean 4](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/Base9GeometricOrigin_v4%20%285%29.lean)
+- [Raw `Base9GeometricOrigin_v4 (5).lean`](https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/Base9GeometricOrigin_v4%20%285%29.lean)
 
 ---
 
@@ -12,14 +14,16 @@
 
 A simple geometric seed (`1³ = 1`) partitioned by `7` interior strata across `4` orthogonal `90°` turns naturally produces a **self-sealing base-9 coordinate system**. Within this register, a stationary 3-axis spine (`{0, 3, 6}`) anchors standing-wave equilibrium while an active 6-spoke doubling circuit (`{1, 2, 4, 5, 7, 8}`) carries all primes greater than `3`, musical comma ratios, and analytic symmetries without external constants.
 
-Every theorem in **`Base9GeometricOrigin_v1.lean`** is formally verified from the ground up with:
+Every theorem in **`Base9GeometricOrigin_v4 (5).lean`** is formally verified from the ground up with:
 - **Zero `sorry` placeholders**
 - **Zero `native_decide` shortcuts**
 - **Standard logical axioms only** (`propext`, `Classical.choice`, `Quot.sound`)
 
+The current `v4` file contains **22 theorems** (21 component theorems chained into one master synthesis).
+
 ---
 
-## Ground-Up Proof Architecture (`Base9GeometricOrigin_v1.lean`)
+## Ground-Up Proof Architecture (`Base9GeometricOrigin_v4 (5).lean`)
 
 1. **Visual Seed & Strata (`Base9VisualOrigin`)**
    - Formalizes the `1³` seed, `7` interior strata yielding `9` boundary points and `8` intervals (`1 + 7 + 1 = 9`), and a 3D cube's `6` faces plus `3` internal axes (`6 + 3 = 9`).
@@ -42,16 +46,65 @@ Every theorem in **`Base9GeometricOrigin_v1.lean`** is formally verified from th
    - Constructs a concrete non-principal mod-9 Dirichlet character vanishing on `{0, 3, 6}` and canceling across all `6` units.
    - Verifies Riemann critical-line reflection symmetry (`s ↔ 1 - s`) across `Re(s) = 1/2`, `9 × 40° = 2π` toroidal phase return, and `1 / r²` radial scaling.
 
-7. **Unified Synthesis (`Base9UnifiedSynthesis`)**
-   - Chains all 15 theorems into one single master proof (`unified_base9_geometric_origin`) accompanied by `#check` and `#print axioms` verification receipts.
+7. **Higher Algebra & Trigonometry (`Base9HigherBranches`)**
+   - Constructs the cyclic group isomorphism `(ZMod 9)ˣ ≃* Multiplicative (ZMod 6)` via the primitive root `2`.
+   - Proves 9-fold roots-of-unity annihilation, including cosine and sine sums across the full register and across the 6 active prime spokes.
+
+8. **Infinite Strata & Lineage Speciation (`Base9StrataSpeciation`)**
+   - Formalizes "Hiding in Plane Sight" (`1 * 1 = 1`), the infinite fractal strata cascade `10^-(d+1)`, and phase-locked lineage speciation once a finer quantum resolves two macro-identical deviations.
+
+9. **Golden Ratio, Golden Angle & Pi Closure (`Base9GoldenPi`)**
+   - Proves `φ² = φ + 1`, the unit partition `1/φ + 1/φ² = 1`, Golden Angle `2π/φ²`, and `2π` circle seal.
+
+10. **Unified Synthesis (`Base9UnifiedSynthesis`)**
+    - Chains all 21 component theorems into one single master proof (`unified_base9_geometric_origin`) accompanied by `#check` and `#print axioms` verification receipts.
 
 ---
 
 ## Repository Contents
 
-- `Base9GeometricOrigin_v1.lean` — Complete ground-up Lean 4 formalization (`v1` series).
-- `Base9SelfSealing_v18.lean` — Earlier formalization milestone.
-- `Base9_Geometric_System_Field_Guide.pdf` — Visual diagrams, divisor tables, and geometric notes.
+### Lean 4 formalizations
+
+- [`Base9GeometricOrigin_v4 (5).lean`](Base9GeometricOrigin_v4%20%285%29.lean) — Newest ground-up Lean 4 formalization (`v4`): visual origin through Golden Ratio / `2π` closure, **22 theorems**.
+- [`Base9SelfSealing_v34.lean`](Base9SelfSealing_v34.lean) — Self-sealing harmonic and geometric synthesis (`v34`), including the prime firewall, Pisano loop, Dirichlet cancellation, and toroidal closure.
+- [`Base9SelfSealing_v18.lean`](Base9SelfSealing_v18.lean) — Earlier formalization milestone integrating Pythagoras, Euclid, and Pythagorean musical tuning.
+- [`AtomicAndHinge_Standalone.lean`](AtomicAndHinge_Standalone.lean) — Atomic shell capacities `2n²`, bilateral `<5>`-hinge symmetry, and prime `137` on the active circuit.
+- [`DimensionalShells_Standalone.lean`](DimensionalShells_Standalone.lean) — Mod 3 → Mod 6 → Mod 9 dimensional ladder, nested-square `36` vertices, and spherical-shell inward flux.
+- [`RussellHarmonicOctave_Standalone (2).lean`](RussellHarmonicOctave_Standalone%20%282%29.lean) — Walter Russell 9-step octave wave, coupled-pendulum energy conservation, and cube–sphere enclosure.
+- [`YangMillsSU3_Standalone (1).lean`](YangMillsSU3_Standalone%20%281%29.lean) — `U(3) / SU(3)` octet–singlet partition, center-triad confinement on `{0, 3, 6}`, and non-abelian self-interaction.
+
+### Docs and diagrams
+
+- [`Base9_Geometric_System_Field_Guide.pdf`](Base9_Geometric_System_Field_Guide.pdf) — Visual diagrams, divisor tables, and geometric notes.
+- [`RadialPtable.jpg`](RadialPtable.jpg) — Radial periodic-table diagram.
+- [`Images/`](Images/) — Hand-drawn and photographed diagram gallery (`Images/Readme.md`).
+
+### Interactive HTML demos
+
+Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
+
+**Audio & Synths**
+- [`Mod9-synth.html`](Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
+- [`Piano.html`](Piano.html) — Mod-9 / Base-12 3D chromatic cube instrument.
+- [`Drums.html`](Drums.html) — 12-spoke polyrhythm with kick, snare, and hi-hat rings.
+- [`Geoctave.html`](Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
+- [`mod9-polyrhythm-sequencer.html`](mod9-polyrhythm-sequencer.html) — Mod-9 geometric polyrhythm sequencer (9 spokes, 40° wedges).
+- [`mod9-polyrhythm-sequencer-v2.html`](mod9-polyrhythm-sequencer-v2.html) — Sequencer `v2` with per-ring phase-offset controls.
+
+**3D Helices & Tori**
+- [`HelicalPeriodicSpiral_3D.html`](HelicalPeriodicSpiral_3D.html) — 3D XYZ harmonic periodic helix from H #1 to U #92.
+- [`HelicalPeriodicSpiral_3D-v8.html`](HelicalPeriodicSpiral_3D-v8.html) — Helical spiral `v8`: 6 turns, 12 spokes, all 92 natural elements.
+- [`HelicalPeriodicSpiral_3D_9Octaves.html`](HelicalPeriodicSpiral_3D_9Octaves.html) — 3D helical spiral across 9 octaves and 108 nodes.
+- [`TwistedMod12PrimeHelix_2000Rings.html`](TwistedMod12PrimeHelix_2000Rings.html) — Twisted Mod-12 prime helix with 2,000 rings.
+- [`ToroidalPrimeStandingWave_3D.html`](ToroidalPrimeStandingWave_3D.html) — 3D toroidal prime standing-wave visualizer.
+- [`ToroidalClosureInnerVortex.html`](ToroidalClosureInnerVortex.html) — Toroidal closure and inner-vortex visualizer (Mod-12 / Base-9).
+- [`StrobeOscillatorStandingWave.html`](StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
+
+**Harmonic Wheels & Cymatics**
+- [`HarmonicPeriodicWheel_2D_9Octaves.html`](HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.
+- [`HarmonicPeriodicWheel_9Octaves-v2.html`](HarmonicPeriodicWheel_9Octaves-v2.html) — 9-octave 12-spoke D-axis wheel with chromatic families and beta-decay hinges.
+- [`Cube.html`](Cube.html) — Mod-9 perfect cymatic cube with X/Y/Z frequency controls.
+- [`Sacred9.html`](Sacred9.html) — Mod-9 sacred geometry and phyllotaxis generator.
 
 ---
 
