@@ -143,10 +143,10 @@
   }
   .controls-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(108px, 1fr));
+    grid-template-columns: repeat(6, minmax(96px, 1fr));
     gap: 8px 10px;
     flex: 1;
-    max-width: 980px;
+    max-width: 1120px;
   }
   .ctrl label {
     display: flex;
@@ -169,6 +169,73 @@
     background: transparent;
     border-radius: 4px;
     touch-action: none;
+  }
+  #hueSlider {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 18px;
+    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  #hueSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #f8fafc;
+    border: 2px solid #0f172a;
+    box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.45);
+    cursor: pointer;
+  }
+  #hueSlider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #f8fafc;
+    border: 2px solid #0f172a;
+    cursor: pointer;
+  }
+  #hueSlider::-moz-range-track {
+    height: 10px;
+    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
+    border-radius: 999px;
+  }
+  .color-mode-btn {
+    position: fixed;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .color-mode-btn:hover,
+  .color-mode-btn:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .color-mode-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #3b82f6;
+    box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.35);
+    flex: 0 0 auto;
   }
   .btn-group {
     display: flex;
@@ -215,7 +282,9 @@
     .hud-bottom { align-items: stretch; }
     .hud-bottom .card { width: 100%; }
     input[type="range"] { height: 28px; }
+    #hueSlider { height: 28px; }
     button { min-height: 36px; padding: 7px 9px; }
+    .color-mode-btn { min-height: 36px; padding: 7px 11px; }
   }
 
   .gallery-back {
@@ -257,6 +326,10 @@
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 
 <canvas id="scene"></canvas>
+<button id="colorModeBtn" class="color-mode-btn" type="button" aria-label="Cycle color mode">
+  <i class="color-mode-swatch" id="colorModeSwatch"></i>
+  <span id="colorModeLabel">Color: Classic</span>
+</button>
 
 <div class="hud-top">
   <div class="card">
@@ -317,6 +390,10 @@
       <label>Wire Width <span id="wireVal">0.55 px</span></label>
       <input type="range" id="wireSlider" min="0.25" max="2.40" step="0.05" value="0.55" />
     </div>
+    <div class="ctrl">
+      <label>Color Wheel <span id="hueVal">0°</span></label>
+      <input type="range" id="hueSlider" min="0" max="360" step="1" value="0" />
+    </div>
   </div>
 
   <div class="card btn-group">
@@ -351,12 +428,17 @@
   const poloidalSlider = document.getElementById("poloidalSlider");
   const zoomSlider = document.getElementById("zoomSlider");
   const wireSlider = document.getElementById("wireSlider");
+  const hueSlider = document.getElementById("hueSlider");
 
   const freqVal = document.getElementById("freqVal");
   const turnsVal = document.getElementById("turnsVal");
   const poloidalVal = document.getElementById("poloidalVal");
   const zoomVal = document.getElementById("zoomVal");
   const wireVal = document.getElementById("wireVal");
+  const hueVal = document.getElementById("hueVal");
+  const colorModeBtn = document.getElementById("colorModeBtn");
+  const colorModeLabel = document.getElementById("colorModeLabel");
+  const colorModeSwatch = document.getElementById("colorModeSwatch");
 
   const freqReadout = document.getElementById("freqReadout");
   const strataReadout = document.getElementById("strataReadout");
@@ -372,6 +454,15 @@
   const ZOOM_MIN = 0.55;
   const ZOOM_MAX = 2.10;
   const WIRE_DEFAULT = 0.55;
+  const HUE_DEFAULT = 0;
+  const COLOR_MODES = [
+    { id: "classic", label: "Color: Classic" },
+    { id: "rgb", label: "Color: RGB Strands" },
+    { id: "inverse", label: "Color: Inverse Shadow" },
+    { id: "spectrum", label: "Color: Spectrum" },
+    { id: "dipole", label: "Color: Dipole" },
+    { id: "depth", label: "Color: Depth" }
+  ];
   const VIEW_34 = { rotX: 0.62, rotY: 0.25 };
   const VIEW_TOP = { rotX: 1.54, rotY: 0.25 };
   const DRAG_SENS = 0.0135;
@@ -395,6 +486,10 @@
 
   let targetWire = parseFloat(wireSlider.value);
   let smoothWire = targetWire;
+
+  let targetHue = parseFloat(hueSlider.value);
+  let smoothHue = targetHue;
+  let colorModeIndex = 0;
 
   let autoSpin = true;
   let cameraDragging = false;
@@ -506,6 +601,38 @@
   wireSlider.addEventListener("input", () => {
     targetWire = parseFloat(wireSlider.value);
   });
+  hueSlider.addEventListener("input", () => {
+    targetHue = parseFloat(hueSlider.value);
+  });
+
+  function currentColorMode() {
+    return COLOR_MODES[colorModeIndex];
+  }
+
+  function updateColorModeBtn() {
+    const mode = currentColorMode();
+    colorModeLabel.textContent = mode.label;
+    const swatch = strandDisplayColor(0, { u: 0, v: 0, z: -80 }, targetHue, 1);
+    colorModeSwatch.style.background = `rgb(${swatch.r}, ${swatch.g}, ${swatch.b})`;
+  }
+
+  function cycleColorMode() {
+    colorModeIndex = (colorModeIndex + 1) % COLOR_MODES.length;
+    updateColorModeBtn();
+  }
+
+  function stopCanvasGesture(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  colorModeBtn.addEventListener("pointerdown", stopCanvasGesture);
+  colorModeBtn.addEventListener("pointerup", stopCanvasGesture);
+  colorModeBtn.addEventListener("touchstart", stopCanvasGesture, { passive: false });
+  colorModeBtn.addEventListener("touchend", stopCanvasGesture, { passive: false });
+  colorModeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    cycleColorMode();
+  });
 
   pauseBtn.addEventListener("click", () => {
     paused = !paused;
@@ -541,6 +668,12 @@
     setZoom(1.0, false);
     targetWire = WIRE_DEFAULT;
     wireSlider.value = String(WIRE_DEFAULT);
+    targetHue = HUE_DEFAULT;
+    smoothHue = HUE_DEFAULT;
+    hueSlider.value = String(HUE_DEFAULT);
+    hueVal.textContent = "0°";
+    colorModeIndex = 0;
+    updateColorModeBtn();
     setView(VIEW_34.rotX, VIEW_34.rotY, true);
     paused = false;
     pauseBtn.textContent = "Pause";
@@ -645,11 +778,101 @@
   }, { passive: false });
 
   const strands = [
-    { spoke: 1,  color: "#3b82f6", rgb: "59, 130, 246" },
-    { spoke: 5,  color: "#f97316", rgb: "249, 115, 22" },
-    { spoke: 7,  color: "#10b981", rgb: "16, 185, 129" },
-    { spoke: 11, color: "#a855f7", rgb: "168, 85, 247" }
+    { spoke: 1,  color: "#3b82f6", rgb: "59, 130, 246", rgbArr: [59, 130, 246] },
+    { spoke: 5,  color: "#f97316", rgb: "249, 115, 22", rgbArr: [249, 115, 22] },
+    { spoke: 7,  color: "#10b981", rgb: "16, 185, 129", rgbArr: [16, 185, 129] },
+    { spoke: 11, color: "#a855f7", rgb: "168, 85, 247", rgbArr: [168, 85, 247] }
   ];
+
+  function wrapHue(h) {
+    return ((h % 360) + 360) % 360;
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return { h: h * 60, s, l };
+  }
+
+  function hslToRgb(h, s, l) {
+    h = wrapHue(h) / 360;
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return { r: v, g: v, b: v };
+    }
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    return {
+      r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+      g: Math.round(hue2rgb(p, q, h) * 255),
+      b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+    };
+  }
+
+  function shiftRgb(rgb, hueDeg) {
+    if (!hueDeg) return { r: rgb[0], g: rgb[1], b: rgb[2] };
+    const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    return hslToRgb(hsl.h + hueDeg, hsl.s, hsl.l);
+  }
+
+  function farFactor(z) {
+    return clamp((z + 70) / 210, 0, 1);
+  }
+
+  function strandDisplayColor(strandIndex, pt, hueDeg, envelope) {
+    const mode = currentColorMode().id;
+    const alpha = 0.62 + 0.34 * envelope;
+    if (mode === "classic") {
+      const c = shiftRgb(strands[strandIndex].rgbArr, hueDeg);
+      return { ...c, a: alpha };
+    }
+    if (mode === "rgb") {
+      const c = hslToRgb(hueDeg + strandIndex * 90, 0.86, 0.58);
+      return { ...c, a: alpha };
+    }
+    if (mode === "inverse") {
+      const far = farFactor(pt.z);
+      const c = hslToRgb(hueDeg + strandIndex * 90 + 180 * far, 0.84, 0.60 - 0.34 * far);
+      return { ...c, a: alpha * (1 - 0.18 * far) };
+    }
+    if (mode === "spectrum") {
+      const c = hslToRgb(hueDeg + (pt.v / TWO_PI) * 360, 0.90, 0.58);
+      return { ...c, a: alpha };
+    }
+    if (mode === "dipole") {
+      const side = pt.u < Math.PI ? 0 : 180;
+      const c = hslToRgb(hueDeg + side, 0.88, 0.58);
+      return { ...c, a: alpha };
+    }
+    const far = farFactor(pt.z);
+    const c = hslToRgb(hueDeg + strandIndex * 28 + 180 * far, 0.90 - 0.12 * far, 0.66 - 0.40 * far);
+    return { ...c, a: alpha * (1 - 0.22 * far) };
+  }
+
+  function rgbaOf(c) {
+    return `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a.toFixed(3)})`;
+  }
+
+  function colorKey(c) {
+    return `${c.r >> 3},${c.g >> 3},${c.b >> 3},${Math.round(c.a * 12)}`;
+  }
 
   const MIN_NODES = 144;
   const SAMPLES_PER_TURN = 28;
@@ -705,6 +928,7 @@
     smoothPoloidal += (targetPoloidal - smoothPoloidal) * lerp;
     smoothZoom += (targetZoom - smoothZoom) * lerp;
     smoothWire += (targetWire - smoothWire) * lerp;
+    smoothHue += (targetHue - smoothHue) * lerp;
 
     if (autoSpin && !paused && !cameraDragging) {
       targetOrient = quatNormalize(quatMul(quatFromAxisAngle(0, 1, 0, 0.22 * dt), targetOrient));
@@ -730,6 +954,7 @@
     poloidalVal.textContent = `${smoothPoloidal.toFixed(2)} R`;
     zoomVal.textContent = `${smoothZoom.toFixed(2)}×`;
     wireVal.textContent = `${smoothWire.toFixed(2)} px`;
+    hueVal.textContent = `${Math.round(smoothHue)}°`;
 
     const strataStep = Math.min(9, Math.floor(envelope * 9.999));
     strataReadout.textContent = `${envelope.toFixed(2)} · ${strataStep}/9`;
@@ -754,6 +979,9 @@
     const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
     const stageTop = Math.max(8, topHud.bottom + 8);
     const stageBot = Math.min(height - 8, botHud.top - 8);
+    colorModeBtn.style.right = "10px";
+    colorModeBtn.style.bottom = `${Math.max(10, height - stageBot + 8)}px`;
+    colorModeBtn.style.top = "auto";
     const cx = width * 0.5;
     const cy = (stageTop + stageBot) * 0.5;
     const avail = Math.max(140, Math.min(width - 16, stageBot - stageTop));
@@ -818,6 +1046,8 @@
         const z = rRing * Math.sin(u);
         const y = minorR * Math.sin(v);
         pts[i] = project3D(x, y, z, orient, fov, cx, cy);
+        pts[i].u = u;
+        pts[i].v = v;
       }
       if (closed) {
         pts[NODES] = pts[0];
@@ -847,25 +1077,57 @@
     const wire = smoothWire * (1 + 0.28 * saturation);
     const dotR = Math.max(0.45, smoothWire * 0.95) * (0.82 + 0.28 * envelope);
     const dotStride = Math.max(2, Math.round(NODES / 96));
+    const modeId = currentColorMode().id;
+    const flatColor = modeId === "classic" || modeId === "rgb";
     for (let s = 0; s < strands.length; s++) {
       const pts = strandPts[s];
       ctx.lineWidth = wire;
-      ctx.strokeStyle = `rgba(${strands[s].rgb}, ${(0.62 + 0.34 * envelope).toFixed(3)})`;
-      ctx.beginPath();
-      for (let i = 0; i <= NODES; i++) {
-        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
-        else ctx.lineTo(pts[i].x, pts[i].y);
+      if (flatColor) {
+        const c = strandDisplayColor(s, pts[0], smoothHue, envelope);
+        ctx.strokeStyle = rgbaOf(c);
+        ctx.beginPath();
+        for (let i = 0; i <= NODES; i++) {
+          if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+          else ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+      } else {
+        let runStart = 0;
+        let runColor = strandDisplayColor(s, pts[0], smoothHue, envelope);
+        let runKey = colorKey(runColor);
+        for (let i = 1; i <= NODES; i++) {
+          const nextColor = strandDisplayColor(s, pts[Math.min(i, NODES - 1)], smoothHue, envelope);
+          const nextKey = colorKey(nextColor);
+          if (nextKey !== runKey || i === NODES) {
+            ctx.strokeStyle = rgbaOf(runColor);
+            ctx.beginPath();
+            ctx.moveTo(pts[runStart].x, pts[runStart].y);
+            for (let k = runStart + 1; k <= i; k++) ctx.lineTo(pts[k].x, pts[k].y);
+            ctx.stroke();
+            runStart = i;
+            runColor = nextColor;
+            runKey = nextKey;
+          }
+        }
       }
-      ctx.stroke();
 
-      ctx.fillStyle = strands[s].color;
-      ctx.beginPath();
       for (let i = 0; i < NODES; i += dotStride) {
-        ctx.moveTo(pts[i].x + dotR, pts[i].y);
+        const c = strandDisplayColor(s, pts[i], smoothHue, envelope);
+        ctx.fillStyle = `rgb(${c.r}, ${c.g}, ${c.b})`;
+        ctx.beginPath();
         ctx.arc(pts[i].x, pts[i].y, dotR, 0, TWO_PI);
+        ctx.fill();
       }
-      ctx.fill();
     }
+
+    const legendDots = document.querySelectorAll(".legend .dot");
+    for (let s = 0; s < strands.length; s++) {
+      const c = strandDisplayColor(s, { u: 0, v: 0, z: -60 }, smoothHue, envelope);
+      if (legendDots[s]) legendDots[s].style.background = `rgb(${c.r}, ${c.g}, ${c.b})`;
+    }
+    colorModeSwatch.style.background = legendDots[0]
+      ? legendDots[0].style.background
+      : "#3b82f6";
 
     const zeroFlash = 1 - envelope;
     const coreR = (3.5 + 9 * zeroFlash) * smoothZoom;
@@ -881,6 +1143,7 @@
     requestAnimationFrame(frame);
   }
 
+  updateColorModeBtn();
   requestAnimationFrame(frame);
 })();
 </script>
