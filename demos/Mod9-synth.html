@@ -1,61 +1,245 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mod-12 / Mod-9 Prime Wavetable Synthesizer</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Prime &amp; Heartbeat Synthesizer</title>
 <style>
-  :root {
-    --bg: #0b0f17; --panel: #131a26; --border: #253247; --cyan: #38bdf8;
-    --emerald: #10b981; --gold: #f59e0b; --text: #e2e8f0; --magenta: #f43f5e;
-    --amber: #fbbf24; --muted: #94a3b8;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    overscroll-behavior: none;
   }
-  * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-  html, body { max-width: 100%; overflow-x: hidden; }
-  body { margin: 0; padding: 52px 16px 20px; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
-  .synth { max-width: 860px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
-  h1 { margin: 0 0 6px; font-size: clamp(1.02rem, 2.6vw, 1.25rem); color: var(--cyan); letter-spacing: 0.4px; line-height: 1.3; }
-  .sub { margin: 0 0 14px; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
-  .mode-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
-  .mode-toggle button { flex: 1; padding: 10px 8px; }
-  .mode-toggle button.active { background: var(--cyan); color: #06101c; border-color: var(--cyan); }
-  canvas { width: 100%; background: #070a10; border: 1px solid var(--border); border-radius: 10px; display: block; margin-bottom: 10px; }
-  #scope { height: 170px; }
-  #scope.mod12 { height: 392px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 14px; font-size: 0.72rem; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .swatch { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
-  .flip-count { color: var(--magenta); font-weight: bold; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
-  .card { background: #0d131d; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-  .label { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-  .val { color: var(--gold); font-weight: bold; }
-  input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
-  .notes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
-  button { background: #182232; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 6px; cursor: pointer; font-weight: bold; transition: 0.15s; }
-  button:hover { border-color: var(--cyan); }
-  button.active { background: var(--cyan); color: #06101c; border-color: var(--cyan); }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .play-btn { background: var(--emerald); color: #04130d; border: none; padding: 12px 20px; font-size: 0.9rem; flex: 1; min-width: 140px; }
-  .play-btn.playing { background: #ef4444; color: #fff; }
-  .wav-btn { background: var(--gold); color: #160e02; border: none; padding: 12px 20px; font-size: 0.9rem; }
-  .readout { margin-top: 14px; font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .hidden { display: none !important; }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+  }
+
+  .hud-top {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .subtitle {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 10px;
+    text-align: right;
+  }
+  .metric-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #64748b;
+  }
+  .metric-val {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f1f5f9;
+    margin-top: 1px;
+  }
+  .phase-bar-wrap {
+    margin-top: 5px;
+    width: 100%;
+    height: 4px;
+    background: rgba(30, 41, 59, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .phase-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3b82f6, #10b981, #f97316, #a855f7);
+    border-radius: 999px;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    flex: 1;
+    max-width: 720px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 3px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+    padding: 7px 12px;
+    min-height: 34px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.play {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #6ee7b7;
+  }
+  button.play.playing {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: #f43f5e;
+    color: #fda4af;
+  }
+
+  @media (max-width: 860px) {
+    .hud-top {
+      top: 36px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subtitle { display: none; }
+    .legend { margin-top: 4px; }
+    .readout-grid { text-align: left; gap: 8px; width: 100%; }
+    .hud-top .card { width: 100%; }
+    .controls-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: none;
+      width: 100%;
+    }
+    .hud-bottom { align-items: stretch; }
+    .hud-bottom .card { width: 100%; }
+    input[type="range"] { height: 28px; }
+    button { min-height: 36px; padding: 7px 10px; }
+  }
 
   .gallery-back {
     position: fixed;
-    top: 10px;
-    left: 10px;
+    top: 6px;
+    left: 8px;
     z-index: 1000;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 11px;
+    padding: 5px 9px;
     border-radius: 999px;
     border: 1px solid rgba(148, 163, 184, 0.32);
     background: rgba(8, 14, 26, 0.78);
     color: #e2e8f0;
-    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.01em;
     text-decoration: none;
     backdrop-filter: blur(10px);
@@ -72,590 +256,732 @@
     box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
   }
 
-  @media (max-width: 520px) {
-    body { padding: 52px 10px 16px; }
-    .synth { padding: 14px; }
-    #scope.mod12 { height: 430px; }
-    .notes { gap: 4px; }
-    .notes button { padding: 8px 2px; font-size: 0.78rem; }
+  @media (min-width: 861px) {
+    .hud-top { top: 36px; }
+    .controls-grid { min-width: 420px; }
   }
 </style>
 </head>
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
-<div class="synth">
-  <h1 id="title">MOD-12 PRIME POLARITY WAVETABLE SYNTH</h1>
-  <p class="sub" id="subtitle">Channel A: Primes on ZMod 12 coprime spokes {1,5,7,11} with polarity-flip rails &nbsp;|&nbsp; Channel B: (2k)² mod 12 Heartbeat (0-4-4 × 4)</p>
+<canvas id="scope"></canvas>
 
-  <div class="mode-toggle" role="tablist" aria-label="Synthesis mode">
-    <button type="button" id="mode12Btn" class="active" aria-pressed="true">Mod-12 · 12-spoke clock</button>
-    <button type="button" id="mode9Btn" aria-pressed="false">Mod-9 · 9-spoke wheel</button>
-  </div>
-
-  <canvas id="scope" class="mod12" width="820" height="392"></canvas>
-  <div class="legend" id="legend12">
-    <span><i class="swatch" style="background:#38bdf8"></i>+1 {1,5} Upper Rail</span>
-    <span><i class="swatch" style="background:#fbbf24"></i>0 {2,3} Origin</span>
-    <span><i class="swatch" style="background:#67e8f9"></i>−1 {7,11} Lower Rail</span>
-    <span class="flip-count" id="flipReadout">Polarity Flip (0)</span>
-    <span><i class="swatch" style="background:#10b981"></i>Channel B (2k)² mod 12 heartbeat · 2:1</span>
-    <span><i class="swatch" style="background:#f59e0b"></i>GATE (0) dots</span>
-  </div>
-
-  <div class="notes hidden" id="noteButtons"></div>
-
-  <div class="grid">
-    <div class="card" id="primeCard">
-      <div class="label"><span>PRIMES PACKED INTO 12s LOOP</span><span class="val" id="primeReadout">144</span></div>
-      <input type="range" id="primeSlider" min="12" max="144" step="1" value="144">
+<div class="hud-top">
+  <div class="card">
+    <div class="title">
+      MOD-12 PRIME &amp; HEARTBEAT SYNTH
+      <span class="badge">ZMOD 12 · D3</span>
     </div>
-    <div class="card hidden" id="noteCard">
-      <div class="label"><span>NOTE STEP (C–B)</span><span class="val" id="noteReadout">A3 · 220.00 Hz</span></div>
-      <input type="range" id="noteSlider" min="0" max="6" step="1" value="5">
-    </div>
-    <div class="card hidden" id="octCard">
-      <div class="label"><span>OCTAVE (1–5)</span><span class="val" id="octReadout">Octave 3</span></div>
-      <input type="range" id="octSlider" min="1" max="5" step="1" value="3">
-    </div>
-    <div class="card hidden" id="posCard">
-      <div class="label"><span>WAVETABLE POS (1–100k)</span><span class="val" id="posReadout">1</span></div>
-      <input type="range" id="posSlider" min="1" max="97000" step="100" value="1">
-    </div>
-    <div class="card">
-      <div class="label"><span id="mixLabel">CHANNEL MIX (A ↔ B)</span><span class="val" id="mixReadout">50% / 50%</span></div>
-      <input type="range" id="mixSlider" min="0" max="100" step="1" value="50">
+    <div class="subtitle">Channel A prime-polarity wavetable at audio rate · Channel B (2k)² mod 12 heartbeat · 12.0s macro-loop</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>+1 {1,5}</span>
+      <span><i class="dot" style="background:#fbbf24"></i>0 {2,3}</span>
+      <span><i class="dot" style="background:#67e8f9"></i>−1 {7,11}</span>
+      <span><i class="dot" style="background:#f43f5e"></i>Polarity flip</span>
+      <span><i class="dot" style="background:#10b981"></i>Heartbeat 0-4-4</span>
     </div>
   </div>
 
-  <div class="actions">
-    <button class="play-btn" id="playBtn">▶ PLAY LOOP</button>
-    <button class="wav-btn" id="wavBtn">⬇ EXPORT 16-BIT .WAV</button>
+  <div class="card">
+    <div class="readout-grid">
+      <div>
+        <div class="metric-label">Root Tune</div>
+        <div class="metric-val" id="rootReadout">D3 · 146.83 Hz</div>
+      </div>
+      <div>
+        <div class="metric-label">Primes / Flips</div>
+        <div class="metric-val" id="primeFlipReadout">144 · 89</div>
+      </div>
+      <div>
+        <div class="metric-label">Loop</div>
+        <div class="metric-val" id="loopReadout">0.00 / 12.0s</div>
+      </div>
+    </div>
+    <div class="phase-bar-wrap">
+      <div class="phase-bar" id="phaseBar"></div>
+    </div>
   </div>
-  <div class="readout">
-    <span id="loopInfo">12.0s macro-loop · 144 primes · Channel B 12-step heartbeat</span>
-    <span id="engineInfo">ZMod 12 chromatic clock · 144-prime closure</span>
+</div>
+
+<div class="hud-bottom">
+  <div class="card controls-grid">
+    <div class="ctrl">
+      <label>Primes Packed (12 ↔ 144) <span id="primeVal">144</span></label>
+      <input type="range" id="primeSlider" min="12" max="144" step="1" value="144" />
+    </div>
+    <div class="ctrl">
+      <label>Pitch / Octave <span id="pitchVal">D3 · 146.83 Hz</span></label>
+      <input type="range" id="pitchSlider" min="-12" max="24" step="1" value="0" />
+    </div>
+    <div class="ctrl">
+      <label>Channel A Level <span id="levelAVal">72%</span></label>
+      <input type="range" id="levelASlider" min="0" max="100" step="1" value="72" />
+    </div>
+    <div class="ctrl">
+      <label>Channel B Level <span id="levelBVal">78%</span></label>
+      <input type="range" id="levelBSlider" min="0" max="100" step="1" value="78" />
+    </div>
+  </div>
+
+  <div class="card btn-group">
+    <button type="button" id="playBtn" class="play">Play</button>
+    <button type="button" id="chABtn" class="active">Ch A</button>
+    <button type="button" id="chBBtn" class="active">Ch B</button>
+    <button type="button" id="wavBtn">Export 16-bit WAV</button>
+    <button type="button" id="resetBtn">Reset</button>
   </div>
 </div>
 
 <script>
-const MAX_N = 100000;
-const LOOP_SECONDS = 12;
-const BEATS_PER_LOOP = 12;
-const primeWave = new Float32Array(MAX_N + 1);
-const evenSqWave = new Float32Array(MAX_N + 1);
+(() => {
+  const LOOP_SECONDS = 12;
+  const BEATS_PER_LOOP = 12;
+  const D3_HZ = 146.8323839587038;
+  const TABLE_SIZE = 2048;
+  const DEFAULTS = {
+    primeCount: 144,
+    pitchSemis: 0,
+    levelA: 0.72,
+    levelB: 0.78,
+    chAOn: true,
+    chBOn: true
+  };
 
-function sievePrimes(limit) {
-  const isPrime = new Uint8Array(limit + 1);
-  isPrime.fill(1, 2);
-  for (let i = 2; i * i <= limit; i++) {
-    if (isPrime[i]) for (let j = i * i; j <= limit; j += i) isPrime[j] = 0;
-  }
-  const primes = [];
-  for (let i = 2; i <= limit; i++) if (isPrime[i]) primes.push(i);
-  return primes;
-}
+  const canvas = document.getElementById("scope");
+  const ctx = canvas.getContext("2d");
+  const primeSlider = document.getElementById("primeSlider");
+  const pitchSlider = document.getElementById("pitchSlider");
+  const levelASlider = document.getElementById("levelASlider");
+  const levelBSlider = document.getElementById("levelBSlider");
+  const playBtn = document.getElementById("playBtn");
+  const chABtn = document.getElementById("chABtn");
+  const chBBtn = document.getElementById("chBBtn");
+  const wavBtn = document.getElementById("wavBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const rootReadout = document.getElementById("rootReadout");
+  const primeFlipReadout = document.getElementById("primeFlipReadout");
+  const loopReadout = document.getElementById("loopReadout");
+  const phaseBar = document.getElementById("phaseBar");
+  const primeVal = document.getElementById("primeVal");
+  const pitchVal = document.getElementById("pitchVal");
+  const levelAVal = document.getElementById("levelAVal");
+  const levelBVal = document.getElementById("levelBVal");
 
-function firstNPrimes(n) {
-  const primes = [];
-  let x = 2;
-  while (primes.length < n) {
-    let ok = true;
-    const r = Math.floor(Math.sqrt(x));
-    for (let i = 0; i < primes.length && primes[i] <= r; i++) {
-      if (x % primes[i] === 0) { ok = false; break; }
+  let width = 0, height = 0, dpr = 1;
+  let primeCount = DEFAULTS.primeCount;
+  let pitchSemis = DEFAULTS.pitchSemis;
+  let levelA = DEFAULTS.levelA;
+  let levelB = DEFAULTS.levelB;
+  let chAOn = DEFAULTS.chAOn;
+  let chBOn = DEFAULTS.chBOn;
+  let wavetable = new Float32Array(TABLE_SIZE);
+  let audioCtx = null;
+  let sourceNode = null;
+  let gainNode = null;
+  let isPlaying = false;
+  let playhead = 0;
+  let startedAt = 0;
+  let liveMix = new Float32Array(1024);
+  let rebuildTimer = 0;
+
+  function firstNPrimes(n) {
+    const primes = [];
+    let x = 2;
+    while (primes.length < n) {
+      let ok = true;
+      const r = Math.floor(Math.sqrt(x));
+      for (let i = 0; i < primes.length && primes[i] <= r; i++) {
+        if (x % primes[i] === 0) { ok = false; break; }
+      }
+      if (ok) primes.push(x);
+      x++;
     }
-    if (ok) primes.push(x);
-    x++;
-  }
-  return primes;
-}
-
-const PRIMES_144 = firstNPrimes(144);
-const P144 = PRIMES_144[143];
-const RING_144 = Math.floor((P144 - 1) / 12) + 1;
-const SPOKE_144 = P144 % 12;
-
-function rail12(p) {
-  if (p === 2 || p === 3) return 0;
-  const spoke = p % 12;
-  if (spoke === 1 || spoke === 5) return 1;
-  if (spoke === 7 || spoke === 11) return -1;
-  return 0;
-}
-
-function countPolarityFlips(primes) {
-  let flips = 0;
-  for (let i = 1; i < primes.length; i++) {
-    const a = rail12(primes[i - 1]);
-    const b = rail12(primes[i]);
-    if ((a === 1 && b === -1) || (a === -1 && b === 1)) flips++;
-  }
-  return flips;
-}
-
-const FLIPS_12 = countPolarityFlips(PRIMES_144.slice(0, 12));
-const FLIPS_144 = countPolarityFlips(PRIMES_144);
-
-(function buildMod9Tables() {
-  const primes = sievePrimes(MAX_N);
-  let pIdx = 0;
-  for (let n = 0; n <= MAX_N; n++) {
-    while (pIdx + 1 < primes.length && primes[pIdx + 1] <= n) pIdx++;
-    const p1 = primes[pIdx];
-    const p2 = primes[Math.min(pIdx + 1, primes.length - 1)];
-    const y1 = Math.sin((2 * Math.PI * (p1 % 9)) / 9);
-    const y2 = Math.sin((2 * Math.PI * (p2 % 9)) / 9);
-    const t = p2 > p1 ? Math.max(0, Math.min(1, (n - p1) / (p2 - p1))) : 0;
-    primeWave[n] = y1 + (y2 - y1) * t;
-
-    const k = Math.floor(n / 2);
-    const rem = (4 * k * k) % 9;
-    evenSqWave[n] = rem === 0 ? -1.0 : 1.0;
-  }
-})();
-
-const NOTES = [
-  { name: 'C', baseHz: 32.7032 },
-  { name: 'D', baseHz: 36.7081 },
-  { name: 'E', baseHz: 41.2034 },
-  { name: 'F', baseHz: 43.6535 },
-  { name: 'G', baseHz: 48.9994 },
-  { name: 'A', baseHz: 55.0000 },
-  { name: 'B', baseHz: 61.7354 }
-];
-
-let mode = 'mod12';
-let noteIdx = 5, octave = 3, startPos = 1, mix = 0.5;
-let primeCount = 144;
-let audioCtx = null, sourceNode = null, isPlaying = false;
-const WINDOW_LEN = 2048;
-
-function packedPrimes() {
-  return PRIMES_144.slice(0, primeCount);
-}
-
-function channelAAt(t, primes) {
-  const n = primes.length;
-  const slot = LOOP_SECONDS / n;
-  const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, t));
-  const i = Math.min(n - 1, Math.floor(clamped / slot));
-  const local = (clamped - i * slot) / slot;
-  const y1 = rail12(primes[i]);
-  const y2 = rail12(primes[(i + 1) % n]);
-  if (y1 === y2) return y1;
-  const hold = 0.78;
-  if (local <= hold) return y1;
-  const u = (local - hold) / (1 - hold);
-  return y1 + (y2 - y1) * u;
-}
-
-function evenSquareMod12(k) {
-  return (4 * k * k) % 12;
-}
-
-function channelBAt(t) {
-  const beat = Math.floor(((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS);
-  const k = beat % BEATS_PER_LOOP;
-  return evenSquareMod12(k) === 0 ? -1.0 : 1.0;
-}
-
-function mix12At(t, primes) {
-  const a = channelAAt(t, primes);
-  const b = channelBAt(t);
-  return a * (1 - mix) + b * mix;
-}
-
-function isPolarityFlipRamp(t, primes) {
-  const n = primes.length;
-  const slot = LOOP_SECONDS / n;
-  const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, t));
-  const i = Math.min(n - 1, Math.floor(clamped / slot));
-  const y1 = rail12(primes[i]);
-  const y2 = rail12(primes[(i + 1) % n]);
-  if (!((y1 === 1 && y2 === -1) || (y1 === -1 && y2 === 1))) return false;
-  const local = (clamped - i * slot) / slot;
-  return local > 0.78;
-}
-
-function getTargetHz() {
-  return NOTES[noteIdx].baseHz * Math.pow(2, octave - 1);
-}
-
-function getMod9Slice(len = WINDOW_LEN) {
-  const out = new Float32Array(len);
-  for (let i = 0; i < len; i++) {
-    const idx = (startPos + i) % MAX_N;
-    const interlace = (i % 2 === 0) ? primeWave[idx] : evenSqWave[idx];
-    const blend = primeWave[idx] * (1 - mix) + evenSqWave[idx] * mix;
-    out[i] = 0.55 * blend + 0.45 * interlace;
-  }
-  return out;
-}
-
-function renderMod12Buffer(sampleRate, seconds = LOOP_SECONDS) {
-  const primes = packedPrimes();
-  const total = Math.round(sampleRate * seconds);
-  const out = new Float32Array(total);
-  for (let i = 0; i < total; i++) {
-    const t = (i / sampleRate) % LOOP_SECONDS;
-    out[i] = mix12At(t, primes);
-  }
-  return out;
-}
-
-function fitCanvas(canvas) {
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const cssW = Math.max(280, Math.floor(canvas.clientWidth));
-  const cssH = mode === 'mod12'
-    ? (window.innerWidth <= 520 ? 430 : 392)
-    : 170;
-  canvas.style.height = cssH + 'px';
-  canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssH * dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w: cssW, h: cssH };
-}
-
-function yMap(v, top, height) {
-  return top + height / 2 - v * (height * 0.38);
-}
-
-function drawMod9Scope() {
-  const canvas = document.getElementById('scope');
-  const { ctx, w, h } = fitCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = '#1e293b';
-  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-
-  const slice = getMod9Slice(512);
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
-  for (let i = 0; i < slice.length; i++) {
-    const x = (i / (slice.length - 1)) * w;
-    const y = h / 2 - slice[i] * (h * 0.42);
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-}
-
-function drawMod12Scope() {
-  const canvas = document.getElementById('scope');
-  const { ctx, w, h } = fitCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
-
-  const primes = packedPrimes();
-  const n = primes.length;
-  const padL = w < 420 ? 54 : 78;
-  const padR = 12;
-  const plotW = w - padL - padR;
-  const aTop = 22;
-  const aH = Math.floor(h * 0.40);
-  const bTop = aTop + aH + 28;
-  const bH = Math.floor(h * 0.34);
-  const xOf = t => padL + (t / LOOP_SECONDS) * plotW;
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = (w < 420 ? '10px' : '11px') + ' ui-monospace, monospace';
-  ctx.fillText('Channel A · Mod-12 Prime Wave (' + n + ' primes)', padL, 14);
-  ctx.fillText(w < 420 ? 'Channel B · (2k)² mod 12 Heartbeat (0-4-4 × 4)' : 'Channel B: (2k)² mod 12 Heartbeat (0-4-4 × 4)', padL, bTop - 8);
-
-  function drawRails(top, height, labels) {
-    const rails = [
-      { v: 1, color: '#1e3a4c', text: labels[0] },
-      { v: 0, color: '#1e293b', text: labels[1] },
-      { v: -1, color: '#1e3a4c', text: labels[2] }
-    ];
-    rails.forEach(r => {
-      const y = yMap(r.v, top, height);
-      ctx.strokeStyle = r.color;
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillStyle = '#64748b';
-      ctx.font = (w < 420 ? '9px' : '10px') + ' ui-monospace, monospace';
-      ctx.fillText(r.text, 6, y + 3);
-    });
+    return primes;
   }
 
-  drawRails(aTop, aH, ['+1 {1,5}', '0 {2,3}', '−1 {7,11}']);
-  drawRails(bTop, bH, ['HIGH (4)', 'Center', 'GATE (0)']);
+  const PRIMES_144 = firstNPrimes(144);
+  const P144 = PRIMES_144[143];
+  const RING_144 = Math.floor((P144 - 1) / 12) + 1;
+  const SPOKE_144 = P144 % 12;
 
-  const samples = Math.max(plotW, 640);
-  ctx.lineWidth = 2;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  let prevT = 0;
-  let prevX = xOf(0);
-  let prevY = yMap(channelAAt(0, primes), aTop, aH);
-  for (let i = 1; i <= samples; i++) {
-    const t = (i / samples) * LOOP_SECONDS;
-    const a = channelAAt(t, primes);
-    const x = xOf(t);
-    const y = yMap(a, aTop, aH);
-    const flip = isPolarityFlipRamp(prevT, primes) || isPolarityFlipRamp(t, primes);
-    ctx.strokeStyle = flip ? '#f43f5e' : '#38bdf8';
-    ctx.lineWidth = flip ? 2.6 : 2;
-    ctx.beginPath();
-    ctx.moveTo(prevX, prevY);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    prevT = t; prevX = x; prevY = y;
+  function rail12(p) {
+    if (p === 2 || p === 3) return 0;
+    const spoke = p % 12;
+    if (spoke === 1 || spoke === 5) return 1;
+    if (spoke === 7 || spoke === 11) return -1;
+    return 0;
   }
 
-  for (let i = 0; i < n; i++) {
-    const t = i * (LOOP_SECONDS / n);
-    const p = primes[i];
-    const yv = rail12(p);
-    const x = xOf(t);
-    const y = yMap(yv, aTop, aH);
-    ctx.beginPath();
-    ctx.fillStyle = (p === 2 || p === 3) ? '#fbbf24' : '#67e8f9';
-    ctx.arc(x, y, n > 48 ? 2.1 : 3.2, 0, Math.PI * 2);
+  function packedPrimes() {
+    return PRIMES_144.slice(0, primeCount);
+  }
+
+  function countPolarityFlips(primes) {
+    let flips = 0;
+    for (let i = 1; i < primes.length; i++) {
+      const a = rail12(primes[i - 1]);
+      const b = rail12(primes[i]);
+      if ((a === 1 && b === -1) || (a === -1 && b === 1)) flips++;
+    }
+    return flips;
+  }
+
+  const FLIPS_12 = countPolarityFlips(PRIMES_144.slice(0, 12));
+  const FLIPS_144 = countPolarityFlips(PRIMES_144);
+
+  function evenSquareMod12(k) {
+    return (4 * k * k) % 12;
+  }
+
+  function wrapLoop(t) {
+    return ((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS;
+  }
+
+  function channelAEnvelope(t, primes) {
+    const n = primes.length;
+    const slot = LOOP_SECONDS / n;
+    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
+    const i = Math.min(n - 1, Math.floor(clamped / slot));
+    const local = (clamped - i * slot) / slot;
+    const y1 = rail12(primes[i]);
+    const y2 = rail12(primes[(i + 1) % n]);
+    if (y1 === y2) return y1;
+    const hold = 0.78;
+    if (local <= hold) return y1;
+    const u = (local - hold) / (1 - hold);
+    return y1 + (y2 - y1) * u;
+  }
+
+  function isPolarityFlipRamp(t, primes) {
+    const n = primes.length;
+    const slot = LOOP_SECONDS / n;
+    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
+    const i = Math.min(n - 1, Math.floor(clamped / slot));
+    const y1 = rail12(primes[i]);
+    const y2 = rail12(primes[(i + 1) % n]);
+    if (!((y1 === 1 && y2 === -1) || (y1 === -1 && y2 === 1))) return false;
+    return ((clamped - i * slot) / slot) > 0.78;
+  }
+
+  function channelBEnvelope(t) {
+    const beat = Math.floor(wrapLoop(t));
+    return evenSquareMod12(beat % BEATS_PER_LOOP) === 0 ? -1 : 1;
+  }
+
+  function rootHz() {
+    return D3_HZ * Math.pow(2, pitchSemis / 12);
+  }
+
+  function noteLabel(hz) {
+    const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+    const name = names[(midi % 12 + 12) % 12];
+    const oct = Math.floor(midi / 12) - 1;
+    const shown = Math.abs(hz - 146.8323839587038) < 0.02 ? 146.83 : hz;
+    return `${name}${oct} · ${shown.toFixed(2)} Hz`;
+  }
+
+  function rebuildWavetable() {
+    const primes = packedPrimes();
+    const n = primes.length;
+    for (let i = 0; i < TABLE_SIZE; i++) {
+      const x = (i / TABLE_SIZE) * n;
+      const idx = Math.floor(x) % n;
+      const local = x - Math.floor(x);
+      const y1 = rail12(primes[idx]);
+      const y2 = rail12(primes[(idx + 1) % n]);
+      if (y1 === y2 || local <= 0.78) wavetable[i] = y1;
+      else wavetable[i] = y1 + (y2 - y1) * ((local - 0.78) / 0.22);
+    }
+  }
+
+  function readWavetable(pos) {
+    const x = ((pos % 1) + 1) % 1 * TABLE_SIZE;
+    const i0 = Math.floor(x) % TABLE_SIZE;
+    const i1 = (i0 + 1) % TABLE_SIZE;
+    const f = x - Math.floor(x);
+    return wavetable[i0] * (1 - f) + wavetable[i1] * f;
+  }
+
+  function square(phase) {
+    return (phase - Math.floor(phase)) < 0.5 ? 1 : -1;
+  }
+
+  function pulse(phase, duty) {
+    return (phase - Math.floor(phase)) < duty ? 1 : -1;
+  }
+
+  function channelASample(t, hz) {
+    const phase = t * hz;
+    const sweep = wrapLoop(t) / LOOP_SECONDS;
+    const table = readWavetable(phase + sweep);
+    const env = channelAEnvelope(t, packedPrimes());
+    const fund = Math.sin(2 * Math.PI * phase);
+    const h3 = Math.sin(6 * Math.PI * phase);
+    const h5 = Math.sin(10 * Math.PI * phase);
+    const h7 = Math.sin(14 * Math.PI * phase);
+    const polarity = env === 0 ? 0.42 : env;
+    const bright = 0.50 * table + 0.28 * polarity * fund + 0.12 * polarity * h3 + 0.07 * polarity * h5 + 0.05 * polarity * h7;
+    const flipBoost = isPolarityFlipRamp(t, packedPrimes()) ? 0.10 * polarity * Math.sin(18 * Math.PI * phase) : 0;
+    return Math.max(-1, Math.min(1, bright + flipBoost));
+  }
+
+  function channelBSample(t, hz) {
+    const loopT = wrapLoop(t);
+    const beat = Math.floor(loopT);
+    const local = loopT - beat;
+    const spoke = evenSquareMod12(beat % BEATS_PER_LOOP);
+    const sub = square(t * (hz * 0.5));
+    const fund = pulse(t * hz, 0.38);
+    const fifth = pulse(t * (hz * 1.5), 0.32);
+    const tone = 0.48 * sub + 0.34 * fund + 0.18 * fifth;
+    if (spoke === 0) return 0.12 * sub;
+    let hit;
+    if (local < 0.16) hit = 1.0;
+    else if (local < 0.26) hit = 0.30;
+    else if (local < 0.44) hit = 0.94;
+    else hit = 0.58 * Math.exp(-(local - 0.44) * 2.2);
+    return tone * hit;
+  }
+
+  function mixSample(t) {
+    const hz = rootHz();
+    let s = 0;
+    if (chAOn) s += levelA * channelASample(t, hz);
+    if (chBOn) s += levelB * channelBSample(t, hz);
+    return Math.tanh(s);
+  }
+
+  function renderChannel(kind, sampleRate, seconds) {
+    const total = Math.round(sampleRate * seconds);
+    const out = new Float32Array(total);
+    const hz = rootHz();
+    for (let i = 0; i < total; i++) {
+      const t = i / sampleRate;
+      if (kind === "A") out[i] = channelASample(t, hz);
+      else if (kind === "B") out[i] = channelBSample(t, hz);
+      else out[i] = mixSample(t);
+    }
+    return out;
+  }
+
+  function rmsOf(samples) {
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+    return Math.sqrt(sum / Math.max(1, samples.length));
+  }
+
+  function writeWav(samples, sampleRate) {
+    const totalSamples = samples.length;
+    const buffer = new ArrayBuffer(44 + totalSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, "RIFF"); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, "WAVE");
+    writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
+    view.setUint32(40, totalSamples * 2, true);
+    for (let i = 0; i < totalSamples; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, s * 32767, true);
+    }
+    return buffer;
+  }
+
+  function buildExportWav() {
+    const sr = 44100;
+    const samples = renderChannel("mix", sr, LOOP_SECONDS);
+    return {
+      buffer: writeWav(samples, sr),
+      filename: `Mod12_Synth_D_${primeCount}primes_12s.wav`,
+      seconds: LOOP_SECONDS,
+      rms: rmsOf(samples)
+    };
+  }
+
+  function currentPlayhead() {
+    if (!isPlaying || !audioCtx) return playhead;
+    return wrapLoop(playhead + (audioCtx.currentTime - startedAt));
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
+  resize();
+
+  function yMap(v, top, h) {
+    return top + h / 2 - v * (h * 0.38);
+  }
+
+  function drawScope() {
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, width, height);
+
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    const stageH = Math.max(180, stageBot - stageTop);
+    const pad = 8;
+    const left = pad;
+    const right = width - pad;
+    const plotW = right - left;
+
+    ctx.fillStyle = "rgba(13, 20, 36, 0.92)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.lineWidth = 1;
+    roundRect(left, stageTop, plotW, stageH, 10);
     ctx.fill();
-  }
+    ctx.stroke();
 
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 2;
-  ctx.lineJoin = 'miter';
-  ctx.beginPath();
-  for (let k = 0; k < BEATS_PER_LOOP; k++) {
-    const y = yMap(channelBAt(k + 0.25), bTop, bH);
-    const x0 = xOf(k);
-    const x1 = xOf(k + 1);
-    if (k === 0) ctx.moveTo(x0, y);
-    else ctx.lineTo(x0, y);
-    ctx.lineTo(x1, y);
-  }
-  ctx.stroke();
+    const primes = packedPrimes();
+    const n = primes.length;
+    const innerL = left + (width < 420 ? 46 : 70);
+    const innerR = right - 10;
+    const innerW = innerR - innerL;
+    const aTop = stageTop + 22;
+    const audioH = Math.max(54, Math.floor(stageH * 0.20));
+    const remain = stageH - 36 - audioH;
+    const aH = Math.floor(remain * 0.50);
+    const bTop = aTop + aH + 22;
+    const bH = Math.floor(remain * 0.38);
+    const audioTop = stageTop + stageH - audioH - 8;
+    const xOf = t => innerL + (t / LOOP_SECONDS) * innerW;
+    const now = currentPlayhead();
 
-  for (let beat = 0; beat < BEATS_PER_LOOP; beat++) {
-    if (evenSquareMod12(beat) === 0) {
-      const x = xOf(beat + 0.5);
-      const y = yMap(-1, bTop, bH);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = (width < 420 ? "10px" : "11px") + " ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText("Channel A · Prime polarity wavetable · " + n + " primes", innerL, stageTop + 14);
+    ctx.fillText(width < 420 ? "Channel B · (2k)² mod 12 heartbeat" : "Channel B · (2k)² mod 12 Heartbeat (0-4-4 × 4)", innerL, bTop - 8);
+
+    function drawRails(top, h, labels) {
+      [[1, labels[0]], [0, labels[1]], [-1, labels[2]]].forEach(([v, text]) => {
+        const y = yMap(v, top, h);
+        ctx.strokeStyle = "rgba(30, 41, 59, 0.95)";
+        ctx.beginPath(); ctx.moveTo(innerL, y); ctx.lineTo(innerR, y); ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = (width < 420 ? "9px" : "10px") + " ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText(text, left + 6, y + 3);
+      });
+    }
+
+    drawRails(aTop, aH, ["+1 {1,5}", "0 {2,3}", "−1 {7,11}"]);
+    drawRails(bTop, bH, ["HIGH (4)", "Center", "GATE (0)"]);
+
+    const samples = Math.max(innerW, 640);
+    let prevT = 0;
+    let prevX = xOf(0);
+    let prevY = yMap(channelAEnvelope(0, primes), aTop, aH);
+    for (let i = 1; i <= samples; i++) {
+      const t = (i / samples) * LOOP_SECONDS;
+      const y = yMap(channelAEnvelope(t, primes), aTop, aH);
+      const x = xOf(t);
+      const flip = isPolarityFlipRamp(prevT, primes) || isPolarityFlipRamp(t, primes);
+      ctx.strokeStyle = flip ? "#f43f5e" : "#38bdf8";
+      ctx.lineWidth = flip ? 2.5 : 2;
       ctx.beginPath();
-      ctx.fillStyle = '#f59e0b';
-      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      prevT = t; prevX = x; prevY = y;
+    }
+
+    for (let i = 0; i < n; i++) {
+      const t = i * (LOOP_SECONDS / n);
+      const p = primes[i];
+      ctx.beginPath();
+      ctx.fillStyle = (p === 2 || p === 3) ? "#fbbf24" : "#67e8f9";
+      ctx.arc(xOf(t), yMap(rail12(p), aTop, aH), n > 48 ? 2.0 : 3.1, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k < BEATS_PER_LOOP; k++) {
+      const y = yMap(channelBEnvelope(k + 0.25), bTop, bH);
+      const x0 = xOf(k);
+      const x1 = xOf(k + 1);
+      if (k === 0) ctx.moveTo(x0, y);
+      else ctx.lineTo(x0, y);
+      ctx.lineTo(x1, y);
+    }
+    ctx.stroke();
+
+    for (let beat = 0; beat < BEATS_PER_LOOP; beat++) {
+      if (evenSquareMod12(beat) === 0) {
+        ctx.beginPath();
+        ctx.fillStyle = "#f59e0b";
+        ctx.arc(xOf(beat + 0.5), yMap(-1, bTop, bH), 3.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const playX = xOf(now);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(playX, aTop);
+    ctx.lineTo(playX, bTop + bH);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(7, 11, 20, 0.55)";
+    ctx.fillRect(innerL, audioTop, innerW, audioH);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.strokeRect(innerL, audioTop, innerW, audioH);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText("Audio-rate mix · " + noteLabel(rootHz()), innerL + 6, audioTop + 12);
+
+    const hz = rootHz();
+    const windowSec = Math.min(0.028, 4 / hz);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const audioSamples = Math.max(180, Math.floor(innerW));
+    for (let i = 0; i < audioSamples; i++) {
+      const t = now + (i / (audioSamples - 1)) * windowSec;
+      const s = mixSample(t);
+      const x = innerL + (i / (audioSamples - 1)) * innerW;
+      const y = audioTop + audioH / 2 - s * (audioH * 0.38);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+    [0, 3, 6, 9, 12].forEach(sec => {
+      ctx.fillText(sec + "s", Math.min(innerR - 18, Math.max(innerL, xOf(sec) - 8)), Math.min(audioTop - 4, bTop + bH + 14));
+    });
+
+    loopReadout.textContent = `${now.toFixed(2)} / 12.0s`;
+    phaseBar.style.width = `${((now / LOOP_SECONDS) * 100).toFixed(1)}%`;
   }
 
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px ui-monospace, monospace';
-  const axisY = Math.min(h - 8, bTop + bH + 16);
-  [0, 3, 6, 9, 12].forEach(sec => {
-    const x = xOf(sec);
-    ctx.fillText(sec + 's', Math.min(w - 24, Math.max(padL, x - 8)), axisY);
-  });
-}
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
 
-function drawScope() {
-  if (mode === 'mod12') drawMod12Scope();
-  else drawMod9Scope();
-}
-
-function applyModeUI() {
-  const is12 = mode === 'mod12';
-  document.getElementById('title').textContent = is12
-    ? 'MOD-12 PRIME POLARITY WAVETABLE SYNTH'
-    : 'MOD-9 PRIME & EVEN-SQUARE WAVETABLE SYNTH';
-  document.getElementById('subtitle').innerHTML = is12
-    ? 'Channel A: Primes on ZMod 12 coprime spokes {1,5,7,11} with polarity-flip rails &nbsp;|&nbsp; Channel B: (2k)² mod 12 Heartbeat (0-4-4 × 4)'
-    : 'Channel A: Primes on ZMod 9 active spokes {1,2,4,5,7,8} (sin 40°·s) &nbsp;|&nbsp; Channel B: Even Squares (2k)² mod 9 (2:1 PWM)';
-  document.getElementById('mode12Btn').classList.toggle('active', is12);
-  document.getElementById('mode9Btn').classList.toggle('active', !is12);
-  document.getElementById('mode12Btn').setAttribute('aria-pressed', String(is12));
-  document.getElementById('mode9Btn').setAttribute('aria-pressed', String(!is12));
-  document.getElementById('scope').classList.toggle('mod12', is12);
-  document.getElementById('legend12').classList.toggle('hidden', !is12);
-  document.getElementById('primeCard').classList.toggle('hidden', !is12);
-  document.getElementById('noteButtons').classList.toggle('hidden', is12);
-  document.getElementById('noteCard').classList.toggle('hidden', is12);
-  document.getElementById('octCard').classList.toggle('hidden', is12);
-  document.getElementById('posCard').classList.toggle('hidden', is12);
-  document.getElementById('mixLabel').textContent = is12 ? 'CHANNEL MIX (A ↔ B)' : 'CHANNEL MIX (TRI ↔ PWM)';
-}
-
-function updateSynth() {
-  applyModeUI();
-  const hz = getTargetHz();
-  document.getElementById('noteReadout').textContent = `${NOTES[noteIdx].name}${octave} · ${hz.toFixed(2)} Hz`;
-  document.getElementById('octReadout').textContent = `Octave ${octave}`;
-  document.getElementById('posReadout').textContent = startPos.toLocaleString();
-  document.getElementById('mixReadout').textContent = `${Math.round((1 - mix) * 100)}% / ${Math.round(mix * 100)}%`;
-  document.getElementById('primeReadout').textContent = String(primeCount);
-  [...noteBtnsEl.children].forEach((b, i) => b.classList.toggle('active', i === noteIdx));
-
-  if (mode === 'mod12') {
+  function updateReadouts() {
+    const hz = rootHz();
+    const label = noteLabel(hz);
     const flips = countPolarityFlips(packedPrimes());
-    document.getElementById('flipReadout').textContent = `Polarity Flip (${flips})`;
-    document.getElementById('loopInfo').textContent =
-      `12.0s macro-loop · ${primeCount} primes packed · Channel B (2k)² mod 12 · 12 steps`;
-    document.getElementById('engineInfo').textContent =
-      `ZMod 12 · p${primeCount}=${packedPrimes()[primeCount - 1]} · closure p144=${P144} Ring ${RING_144} Spoke ${SPOKE_144}`;
-  } else {
-    document.getElementById('loopInfo').textContent = `Exact Period: ${Math.round(44100 / hz)} samples @ 44.1 kHz`;
-    document.getElementById('engineInfo').textContent = `9,592 Primes Sieved · ZMod 9 Active Circuit`;
+    rootReadout.textContent = label;
+    pitchVal.textContent = label;
+    primeVal.textContent = String(primeCount);
+    primeFlipReadout.textContent = `${primeCount} · ${flips}`;
+    levelAVal.textContent = `${Math.round(levelA * 100)}%`;
+    levelBVal.textContent = `${Math.round(levelB * 100)}%`;
+    chABtn.classList.toggle("active", chAOn);
+    chBBtn.classList.toggle("active", chBOn);
+    playBtn.textContent = isPlaying ? "Pause" : "Play";
+    playBtn.classList.toggle("playing", isPlaying);
   }
 
-  drawScope();
-
-  if (isPlaying && audioCtx) {
-    stopAudio();
-    startAudio();
+  function stopAudio(keepPlayhead) {
+    if (isPlaying) playhead = currentPlayhead();
+    if (sourceNode) {
+      try { sourceNode.stop(); } catch (e) {}
+      sourceNode.disconnect();
+      sourceNode = null;
+    }
+    isPlaying = false;
+    if (!keepPlayhead) playhead = 0;
+    updateReadouts();
   }
-}
 
-function startAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const sr = audioCtx.sampleRate;
-  let buf;
-  if (mode === 'mod12') {
-    const data = renderMod12Buffer(sr, LOOP_SECONDS);
-    buf = audioCtx.createBuffer(1, data.length, sr);
+  function startAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const sr = audioCtx.sampleRate;
+    const data = renderChannel("mix", sr, LOOP_SECONDS);
+    liveMix = data.subarray(0, Math.min(1024, data.length));
+    const buf = audioCtx.createBuffer(1, data.length, sr);
     buf.getChannelData(0).set(data);
     sourceNode = audioCtx.createBufferSource();
     sourceNode.buffer = buf;
     sourceNode.loop = true;
-    sourceNode.playbackRate.value = 1;
-  } else {
-    buf = audioCtx.createBuffer(1, WINDOW_LEN, sr);
-    buf.getChannelData(0).set(getMod9Slice(WINDOW_LEN));
-    sourceNode = audioCtx.createBufferSource();
-    sourceNode.buffer = buf;
-    sourceNode.loop = true;
-    const baseLoopHz = sr / WINDOW_LEN;
-    sourceNode.playbackRate.value = getTargetHz() / baseLoopHz;
+    if (!gainNode) {
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0.92;
+      gainNode.connect(audioCtx.destination);
+    }
+    sourceNode.connect(gainNode);
+    startedAt = audioCtx.currentTime;
+    sourceNode.start(0, playhead);
+    isPlaying = true;
+    updateReadouts();
   }
-  sourceNode.connect(audioCtx.destination);
-  sourceNode.start();
-  isPlaying = true;
-  const btn = document.getElementById('playBtn');
-  btn.textContent = '⏹ STOP LOOP';
-  btn.classList.add('playing');
-}
 
-function stopAudio() {
-  if (sourceNode) { try { sourceNode.stop(); } catch (e) {} sourceNode.disconnect(); sourceNode = null; }
-  isPlaying = false;
-  const btn = document.getElementById('playBtn');
-  btn.textContent = '▶ PLAY LOOP';
-  btn.classList.remove('playing');
-}
-
-function writeWav(samples, sampleRate) {
-  const totalSamples = samples.length;
-  const buffer = new ArrayBuffer(44 + totalSamples * 2);
-  const view = new DataView(buffer);
-  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-  writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, 'WAVE');
-  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, 'data');
-  view.setUint32(40, totalSamples * 2, true);
-  for (let i = 0; i < totalSamples; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(44 + i * 2, s * 32767, true);
+  function scheduleRebuild() {
+    if (!isPlaying) return;
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => {
+      const t = currentPlayhead();
+      stopAudio(true);
+      playhead = t;
+      startAudio();
+    }, 40);
   }
-  return buffer;
-}
 
-function buildExportWav() {
-  const sr = 44100;
-  if (mode === 'mod12') {
-    return {
-      buffer: writeWav(renderMod12Buffer(sr, LOOP_SECONDS), sr),
-      filename: `Mod12_Synth_${primeCount}primes_12s.wav`,
-      seconds: LOOP_SECONDS
-    };
-  }
-  const seconds = 2, totalSamples = sr * seconds;
-  const slice = getMod9Slice(WINDOW_LEN);
-  const step = (WINDOW_LEN * getTargetHz()) / sr;
-  const samples = new Float32Array(totalSamples);
-  let phase = 0;
-  for (let i = 0; i < totalSamples; i++) {
-    samples[i] = slice[Math.floor(phase) % WINDOW_LEN];
-    phase += step;
-  }
-  return {
-    buffer: writeWav(samples, sr),
-    filename: `Mod9_Synth_${NOTES[noteIdx].name}${octave}_Pos${startPos}.wav`,
-    seconds
-  };
-}
-
-const noteBtnsEl = document.getElementById('noteButtons');
-NOTES.forEach((n, idx) => {
-  const b = document.createElement('button');
-  b.textContent = n.name;
-  b.onclick = () => { noteIdx = idx; document.getElementById('noteSlider').value = idx; updateSynth(); };
-  noteBtnsEl.appendChild(b);
-});
-
-function setMode(next) {
-  if (next !== 'mod12' && next !== 'mod9') return;
-  if (isPlaying) stopAudio();
-  mode = next;
-  updateSynth();
-}
-
-document.getElementById('mode12Btn').onclick = () => setMode('mod12');
-document.getElementById('mode9Btn').onclick = () => setMode('mod9');
-document.getElementById('playBtn').onclick = () => isPlaying ? stopAudio() : startAudio();
-document.getElementById('noteSlider').oninput = e => { noteIdx = +e.target.value; updateSynth(); };
-document.getElementById('octSlider').oninput = e => { octave = +e.target.value; updateSynth(); };
-document.getElementById('posSlider').oninput = e => { startPos = +e.target.value; updateSynth(); };
-document.getElementById('mixSlider').oninput = e => { mix = +e.target.value / 100; updateSynth(); };
-document.getElementById('primeSlider').oninput = e => { primeCount = +e.target.value; updateSynth(); };
-document.getElementById('wavBtn').onclick = () => {
-  const wav = buildExportWav();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' }));
-  a.download = wav.filename;
-  a.click();
-};
-
-window.addEventListener('resize', () => drawScope());
-
-window.UCMSynth = {
-  getState() {
-    const primes = packedPrimes();
-    return {
-      mode,
-      primeCount,
-      mix,
-      p144: P144,
-      ring144: RING_144,
-      spoke144: SPOKE_144,
-      flips12: FLIPS_12,
-      flips144: FLIPS_144,
-      flips: countPolarityFlips(primes),
-      lastPrime: primes[primes.length - 1],
-      channelB: Array.from({ length: 12 }, (_, k) => channelBAt(k + 0.25)),
-      channelBSpokes: Array.from({ length: 12 }, (_, k) => evenSquareMod12(k)),
-      rails: primes.slice(0, 12).map(p => ({ p, spoke: p % 12, rail: rail12(p) }))
-    };
-  },
-  setMode,
-  setPrimeCount(n) {
+  function applyPrimeCount(n) {
     primeCount = Math.max(12, Math.min(144, n | 0));
-    document.getElementById('primeSlider').value = primeCount;
-    updateSynth();
-  },
-  exportWavInfo() {
-    const wav = buildExportWav();
-    return { bytes: wav.buffer.byteLength, filename: wav.filename, seconds: wav.seconds, mode };
-  },
-  sampleMod12(t) {
-    return mix12At(t, packedPrimes());
+    primeSlider.value = String(primeCount);
+    rebuildWavetable();
+    updateReadouts();
+    scheduleRebuild();
   }
-};
 
-if (P144 !== 827 || RING_144 !== 69 || SPOKE_144 !== 11) {
-  console.error('144-prime closure mismatch', { P144, RING_144, SPOKE_144 });
-}
+  function resetAll() {
+    if (isPlaying) stopAudio(false);
+    primeCount = DEFAULTS.primeCount;
+    pitchSemis = DEFAULTS.pitchSemis;
+    levelA = DEFAULTS.levelA;
+    levelB = DEFAULTS.levelB;
+    chAOn = DEFAULTS.chAOn;
+    chBOn = DEFAULTS.chBOn;
+    playhead = 0;
+    primeSlider.value = String(primeCount);
+    pitchSlider.value = String(pitchSemis);
+    levelASlider.value = String(Math.round(levelA * 100));
+    levelBSlider.value = String(Math.round(levelB * 100));
+    rebuildWavetable();
+    updateReadouts();
+  }
 
-updateSynth();
+  primeSlider.addEventListener("input", () => applyPrimeCount(+primeSlider.value));
+  pitchSlider.addEventListener("input", () => {
+    pitchSemis = +pitchSlider.value;
+    updateReadouts();
+    scheduleRebuild();
+  });
+  levelASlider.addEventListener("input", () => {
+    levelA = +levelASlider.value / 100;
+    updateReadouts();
+    scheduleRebuild();
+  });
+  levelBSlider.addEventListener("input", () => {
+    levelB = +levelBSlider.value / 100;
+    updateReadouts();
+    scheduleRebuild();
+  });
+  playBtn.addEventListener("click", () => {
+    if (isPlaying) stopAudio(true);
+    else startAudio();
+  });
+  chABtn.addEventListener("click", () => {
+    chAOn = !chAOn;
+    updateReadouts();
+    scheduleRebuild();
+  });
+  chBBtn.addEventListener("click", () => {
+    chBOn = !chBOn;
+    updateReadouts();
+    scheduleRebuild();
+  });
+  wavBtn.addEventListener("click", () => {
+    const wav = buildExportWav();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([wav.buffer], { type: "audio/wav" }));
+    a.download = wav.filename;
+    a.click();
+  });
+  resetBtn.addEventListener("click", resetAll);
+
+  function frame() {
+    drawScope();
+    requestAnimationFrame(frame);
+  }
+
+  window.UCMSynth = {
+    getState() {
+      const primes = packedPrimes();
+      const a = renderChannel("A", 8000, 0.25);
+      const b = renderChannel("B", 8000, 0.25);
+      return {
+        primeCount,
+        pitchSemis,
+        rootHz: rootHz(),
+        rootLabel: noteLabel(rootHz()),
+        chAOn,
+        chBOn,
+        levelA,
+        levelB,
+        p144: P144,
+        ring144: RING_144,
+        spoke144: SPOKE_144,
+        flips12: FLIPS_12,
+        flips144: FLIPS_144,
+        flips: countPolarityFlips(primes),
+        lastPrime: primes[primes.length - 1],
+        channelBSpokes: Array.from({ length: 12 }, (_, k) => evenSquareMod12(k)),
+        rails: primes.slice(0, 12).map(p => ({ p, spoke: p % 12, rail: rail12(p) })),
+        rmsA: rmsOf(a),
+        rmsB: rmsOf(b),
+        isPlaying
+      };
+    },
+    setPrimeCount: applyPrimeCount,
+    setChannel(which, on) {
+      if (which === "A") chAOn = !!on;
+      if (which === "B") chBOn = !!on;
+      updateReadouts();
+      scheduleRebuild();
+    },
+    renderRMS(kind, seconds = 1) {
+      return rmsOf(renderChannel(kind, 22050, seconds));
+    },
+    exportWavInfo() {
+      const wav = buildExportWav();
+      const view = new DataView(wav.buffer);
+      let peak = 0;
+      let sum = 0;
+      const n = (wav.buffer.byteLength - 44) / 2;
+      for (let i = 0; i < n; i++) {
+        const s = view.getInt16(44 + i * 2, true) / 32767;
+        peak = Math.max(peak, Math.abs(s));
+        sum += s * s;
+      }
+      return {
+        bytes: wav.buffer.byteLength,
+        filename: wav.filename,
+        seconds: wav.seconds,
+        rms: Math.sqrt(sum / n),
+        peak,
+        rmsA: rmsOf(renderChannel("A", 22050, LOOP_SECONDS)),
+        rmsB: rmsOf(renderChannel("B", 22050, LOOP_SECONDS))
+      };
+    },
+    play() { if (!isPlaying) startAudio(); },
+    pause() { if (isPlaying) stopAudio(true); },
+    reset: resetAll
+  };
+
+  if (P144 !== 827 || RING_144 !== 69 || SPOKE_144 !== 11) {
+    console.error("144-prime closure mismatch", { P144, RING_144, SPOKE_144 });
+  }
+  if (FLIPS_12 !== 6 || FLIPS_144 !== 89) {
+    console.error("polarity flip count mismatch", { FLIPS_12, FLIPS_144 });
+  }
+
+  rebuildWavetable();
+  updateReadouts();
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>

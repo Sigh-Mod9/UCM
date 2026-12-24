@@ -23,7 +23,7 @@ A primal geometry of Mod-9 (`3–6–9`) cycles and the Base-12 clock—formaliz
     <img src="docs/previews/HarmonicPeriodicWheel_2D_9Octaves.webp" alt="2D harmonic periodic wheel demo" width="30%">
   </a>
   <a href="https://sigh-mod9.github.io/UCM/demos/Mod9-synth.html">
-    <img src="docs/previews/Mod9-synth.webp" alt="Mod-9 wavetable synthesizer demo" width="30%">
+    <img src="docs/previews/Mod9-synth.webp" alt="Mod-12 prime and heartbeat synthesizer demo" width="30%">
   </a>
 </p>
 
@@ -88,7 +88,7 @@ The last interpretive layer treats the closed figure as a radial oscillator from
 | Invariant / Constant | Arithmetic & Geometric Role | Physical & Harmonic Representation | Lean 4 Module & Interactive Demo |
 | --- | --- | --- | --- |
 | `1 × 1 = 1` and `9 → 8` | Unit seed; 7 strata give 9 nodes and 8 intervals; `9/10 + 1/10 = 1` | `.9` held in the register; shed `.1` accumulated as a surrounding field in the vortex demo | [`Base9VisualOrigin`](lean/Base9GeometricOrigin_v4.lean), [`Base9StrataSpeciation`](lean/Base9GeometricOrigin_v4.lean), [ToroidalClosureInnerVortex.html](https://sigh-mod9.github.io/UCM/demos/ToroidalClosureInnerVortex.html) |
-| `{0, 3, 6}` vs `{1, 2, 4, 5, 7, 8}` | Stationary spine (sum `9`) vs 6-step doubling circuit `2^k mod 9` (sum `27`) | `120°` tri-phasic nodes vs active prime and harmonic flow | [`Base9Register`](lean/Base9GeometricOrigin_v4.lean), [`Base9Dynamics`](lean/Base9GeometricOrigin_v4.lean), [Mod9-synth.html](https://sigh-mod9.github.io/UCM/demos/Mod9-synth.html) |
+| `{0, 3, 6}` vs `{1, 2, 4, 5, 7, 8}` | Stationary spine (sum `9`) vs 6-step doubling circuit `2^k mod 9` (sum `27`) | `120°` tri-phasic nodes vs active prime and harmonic flow | [`Base9Register`](lean/Base9GeometricOrigin_v4.lean), [`Base9Dynamics`](lean/Base9GeometricOrigin_v4.lean), [mod9-polyrhythm-sequencer-v2.html](https://sigh-mod9.github.io/UCM/demos/mod9-polyrhythm-sequencer-v2.html) |
 | `12 = LCM(2, 3, 4, 6)` | Smallest wheel holding the crystal rotation orders; primes `p > 3` occupy `{1, 5, 7, 11}` | 12-spoke D-axis periodic wheel and 4-strand prime helix | [HarmonicPeriodicWheel_2D_9Octaves.html](https://sigh-mod9.github.io/UCM/demos/HarmonicPeriodicWheel_2D_9Octaves.html), [HelicalPeriodicSpiral_3D_9Octaves.html](https://sigh-mod9.github.io/UCM/demos/HelicalPeriodicSpiral_3D_9Octaves.html) |
 | `#777 = 5903` and `144 = 12²` | Ring `492` on the demo index; 143 twin pairs `≤ 5903`; `F₁₂ = 144 ≡ 0 mod 9` | Open helix drawn toward a self-sealing 3D torus | [TwistedMod12PrimeHelix_2000Rings.html](https://sigh-mod9.github.io/UCM/demos/TwistedMod12PrimeHelix_2000Rings.html), [ToroidalPrimeStandingWave_3D.html](https://sigh-mod9.github.io/UCM/demos/ToroidalPrimeStandingWave_3D.html) |
 | `24` and demo density `33` | Pisano period `24` of Fibonacci mod `9`; cube rotation group order `24` | Standing-wave cancellation; cube lattice density default `33` | [`Base9WaveCycles`](lean/Base9GeometricOrigin_v4.lean), [Cube.html](https://sigh-mod9.github.io/UCM/demos/Cube.html) |
@@ -186,7 +186,7 @@ There are **11** interactive HTML demos, **20** hand-drawn diagrams, and **10** 
 Together, the 11 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 prime ladder, `34.3°` helix, toroidal standing wave, and `0 ↔ Limit` strobe, then back to the seed.
 
 **Audio & Synths** (3)
-- [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
+- [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-12 prime polarity and heartbeat synthesizer, tuned to D.
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
 - [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — 9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.
 
