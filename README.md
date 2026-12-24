@@ -55,6 +55,21 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 
 From that Mod-9 core the demos lift the register onto a 12-spoke wheel. Twelve is the least common multiple of the crystallographic rotation orders: `LCM(2, 3, 4, 6) = 12`, so one wheel houses `2`-fold `180°`, `3`-fold `120°`, `4`-fold `90°`, and `6`-fold `60°` locks. Five-fold `72°` steps and seven-fold `360/7 ≈ 51.428571°` steps sit outside that crystal set; the golden-ratio layer in `v4` treats the pentagonal identities separately, and [`Sacred9.html`](https://sigh-mod9.github.io/UCM/demos/Sacred9.html) draws the `360/7` tangent as a visual preset.
 
+**9 → 1 Circle Decomposition.** Each fold partitions the same `360°` circle. `360° / 7 = 51.428571...°` is a repeating rational whose `1/7` cycle has period 6: `142857`.
+
+| Fold | Partition | Geometric reading |
+| --- | --- | --- |
+| `10` | `10 = 5 × 2`; `10 × 36° = 360°` | Decimal outer frame (`5`-fold asymmetry paired with `2`-fold inversion) |
+| `9` | `9 × 40° = 360°` | Full closure (cube/nonagon 9-step dimensional cycle) |
+| `8` | `8 × 45° = 360°` | Octet, cube vertices, octave, and octant/quadrant bridge |
+| `7` | `7 × 51.428571...° = 360°` (`360° / 7`, repeating decimal) | The non-divisor repeating tangent leap (the 7 unique flavors) |
+| `6` | `6 × 60° = 360°` | The 6 spokes of the 3 axes; sexagesimal/hexagonal symmetry |
+| `5` | `5 × 72° = 360°` | The asymmetry fold, creating downstream chiral/structural changes |
+| `4` | `4 × 90° = 360°` | The 4 corners of the square (orthogonal cardinal cross) |
+| `3` | `3 × 120° = 360°` | The 3 axes, tips of the equilateral triangle (tri-phasic equilibrium) |
+| `2` | `2 × 180° = 360°` | The diametric inversion line (polarity axis) |
+| `1` | `1 × 360° = 360°` | The seed (undivided source unity) |
+
 The D-centered periodic wheels place eight main families on the seven natural spokes plus `C#`, and pack each 10-element transition expansion onto the four sharp hinges `D#`, `F#`, `G#`, and `A#` in a `3-3-2-2` split: two `1<1>1` triads and two split-half duos, with `β⁻` phase-hold nodes keeping the main columns in register. Along each radial pillar the observed steps are `8, 8, 18, 18, 32` (for example `H → F → Cl → Br → I → At`). [`lean/AtomicAndHinge_Standalone.lean`](lean/AtomicAndHinge_Standalone.lean) machine-checks the related shell capacities `2n² = 2, 8, 18, 32`. The wheel packing itself is the layout used by [`HarmonicPeriodicWheel_2D_9Octaves.html`](https://sigh-mod9.github.io/UCM/demos/HarmonicPeriodicWheel_2D_9Octaves.html) and [`HelicalPeriodicSpiral_3D_9Octaves.html`](https://sigh-mod9.github.io/UCM/demos/HelicalPeriodicSpiral_3D_9Octaves.html).
 
 On the same 12-spoke lattice, every prime `p > 3` occupies one of the four residues coprime to `12`: `{1, 5, 7, 11}`, labeled `D#`, `G`, `A`, and `C#` in the demos. With `30°` per spoke those strands sit at `30°`, `150°`, `210°`, and `330°`, forming `60°` minor gaps (`11–1` and `5–7`), `120°` major gaps (`1–5` and `7–11`), and diametric pairs `S1 ↔ S7` and `S5 ↔ S11`. Twin primes greater than `3` appear only as `(5, 7)` on one ring or `(11, 1)` across consecutive rings, which the helix and torus demos draw as rungs. The `34.3°` twist is a demo preset (`360 / 34.3 ≈ 10.5` rings per turn), matching the B-DNA pitch used as a visual reference.
