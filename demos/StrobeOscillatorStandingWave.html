@@ -204,7 +204,7 @@
   }
   .color-mode-btn {
     position: fixed;
-    z-index: 12;
+    z-index: 20;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -222,6 +222,8 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     pointer-events: auto;
     touch-action: manipulation;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   .color-mode-btn:hover,
   .color-mode-btn:focus-visible {
@@ -284,7 +286,7 @@
     input[type="range"] { height: 28px; }
     #hueSlider { height: 28px; }
     button { min-height: 36px; padding: 7px 9px; }
-    .color-mode-btn { min-height: 36px; padding: 7px 11px; }
+    .color-mode-btn { min-height: 44px; min-width: 44px; padding: 8px 12px; }
   }
 
   .gallery-back {
@@ -621,14 +623,16 @@
     updateColorModeBtn();
   }
 
-  function stopCanvasGesture(e) {
-    e.preventDefault();
+  function isolateControlGesture(e) {
     e.stopPropagation();
   }
-  colorModeBtn.addEventListener("pointerdown", stopCanvasGesture);
-  colorModeBtn.addEventListener("pointerup", stopCanvasGesture);
-  colorModeBtn.addEventListener("touchstart", stopCanvasGesture, { passive: false });
-  colorModeBtn.addEventListener("touchend", stopCanvasGesture, { passive: false });
+  function isInteractiveControl(target) {
+    return !!(target && target.closest && target.closest("button, a, input, label, .card, .gallery-back, .color-mode-btn"));
+  }
+  colorModeBtn.addEventListener("pointerdown", isolateControlGesture);
+  colorModeBtn.addEventListener("pointerup", isolateControlGesture);
+  colorModeBtn.addEventListener("touchstart", isolateControlGesture, { passive: true });
+  colorModeBtn.addEventListener("touchend", isolateControlGesture, { passive: true });
   colorModeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     cycleColorMode();
@@ -708,6 +712,7 @@
   }
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.target !== canvas || isInteractiveControl(e.target)) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -766,6 +771,7 @@
   canvas.addEventListener("pointercancel", releasePointer);
 
   function preventBrowserGesture(e) {
+    if (isInteractiveControl(e.target)) return;
     e.preventDefault();
   }
   canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
