@@ -91,7 +91,7 @@ The current `v4` file contains **22 theorems** (21 component theorems chained in
 
 ### Interactive HTML demos
 
-There are **12** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
+There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly:
 
 **Audio & Synths** (3)
 - [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
@@ -105,9 +105,8 @@ There are **12** interactive HTML demos. Open the live gallery at **[https://sig
 - [`demos/ToroidalClosureInnerVortex.html`](demos/ToroidalClosureInnerVortex.html) — Toroidal closure and inner-vortex visualizer (Mod-12 / Base-9).
 - [`demos/StrobeOscillatorStandingWave.html`](demos/StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
 
-**Harmonic Wheels & Cymatics** (4)
+**Harmonic Wheels & Cymatics** (3)
 - [`demos/HarmonicPeriodicWheel_2D_9Octaves.html`](demos/HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.
-- [`demos/HarmonicPeriodicWheel_9Octaves-v2.html`](demos/HarmonicPeriodicWheel_9Octaves-v2.html) — 9-octave 12-spoke D-axis wheel with chromatic families and beta-decay hinges.
 - [`demos/Cube.html`](demos/Cube.html) — Mod-9 perfect cymatic cube with X/Y/Z frequency controls.
 - [`demos/Sacred9.html`](demos/Sacred9.html) — Mod-9 sacred geometry and phyllotaxis generator.
 
