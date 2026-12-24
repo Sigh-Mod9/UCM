@@ -127,9 +127,16 @@ GitHub Actions (`.github/workflows/lean-ci.yml`) rebuilds every file in `lean/` 
 - [`docs/Images/`](docs/Images/) — Hand-drawn and photographed diagram gallery (`docs/Images/README.md`).
 - [Hand-Drawn Diagrams viewer](https://sigh-mod9.github.io/UCM/#diagrams) — Browse every notebook sketch and the radial periodic table on the live gallery, with click-to-zoom, previous/next navigation, and original-image links.
 
+### AI-Generated Diagrams
+
+- [`docs/ai-diagrams/`](docs/ai-diagrams/) — Ten AI-generated infographics and visualizations.
+- [AI-Generated Diagrams viewer](https://sigh-mod9.github.io/UCM/#ai-diagrams) — Browse the same set on the live gallery, with click-to-zoom, previous/next navigation, and original-image links.
+
+These AI-generated infographics and visualizations are for visual exploration and entertainment purposes. AI does not always translate the underlying math accurately into infographics, so details should be taken with a grain of salt. Refer to the Lean 4 proofs in [`lean/`](lean/) and the original hand-drawn diagrams for exact math.
+
 ### Interactive HTML demos
 
-There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`:
+There are **11** interactive HTML demos. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
 
 **Audio & Synths** (3)
 - [`demos/Mod9-synth.html`](demos/Mod9-synth.html) — Mod-9 prime and even-square wavetable synthesizer.
