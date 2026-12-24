@@ -2,37 +2,47 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
 <title>UCM Mod-12 · 0 ↔ Limit Strobe Oscillator &amp; Standing-Wave Torus</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
     background: #070b14;
     color: #e2e8f0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     overflow: hidden;
-    height: 100vh;
-    width: 100vw;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
     user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
   }
   canvas {
     display: block;
-    width: 100vw;
-    height: 100vh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
     cursor: grab;
+    touch-action: none;
   }
   canvas:active { cursor: grabbing; }
 
   .hud-top {
     position: fixed;
-    top: 52px;
-    left: 16px;
-    right: 16px;
+    top: 8px;
+    left: 8px;
+    right: 8px;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     pointer-events: none;
-    gap: 12px;
+    gap: 8px;
     z-index: 10;
   }
   .card {
@@ -40,72 +50,73 @@
     border: 1px solid rgba(148, 163, 184, 0.16);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-radius: 12px;
-    padding: 12px 16px;
+    border-radius: 10px;
+    padding: 7px 10px;
     pointer-events: auto;
   }
   .title {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: #f8fafc;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
   }
   .badge {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.15);
     color: #38bdf8;
     border: 1px solid rgba(56, 189, 248, 0.3);
   }
   .subtitle {
-    font-size: 11.5px;
+    font-size: 10.5px;
     color: #94a3b8;
-    margin-top: 4px;
+    margin-top: 2px;
   }
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 8px;
-    font-size: 11px;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
     color: #cbd5e1;
   }
   .dot {
     display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    margin-right: 5px;
+    margin-right: 4px;
   }
 
   .readout-grid {
     display: grid;
     grid-template-columns: repeat(3, auto);
-    gap: 14px;
+    gap: 10px;
     text-align: right;
   }
   .metric-label {
-    font-size: 10px;
+    font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.07em;
     color: #64748b;
   }
   .metric-val {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #f1f5f9;
-    margin-top: 2px;
+    margin-top: 1px;
   }
   .phase-bar-wrap {
-    margin-top: 8px;
+    margin-top: 5px;
     width: 100%;
-    height: 5px;
+    height: 4px;
     background: rgba(30, 41, 59, 0.9);
     border-radius: 999px;
     overflow: hidden;
@@ -119,31 +130,32 @@
 
   .hud-bottom {
     position: fixed;
-    bottom: 16px;
-    left: 16px;
-    right: 16px;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 12px;
+    gap: 8px;
     pointer-events: none;
     z-index: 10;
   }
   .controls-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(150px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(5, minmax(108px, 1fr));
+    gap: 8px 10px;
     flex: 1;
-    max-width: 840px;
+    max-width: 980px;
   }
   .ctrl label {
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
+    gap: 6px;
+    font-size: 10px;
     font-weight: 600;
     color: #cbd5e1;
-    margin-bottom: 6px;
+    margin-bottom: 3px;
   }
   .ctrl label span {
     color: #38bdf8;
@@ -153,25 +165,28 @@
     width: 100%;
     accent-color: #38bdf8;
     cursor: pointer;
-    height: 4px;
-    background: #1e293b;
+    height: 18px;
+    background: transparent;
     border-radius: 4px;
+    touch-action: none;
   }
   .btn-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
   button {
     background: rgba(15, 23, 42, 0.9);
     color: #e2e8f0;
     border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 11.5px;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 34px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
+    touch-action: manipulation;
   }
   button:hover {
     border-color: #38bdf8;
@@ -184,25 +199,39 @@
   }
 
   @media (max-width: 860px) {
-    .hud-top { flex-direction: column; }
-    .readout-grid { text-align: left; }
-    .controls-grid { grid-template-columns: repeat(2, 1fr); }
+    .hud-top {
+      top: 36px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subtitle { display: none; }
+    .legend { margin-top: 4px; }
+    .readout-grid { text-align: left; gap: 8px; }
+    .controls-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: none;
+      width: 100%;
+    }
+    .hud-bottom { align-items: stretch; }
+    .hud-bottom .card { width: 100%; }
+    input[type="range"] { height: 28px; }
+    button { min-height: 36px; padding: 7px 9px; }
   }
 
   .gallery-back {
     position: fixed;
-    top: 10px;
-    left: 10px;
+    top: 6px;
+    left: 8px;
     z-index: 1000;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 11px;
+    padding: 5px 9px;
     border-radius: 999px;
     border: 1px solid rgba(148, 163, 184, 0.32);
     background: rgba(8, 14, 26, 0.78);
     color: #e2e8f0;
-    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.01em;
     text-decoration: none;
     backdrop-filter: blur(10px);
@@ -217,6 +246,10 @@
   }
   .gallery-back:focus-visible {
     box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+
+  @media (min-width: 861px) {
+    .hud-top { top: 36px; }
   }
 </style>
 </head>
@@ -280,6 +313,10 @@
       <label>Camera Zoom <span id="zoomVal">1.00×</span></label>
       <input type="range" id="zoomSlider" min="0.55" max="2.10" step="0.02" value="1.00" />
     </div>
+    <div class="ctrl">
+      <label>Wire Width <span id="wireVal">0.55 px</span></label>
+      <input type="range" id="wireSlider" min="0.25" max="2.40" step="0.05" value="0.55" />
+    </div>
   </div>
 
   <div class="card btn-group">
@@ -306,18 +343,20 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
   resize();
 
-  // UI elements
   const freqSlider = document.getElementById("freqSlider");
   const turnsSlider = document.getElementById("turnsSlider");
   const poloidalSlider = document.getElementById("poloidalSlider");
   const zoomSlider = document.getElementById("zoomSlider");
+  const wireSlider = document.getElementById("wireSlider");
 
   const freqVal = document.getElementById("freqVal");
   const turnsVal = document.getElementById("turnsVal");
   const poloidalVal = document.getElementById("poloidalVal");
   const zoomVal = document.getElementById("zoomVal");
+  const wireVal = document.getElementById("wireVal");
 
   const freqReadout = document.getElementById("freqReadout");
   const strataReadout = document.getElementById("strataReadout");
@@ -330,10 +369,17 @@
   const viewTopBtn = document.getElementById("viewTopBtn");
   const resetBtn = document.getElementById("resetBtn");
 
-  // State with smooth interpolation targets (zero hitches)
+  const ZOOM_MIN = 0.55;
+  const ZOOM_MAX = 2.10;
+  const WIRE_DEFAULT = 0.55;
+  const VIEW_34 = { rotX: 0.62, rotY: 0.25 };
+  const VIEW_TOP = { rotX: 1.54, rotY: 0.25 };
+  const DRAG_SENS = 0.0135;
+  const PINCH_SENS = 1.22;
+
   let paused = false;
   let showAxes = true;
-  let phase = 0; // Uninterrupted continuous phase accumulator
+  let phase = 0;
 
   let targetFreqSlider = parseFloat(freqSlider.value);
   let smoothFreqSlider = targetFreqSlider;
@@ -347,17 +393,102 @@
   let targetZoom = parseFloat(zoomSlider.value);
   let smoothZoom = targetZoom;
 
-  let rotX = 0.62;
-  let rotY = 0.25;
-  let targetRotX = 0.62;
-  let targetRotY = 0.25;
-  let autoSpin = true;
+  let targetWire = parseFloat(wireSlider.value);
+  let smoothWire = targetWire;
 
-  // Logarithmic mapping from slider [0..100] -> [0.25 Hz .. 240 Hz (c saturation)]
+  let autoSpin = true;
+  let cameraDragging = false;
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function quatIdentity() {
+    return { x: 0, y: 0, z: 0, w: 1 };
+  }
+
+  function quatNormalize(q) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+    return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
+  }
+
+  function quatMul(a, b) {
+    return {
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+    };
+  }
+
+  function quatFromAxisAngle(ax, ay, az, angle) {
+    const half = angle * 0.5;
+    const s = Math.sin(half);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
+  }
+
+  function quatFromEulerYX(rotY, rotX) {
+    const qy = quatFromAxisAngle(0, 1, 0, rotY);
+    const qx = quatFromAxisAngle(1, 0, 0, rotX);
+    return quatNormalize(quatMul(qx, qy));
+  }
+
+  function quatSlerp(a, b, t) {
+    let bx = b.x, by = b.y, bz = b.z, bw = b.w;
+    let dot = a.x * bx + a.y * by + a.z * bz + a.w * bw;
+    if (dot < 0) {
+      bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+    }
+    if (dot > 0.9995) {
+      return quatNormalize({
+        x: a.x + (bx - a.x) * t,
+        y: a.y + (by - a.y) * t,
+        z: a.z + (bz - a.z) * t,
+        w: a.w + (bw - a.w) * t
+      });
+    }
+    const theta = Math.acos(Math.min(1, dot));
+    const s = Math.sin(theta);
+    const w1 = Math.sin((1 - t) * theta) / s;
+    const w2 = Math.sin(t * theta) / s;
+    return {
+      x: a.x * w1 + bx * w2,
+      y: a.y * w1 + by * w2,
+      z: a.z * w1 + bz * w2,
+      w: a.w * w1 + bw * w2
+    };
+  }
+
+  function rotateByQuat(q, x, y, z) {
+    const tx = 2 * (q.y * z - q.z * y);
+    const ty = 2 * (q.z * x - q.x * z);
+    const tz = 2 * (q.x * y - q.y * x);
+    return {
+      x: x + q.w * tx + (q.y * tz - q.z * ty),
+      y: y + q.w * ty + (q.z * tx - q.x * tz),
+      z: z + q.w * tz + (q.x * ty - q.y * tx)
+    };
+  }
+
+  let orient = quatFromEulerYX(VIEW_34.rotY, VIEW_34.rotX);
+  let targetOrient = orient;
+
+  function setView(rotX, rotY, spin) {
+    targetOrient = quatFromEulerYX(rotY, rotX);
+    autoSpin = spin;
+    cameraDragging = false;
+  }
+
   function sliderToHz(s) {
     const minHz = 0.25;
     const maxHz = 240.0;
     return minHz * Math.pow(maxHz / minHz, s / 100);
+  }
+
+  function setZoom(next, snapSmooth) {
+    targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
+    zoomSlider.value = targetZoom.toFixed(2);
+    if (snapSmooth) smoothZoom = targetZoom;
   }
 
   freqSlider.addEventListener("input", () => {
@@ -372,6 +503,9 @@
   zoomSlider.addEventListener("input", () => {
     targetZoom = parseFloat(zoomSlider.value);
   });
+  wireSlider.addEventListener("input", () => {
+    targetWire = parseFloat(wireSlider.value);
+  });
 
   pauseBtn.addEventListener("click", () => {
     paused = !paused;
@@ -385,15 +519,13 @@
   });
 
   view34Btn.addEventListener("click", () => {
-    targetRotX = 0.62;
-    autoSpin = true;
+    setView(VIEW_34.rotX, VIEW_34.rotY, true);
     view34Btn.classList.add("active");
     viewTopBtn.classList.remove("active");
   });
 
   viewTopBtn.addEventListener("click", () => {
-    targetRotX = 1.54;
-    autoSpin = false;
+    setView(VIEW_TOP.rotX, VIEW_TOP.rotY, false);
     viewTopBtn.classList.add("active");
     view34Btn.classList.remove("active");
   });
@@ -406,41 +538,112 @@
     turnsSlider.value = 144;
     targetPoloidal = 0.68;
     poloidalSlider.value = 0.68;
-    targetZoom = 1.0;
-    zoomSlider.value = 1.0;
-    targetRotX = 0.62;
-    targetRotY = 0.25;
-    autoSpin = true;
+    setZoom(1.0, false);
+    targetWire = WIRE_DEFAULT;
+    wireSlider.value = String(WIRE_DEFAULT);
+    setView(VIEW_34.rotX, VIEW_34.rotY, true);
     paused = false;
     pauseBtn.textContent = "Pause";
     pauseBtn.classList.remove("active");
     view34Btn.classList.add("active");
     viewTopBtn.classList.remove("active");
+    showAxes = true;
+    axesBtn.classList.add("active");
   });
 
-  // Drag to orbit 3D
-  let dragging = false;
+  const pointers = new Map();
   let lastX = 0, lastY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function pointerDistance() {
+    if (pointers.size < 2) return 0;
+    const pts = Array.from(pointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function markCustomView() {
+    view34Btn.classList.remove("active");
+    viewTopBtn.classList.remove("active");
+  }
+
+  function applyOrbit(dx, dy) {
+    const qYaw = quatFromAxisAngle(0, 1, 0, dx * DRAG_SENS);
+    const qPitch = quatFromAxisAngle(1, 0, 0, dy * DRAG_SENS);
+    orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
+    targetOrient = orient;
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     autoSpin = false;
+    cameraDragging = true;
+    if (pointers.size >= 2) {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    } else {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }
   });
-  window.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      const dist = pointerDistance();
+      if (pinchStartDist > 8 && dist > 0) {
+        const ratio = dist / pinchStartDist;
+        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+      }
+      return;
+    }
+
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    targetRotY += dx * 0.0065;
-    targetRotX = Math.max(-1.56, Math.min(1.56, targetRotX + dy * 0.0065));
-    view34Btn.classList.remove("active");
-    viewTopBtn.classList.remove("active");
+    if (dx === 0 && dy === 0) return;
+    applyOrbit(dx, dy);
+    markCustomView();
   });
-  window.addEventListener("pointerup", () => { dragging = false; });
 
-  // 4 Mod-12 Prime Strands (1, 5, 7, 11)
+  function releasePointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+      pinchStartDist = 0;
+    } else if (pointers.size === 0) {
+      cameraDragging = false;
+      pinchStartDist = 0;
+    } else {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    }
+  }
+
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+
+  function preventBrowserGesture(e) {
+    e.preventDefault();
+  }
+  canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0018);
+    setZoom(targetZoom * factor, false);
+  }, { passive: false });
+
   const strands = [
     { spoke: 1,  color: "#3b82f6", rgb: "59, 130, 246" },
     { spoke: 5,  color: "#f97316", rgb: "249, 115, 22" },
@@ -448,30 +651,43 @@
     { spoke: 11, color: "#a855f7", rgb: "168, 85, 247" }
   ];
 
-  // Floor of 144 nodes (12² seal); scale with winding so 144 turns stay smooth.
   const MIN_NODES = 144;
-  const SAMPLES_PER_TURN = 12;
+  const SAMPLES_PER_TURN = 28;
+  const MAX_NODES = 4320;
   const TWO_PI = Math.PI * 2;
+  const CLOSE_EPS = 0.02;
 
-  function strandNodeCount(turns) {
-    let nodes = Math.max(MIN_NODES, Math.ceil(Math.abs(turns) * SAMPLES_PER_TURN));
-    if (nodes % 2) nodes += 1;
-    return nodes;
+  function closedWinding(turns) {
+    const nearest = Math.round(turns);
+    return Math.abs(turns - nearest) < CLOSE_EPS ? nearest : turns;
   }
 
-  function project3D(x, y, z, cosX, sinX, cosY, sinY, fov, cx, cy) {
-    // Rotate around Y
-    const x1 = x * cosY - z * sinY;
-    const z1 = x * sinY + z * cosY;
-    // Rotate around X
-    const y2 = y * cosX - z1 * sinX;
-    const z2 = y * sinX + z1 * cosX;
+  function strandNodeCount(turns) {
+    const absTurns = Math.max(1, Math.abs(turns));
+    const nearest = Math.max(1, Math.round(absTurns));
+    const closed = Math.abs(absTurns - nearest) < CLOSE_EPS;
+    if (closed) {
+      let perTurn = Math.max(SAMPLES_PER_TURN, Math.ceil(MIN_NODES / nearest));
+      if (perTurn % 2) perTurn += 1;
+      let nodes = perTurn * nearest;
+      while (nodes > MAX_NODES && perTurn > 16) {
+        perTurn -= 2;
+        nodes = perTurn * nearest;
+      }
+      return nodes;
+    }
+    let nodes = Math.max(MIN_NODES, Math.ceil(absTurns * SAMPLES_PER_TURN));
+    if (nodes % 2) nodes += 1;
+    return Math.min(nodes, MAX_NODES);
+  }
 
-    const depth = fov / (fov + z2 + 520);
+  function project3D(x, y, z, q, fov, cx, cy) {
+    const r = rotateByQuat(q, x, y, z);
+    const depth = fov / (fov + r.z + 520);
     return {
-      x: cx + x1 * depth,
-      y: cy + y2 * depth,
-      z: z2,
+      x: cx + r.x * depth,
+      y: cy + r.y * depth,
+      z: r.z,
       scale: depth
     };
   }
@@ -481,41 +697,39 @@
   function frame(now) {
     const rawDt = (now - lastTime) * 0.001;
     lastTime = now;
-    // Clamp dt cleanly so tab switches never cause phase jumps
     const dt = Math.min(rawDt, 0.05);
 
-    // Smooth parameter damping (eliminates slider zipper/hitch)
     const lerp = 1 - Math.exp(-12 * dt);
     smoothFreqSlider += (targetFreqSlider - smoothFreqSlider) * lerp;
     smoothTurns += (targetTurns - smoothTurns) * lerp;
     smoothPoloidal += (targetPoloidal - smoothPoloidal) * lerp;
     smoothZoom += (targetZoom - smoothZoom) * lerp;
-    rotX += (targetRotX - rotX) * lerp;
-    if (autoSpin && !paused) {
-      targetRotY += 0.22 * dt;
+    smoothWire += (targetWire - smoothWire) * lerp;
+
+    if (autoSpin && !paused && !cameraDragging) {
+      targetOrient = quatNormalize(quatMul(quatFromAxisAngle(0, 1, 0, 0.22 * dt), targetOrient));
     }
-    rotY += (targetRotY - rotY) * lerp;
+    if (!cameraDragging) {
+      orient = quatSlerp(orient, targetOrient, lerp);
+    }
 
     const hz = sliderToHz(smoothFreqSlider);
     const saturation = Math.min(1, Math.max(0, (smoothFreqSlider - 28) / 72));
 
     if (!paused) {
-      // Uninterrupted phase integration (never resets or wraps abruptly)
       phase += TWO_PI * hz * dt;
     }
 
-    // C-infinity smooth breathing envelope: 0 -> 1 -> 0 with zero derivative discontinuity
     const rawWave = 0.5 * (1 - Math.cos(phase));
-    // At high frequencies (approaching c), standing-wave persistence locks envelope near 1
     const envelope = rawWave * (1 - saturation * 0.84) + saturation * 0.84;
 
-    // Update HUD readouts
     const hzLabel = hz >= 180 ? `${hz.toFixed(0)} Hz (c)` : `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
     freqVal.textContent = hzLabel;
     freqReadout.textContent = hzLabel;
     turnsVal.textContent = `${Math.round(smoothTurns)}`;
     poloidalVal.textContent = `${smoothPoloidal.toFixed(2)} R`;
     zoomVal.textContent = `${smoothZoom.toFixed(2)}×`;
+    wireVal.textContent = `${smoothWire.toFixed(2)} px`;
 
     const strataStep = Math.min(9, Math.floor(envelope * 9.999));
     strataReadout.textContent = `${envelope.toFixed(2)} · ${strataStep}/9`;
@@ -532,22 +746,27 @@
       stateReadout.style.color = "#f1f5f9";
     }
 
-    // Persistence trail fade: slow ticks clear cleanly, high strobe frequency accumulates luminous field
     const trailAlpha = 0.34 - saturation * 0.25;
     ctx.fillStyle = `rgba(7, 11, 20, ${trailAlpha.toFixed(3)})`;
     ctx.fillRect(0, 0, width, height);
 
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
     const cx = width * 0.5;
-    const cy = height * 0.5;
-    const baseRadius = Math.min(width, height) * 0.23 * smoothZoom;
+    const cy = (stageTop + stageBot) * 0.5;
+    const avail = Math.max(140, Math.min(width - 16, stageBot - stageTop));
+    const outerFactor = 1 + smoothPoloidal;
+    // 0.72 offsets the perspective depth scale so the torus fills the open stage.
+    const baseRadius = (avail * 0.72 * smoothZoom) / outerFactor;
     const majorR = baseRadius * (0.06 + 0.94 * envelope);
     const minorR = majorR * smoothPoloidal;
     const fov = 760;
 
-    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
 
-    // Draw 9 subtle concentric strata guide rings on equatorial plane
     ctx.lineWidth = 1;
     for (let s = 1; s <= 9; s++) {
       const sr = (baseRadius * (1 + smoothPoloidal)) * (s / 9);
@@ -559,24 +778,23 @@
       const segs = 72;
       for (let i = 0; i <= segs; i++) {
         const a = (i / segs) * TWO_PI;
-        const p = project3D(Math.cos(a) * sr, 0, Math.sin(a) * sr, cosX, sinX, cosY, sinY, fov, cx, cy);
+        const p = project3D(Math.cos(a) * sr, 0, Math.sin(a) * sr, orient, fov, cx, cy);
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
       ctx.stroke();
     }
 
-    // Draw 3 tri-phasic 120° stationary spine axes
     if (showAxes) {
       const axisLen = baseRadius * (1.15 + smoothPoloidal * 0.75);
       ctx.save();
       ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = 1.15;
       ctx.strokeStyle = `rgba(234, 179, 8, ${0.35 + 0.35 * (1 - envelope * 0.5)})`;
       for (let k = 0; k < 3; k++) {
         const ang = (k * TWO_PI) / 3;
-        const p1 = project3D(-Math.cos(ang) * axisLen, 0, -Math.sin(ang) * axisLen, cosX, sinX, cosY, sinY, fov, cx, cy);
-        const p2 = project3D(Math.cos(ang) * axisLen, 0, Math.sin(ang) * axisLen, cosX, sinX, cosY, sinY, fov, cx, cy);
+        const p1 = project3D(-Math.cos(ang) * axisLen, 0, -Math.sin(ang) * axisLen, orient, fov, cx, cy);
+        const p2 = project3D(Math.cos(ang) * axisLen, 0, Math.sin(ang) * axisLen, orient, fov, cx, cy);
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
@@ -585,47 +803,54 @@
       ctx.restore();
     }
 
-    // Precompute 4 Mod-12 helical strand trajectories on closed torus
-    const NODES = strandNodeCount(smoothTurns);
+    const winding = closedWinding(smoothTurns);
+    const NODES = strandNodeCount(winding);
+    const closed = Math.abs(winding - Math.round(winding)) < 1e-9;
     const strandPts = strands.map((st) => {
       const pts = new Array(NODES + 1);
       const spokeOffset = (st.spoke / 12) * TWO_PI;
-      for (let i = 0; i <= NODES; i++) {
+      const last = closed ? NODES - 1 : NODES;
+      for (let i = 0; i <= last; i++) {
         const u = (i / NODES) * TWO_PI;
-        const v = smoothTurns * u + spokeOffset;
+        const v = winding * u + spokeOffset;
         const rRing = majorR + minorR * Math.cos(v);
         const x = rRing * Math.cos(u);
         const z = rRing * Math.sin(u);
         const y = minorR * Math.sin(v);
-        pts[i] = project3D(x, y, z, cosX, sinX, cosY, sinY, fov, cx, cy);
+        pts[i] = project3D(x, y, z, orient, fov, cx, cy);
+      }
+      if (closed) {
+        pts[NODES] = pts[0];
       }
       return pts;
     });
 
-    // Draw twin-prime / cross-chord interior lattice rungs
     const chordAlpha = 0.08 + 0.26 * envelope;
-    ctx.lineWidth = 1;
+    const chordStep = Math.max(2, 2 * Math.round(NODES / 144));
+    ctx.lineWidth = Math.max(0.45, smoothWire * 0.72);
     ctx.strokeStyle = `rgba(250, 204, 21, ${chordAlpha.toFixed(3)})`;
     ctx.beginPath();
-    for (let i = 0; i < NODES; i += 2) {
-      // Bridge S5 <-> S7 (indices 1 & 2) and S1 <-> S11 (indices 0 & 3)
+    for (let i = 0; i < NODES; i += chordStep) {
       const p5 = strandPts[1][i];
       const p7 = strandPts[2][i];
       ctx.moveTo(p5.x, p5.y);
       ctx.lineTo(p7.x, p7.y);
 
-      const p1 = strandPts[0][i + 1];
-      const p11 = strandPts[3][i + 1];
+      const iOdd = Math.min(i + 1, NODES - 1);
+      const p1 = strandPts[0][iOdd];
+      const p11 = strandPts[3][iOdd];
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p11.x, p11.y);
     }
     ctx.stroke();
 
-    // Draw the 4 Mod-12 helical strands
+    const wire = smoothWire * (1 + 0.28 * saturation);
+    const dotR = Math.max(0.45, smoothWire * 0.95) * (0.82 + 0.28 * envelope);
+    const dotStride = Math.max(2, Math.round(NODES / 96));
     for (let s = 0; s < strands.length; s++) {
       const pts = strandPts[s];
-      ctx.lineWidth = 1.6 + 0.9 * saturation;
-      ctx.strokeStyle = `rgba(${strands[s].rgb}, ${(0.55 + 0.42 * envelope).toFixed(3)})`;
+      ctx.lineWidth = wire;
+      ctx.strokeStyle = `rgba(${strands[s].rgb}, ${(0.62 + 0.34 * envelope).toFixed(3)})`;
       ctx.beginPath();
       for (let i = 0; i <= NODES; i++) {
         if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
@@ -633,18 +858,15 @@
       }
       ctx.stroke();
 
-      // Batched node dots along each strand
       ctx.fillStyle = strands[s].color;
       ctx.beginPath();
-      const dotR = 1.6 + 0.9 * envelope;
-      for (let i = 0; i < NODES; i += 2) {
+      for (let i = 0; i < NODES; i += dotStride) {
         ctx.moveTo(pts[i].x + dotR, pts[i].y);
         ctx.arc(pts[i].x, pts[i].y, dotR, 0, TWO_PI);
       }
       ctx.fill();
     }
 
-    // Central zero-singularity core pulse (brightest when wave inverts back through 0)
     const zeroFlash = 1 - envelope;
     const coreR = (3.5 + 9 * zeroFlash) * smoothZoom;
     const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 2.4);
