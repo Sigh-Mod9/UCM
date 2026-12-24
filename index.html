@@ -277,7 +277,7 @@
       .ai-diagram-card:hover { transform: none; }
     }
 
-    .diagrams { padding: 8px 0 12px; }
+    .diagrams { padding: 8px 0 12px; scroll-margin-top: 160px; }
     .diagrams[hidden] { display: none; }
     .diagrams-head {
       display: flex;
@@ -398,7 +398,7 @@
     }
     .lightbox-count { color: var(--muted); font-variant-numeric: tabular-nums; }
     .lightbox-title { margin: 0; font-size: 0.95rem; }
-    .ai-diagrams { padding: 8px 0 12px; }
+    .ai-diagrams { padding: 8px 0 12px; scroll-margin-top: 160px; }
     .ai-diagrams[hidden] { display: none; }
     .ai-disclaimer {
       margin: 0 0 16px;
@@ -458,6 +458,7 @@
     .ai-diagram-card img {
       display: block;
       width: 100%;
+      height: auto;
       aspect-ratio: 3 / 4;
       object-fit: contain;
       background: #070b14;
@@ -466,6 +467,7 @@
     @media (max-width: 640px) {
       .diagram-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ai-diagram-grid { grid-template-columns: 1fr; }
+      .diagrams, .ai-diagrams { scroll-margin-top: 260px; }
       .lightbox { padding: 10px; }
       .lightbox-stage img { max-height: calc(100vh - 190px); }
     }
