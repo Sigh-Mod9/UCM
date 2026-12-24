@@ -92,7 +92,7 @@
 
   .readout-grid {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(4, auto);
     gap: 10px;
     text-align: right;
   }
@@ -213,7 +213,7 @@
     }
     .subtitle { display: none; }
     .legend { margin-top: 4px; }
-    .readout-grid { text-align: left; gap: 8px; width: 100%; }
+    .readout-grid { text-align: left; gap: 8px; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .hud-top .card { width: 100%; }
     .controls-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -224,6 +224,7 @@
     .hud-bottom .card { width: 100%; }
     input[type="range"] { height: 28px; }
     button { min-height: 36px; padding: 7px 10px; }
+    .metric-val { font-size: 11px; }
   }
 
   .gallery-back {
@@ -272,11 +273,11 @@
       MOD-12 PRIME &amp; HEARTBEAT SYNTH
       <span class="badge">ZMOD 12 · D3</span>
     </div>
-    <div class="subtitle">Channel A prime-polarity wavetable at audio rate · Channel B (2k)² mod 12 heartbeat · 12.0s macro-loop</div>
+    <div class="subtitle">Channel A stereo prime-polarity wavetable · Channel B zero-gated heartbeat · BPM-locked 12-step loop</div>
     <div class="legend">
-      <span><i class="dot" style="background:#38bdf8"></i>+1 {1,5}</span>
-      <span><i class="dot" style="background:#fbbf24"></i>0 {2,3}</span>
-      <span><i class="dot" style="background:#67e8f9"></i>−1 {7,11}</span>
+      <span><i class="dot" style="background:#38bdf8"></i>+1 {1,5} Right</span>
+      <span><i class="dot" style="background:#fbbf24"></i>0 {2,3} Center</span>
+      <span><i class="dot" style="background:#67e8f9"></i>−1 {7,11} Left</span>
       <span><i class="dot" style="background:#f43f5e"></i>Polarity flip</span>
       <span><i class="dot" style="background:#10b981"></i>Heartbeat 0-4-4</span>
     </div>
@@ -289,8 +290,12 @@
         <div class="metric-val" id="rootReadout">D3 · 146.83 Hz</div>
       </div>
       <div>
+        <div class="metric-label">BPM</div>
+        <div class="metric-val" id="bpmReadout">60 BPM</div>
+      </div>
+      <div>
         <div class="metric-label">Primes / Flips</div>
-        <div class="metric-val" id="primeFlipReadout">144 · 89</div>
+        <div class="metric-val" id="primeFlipReadout">12 · 6</div>
       </div>
       <div>
         <div class="metric-label">Loop</div>
@@ -306,20 +311,24 @@
 <div class="hud-bottom">
   <div class="card controls-grid">
     <div class="ctrl">
-      <label>Primes Packed (12 ↔ 144) <span id="primeVal">144</span></label>
-      <input type="range" id="primeSlider" min="12" max="144" step="1" value="144" />
+      <label>Primes Packed (12 ↔ 144) <span id="primeVal">12</span></label>
+      <input type="range" id="primeSlider" min="12" max="144" step="1" value="12" />
     </div>
     <div class="ctrl">
       <label>Pitch / Octave <span id="pitchVal">D3 · 146.83 Hz</span></label>
       <input type="range" id="pitchSlider" min="-12" max="24" step="1" value="0" />
     </div>
     <div class="ctrl">
-      <label>Channel A Level <span id="levelAVal">72%</span></label>
-      <input type="range" id="levelASlider" min="0" max="100" step="1" value="72" />
+      <label>BPM (60 ↔ 360) <span id="bpmVal">60 BPM</span></label>
+      <input type="range" id="bpmSlider" min="60" max="360" step="1" value="60" />
     </div>
     <div class="ctrl">
-      <label>Channel B Level <span id="levelBVal">78%</span></label>
-      <input type="range" id="levelBSlider" min="0" max="100" step="1" value="78" />
+      <label>Channel A Level <span id="levelAVal">10%</span></label>
+      <input type="range" id="levelASlider" min="0" max="100" step="1" value="10" />
+    </div>
+    <div class="ctrl">
+      <label>Channel B Level <span id="levelBVal">50%</span></label>
+      <input type="range" id="levelBSlider" min="0" max="100" step="1" value="50" />
     </div>
   </div>
 
@@ -334,15 +343,17 @@
 
 <script>
 (() => {
-  const LOOP_SECONDS = 12;
   const BEATS_PER_LOOP = 12;
   const D3_HZ = 146.8323839587038;
   const TABLE_SIZE = 2048;
+  const GATE_RAMP = 0.004;
+  const ANALYSER_SIZE = 2048;
   const DEFAULTS = {
-    primeCount: 144,
+    primeCount: 12,
     pitchSemis: 0,
-    levelA: 0.72,
-    levelB: 0.78,
+    bpm: 60,
+    levelA: 0.10,
+    levelB: 0.50,
     chAOn: true,
     chBOn: true
   };
@@ -351,6 +362,7 @@
   const ctx = canvas.getContext("2d");
   const primeSlider = document.getElementById("primeSlider");
   const pitchSlider = document.getElementById("pitchSlider");
+  const bpmSlider = document.getElementById("bpmSlider");
   const levelASlider = document.getElementById("levelASlider");
   const levelBSlider = document.getElementById("levelBSlider");
   const playBtn = document.getElementById("playBtn");
@@ -359,30 +371,44 @@
   const wavBtn = document.getElementById("wavBtn");
   const resetBtn = document.getElementById("resetBtn");
   const rootReadout = document.getElementById("rootReadout");
+  const bpmReadout = document.getElementById("bpmReadout");
   const primeFlipReadout = document.getElementById("primeFlipReadout");
   const loopReadout = document.getElementById("loopReadout");
   const phaseBar = document.getElementById("phaseBar");
   const primeVal = document.getElementById("primeVal");
   const pitchVal = document.getElementById("pitchVal");
+  const bpmVal = document.getElementById("bpmVal");
   const levelAVal = document.getElementById("levelAVal");
   const levelBVal = document.getElementById("levelBVal");
 
   let width = 0, height = 0, dpr = 1;
   let primeCount = DEFAULTS.primeCount;
   let pitchSemis = DEFAULTS.pitchSemis;
+  let bpm = DEFAULTS.bpm;
   let levelA = DEFAULTS.levelA;
   let levelB = DEFAULTS.levelB;
   let chAOn = DEFAULTS.chAOn;
   let chBOn = DEFAULTS.chBOn;
   let wavetable = new Float32Array(TABLE_SIZE);
   let audioCtx = null;
-  let sourceNode = null;
-  let gainNode = null;
+  let sourceA = null;
+  let sourceB = null;
+  let gainA = null;
+  let gainB = null;
+  let pannerA = null;
+  let masterGain = null;
+  let splitter = null;
+  let analyserL = null;
+  let analyserR = null;
+  let analyserMix = null;
+  let timeL = new Float32Array(ANALYSER_SIZE);
+  let timeR = new Float32Array(ANALYSER_SIZE);
+  let timeMix = new Float32Array(ANALYSER_SIZE);
   let isPlaying = false;
   let playhead = 0;
   let startedAt = 0;
-  let liveMix = new Float32Array(1024);
   let rebuildTimer = 0;
+  let scopePeak = 0;
 
   function firstNPrimes(n) {
     const primes = [];
@@ -433,14 +459,24 @@
     return (4 * k * k) % 12;
   }
 
+  function loopSeconds() {
+    return BEATS_PER_LOOP * (60 / bpm);
+  }
+
+  function beatDuration() {
+    return 60 / bpm;
+  }
+
   function wrapLoop(t) {
-    return ((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS;
+    const loop = loopSeconds();
+    return ((t % loop) + loop) % loop;
   }
 
   function channelAEnvelope(t, primes) {
     const n = primes.length;
-    const slot = LOOP_SECONDS / n;
-    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
+    const loop = loopSeconds();
+    const slot = loop / n;
+    const clamped = Math.max(0, Math.min(loop - 1e-9, wrapLoop(t)));
     const i = Math.min(n - 1, Math.floor(clamped / slot));
     const local = (clamped - i * slot) / slot;
     const y1 = rail12(primes[i]);
@@ -454,8 +490,9 @@
 
   function isPolarityFlipRamp(t, primes) {
     const n = primes.length;
-    const slot = LOOP_SECONDS / n;
-    const clamped = Math.max(0, Math.min(LOOP_SECONDS - 1e-9, wrapLoop(t)));
+    const loop = loopSeconds();
+    const slot = loop / n;
+    const clamped = Math.max(0, Math.min(loop - 1e-9, wrapLoop(t)));
     const i = Math.min(n - 1, Math.floor(clamped / slot));
     const y1 = rail12(primes[i]);
     const y2 = rail12(primes[(i + 1) % n]);
@@ -464,8 +501,17 @@
   }
 
   function channelBEnvelope(t) {
-    const beat = Math.floor(wrapLoop(t));
+    const beat = Math.floor(wrapLoop(t) / beatDuration());
     return evenSquareMod12(beat % BEATS_PER_LOOP) === 0 ? -1 : 1;
+  }
+
+  function channelAPan(t) {
+    return Math.max(-1, Math.min(1, channelAEnvelope(t, packedPrimes())));
+  }
+
+  function panGains(pan) {
+    const x = (Math.max(-1, Math.min(1, pan)) + 1) * 0.5;
+    return { l: Math.cos(x * Math.PI * 0.5), r: Math.sin(x * Math.PI * 0.5) };
   }
 
   function rootHz() {
@@ -513,7 +559,7 @@
 
   function channelASample(t, hz) {
     const phase = t * hz;
-    const sweep = wrapLoop(t) / LOOP_SECONDS;
+    const sweep = wrapLoop(t) / loopSeconds();
     const table = readWavetable(phase + sweep);
     const env = channelAEnvelope(t, packedPrimes());
     const fund = Math.sin(2 * Math.PI * phase);
@@ -526,30 +572,46 @@
     return Math.max(-1, Math.min(1, bright + flipBoost));
   }
 
-  function channelBSample(t, hz) {
+  function channelBGateGain(t) {
+    const dur = beatDuration();
     const loopT = wrapLoop(t);
-    const beat = Math.floor(loopT);
-    const local = loopT - beat;
+    const beat = Math.floor(loopT / dur);
+    const local = loopT - beat * dur;
     const spoke = evenSquareMod12(beat % BEATS_PER_LOOP);
+    if (spoke === 0) return 0;
+    if (local < GATE_RAMP) return local / GATE_RAMP;
+    if (local > dur - GATE_RAMP) return Math.max(0, (dur - local) / GATE_RAMP);
+    return 1;
+  }
+
+  function channelBSample(t, hz) {
+    const gate = channelBGateGain(t);
+    if (gate <= 0) return 0;
+    const dur = beatDuration();
+    const loopT = wrapLoop(t);
+    const local = loopT - Math.floor(loopT / dur) * dur;
     const sub = square(t * (hz * 0.5));
     const fund = pulse(t * hz, 0.38);
     const fifth = pulse(t * (hz * 1.5), 0.32);
     const tone = 0.48 * sub + 0.34 * fund + 0.18 * fifth;
-    if (spoke === 0) return 0.12 * sub;
+    const phase = local / dur;
     let hit;
-    if (local < 0.16) hit = 1.0;
-    else if (local < 0.26) hit = 0.30;
-    else if (local < 0.44) hit = 0.94;
-    else hit = 0.58 * Math.exp(-(local - 0.44) * 2.2);
-    return tone * hit;
+    if (phase < 0.16) hit = 1.0;
+    else if (phase < 0.26) hit = 0.30;
+    else if (phase < 0.44) hit = 0.94;
+    else hit = 0.58 * Math.exp(-(phase - 0.44) * 2.2);
+    return tone * hit * gate;
   }
 
-  function mixSample(t) {
+  function mixStereoSample(t) {
     const hz = rootHz();
-    let s = 0;
-    if (chAOn) s += levelA * channelASample(t, hz);
-    if (chBOn) s += levelB * channelBSample(t, hz);
-    return Math.tanh(s);
+    const a = chAOn ? levelA * channelASample(t, hz) : 0;
+    const b = chBOn ? levelB * channelBSample(t, hz) : 0;
+    const pan = panGains(channelAPan(t));
+    return {
+      l: Math.tanh(a * pan.l + b),
+      r: Math.tanh(a * pan.r + b)
+    };
   }
 
   function renderChannel(kind, sampleRate, seconds) {
@@ -560,9 +622,24 @@
       const t = i / sampleRate;
       if (kind === "A") out[i] = channelASample(t, hz);
       else if (kind === "B") out[i] = channelBSample(t, hz);
-      else out[i] = mixSample(t);
+      else {
+        const s = mixStereoSample(t);
+        out[i] = 0.5 * (s.l + s.r);
+      }
     }
     return out;
+  }
+
+  function renderStereo(sampleRate, seconds) {
+    const total = Math.round(sampleRate * seconds);
+    const left = new Float32Array(total);
+    const right = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+      const s = mixStereoSample(i / sampleRate);
+      left[i] = s.l;
+      right[i] = s.r;
+    }
+    return { left, right };
   }
 
   function rmsOf(samples) {
@@ -571,31 +648,37 @@
     return Math.sqrt(sum / Math.max(1, samples.length));
   }
 
-  function writeWav(samples, sampleRate) {
-    const totalSamples = samples.length;
-    const buffer = new ArrayBuffer(44 + totalSamples * 2);
+  function writeStereoWav(left, right, sampleRate) {
+    const totalSamples = left.length;
+    const dataBytes = totalSamples * 4;
+    const buffer = new ArrayBuffer(44 + dataBytes);
     const view = new DataView(buffer);
     const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-    writeStr(0, "RIFF"); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, "WAVE");
+    writeStr(0, "RIFF"); view.setUint32(4, 36 + dataBytes, true); writeStr(8, "WAVE");
     writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
-    view.setUint32(40, totalSamples * 2, true);
+    view.setUint16(22, 2, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 4, true);
+    view.setUint16(32, 4, true); view.setUint16(34, 16, true); writeStr(36, "data");
+    view.setUint32(40, dataBytes, true);
     for (let i = 0; i < totalSamples; i++) {
-      const s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(44 + i * 2, s * 32767, true);
+      const l = Math.max(-1, Math.min(1, left[i]));
+      const r = Math.max(-1, Math.min(1, right[i]));
+      view.setInt16(44 + i * 4, l * 32767, true);
+      view.setInt16(46 + i * 4, r * 32767, true);
     }
     return buffer;
   }
 
   function buildExportWav() {
     const sr = 44100;
-    const samples = renderChannel("mix", sr, LOOP_SECONDS);
+    const seconds = loopSeconds();
+    const stereo = renderStereo(sr, seconds);
     return {
-      buffer: writeWav(samples, sr),
-      filename: `Mod12_Synth_D_${primeCount}primes_12s.wav`,
-      seconds: LOOP_SECONDS,
-      rms: rmsOf(samples)
+      buffer: writeStereoWav(stereo.left, stereo.right, sr),
+      filename: `Mod12_Synth_D_${primeCount}primes_${bpm}bpm.wav`,
+      seconds,
+      channels: 2,
+      rmsL: rmsOf(stereo.left),
+      rmsR: rmsOf(stereo.right)
     };
   }
 
@@ -618,6 +701,89 @@
 
   function yMap(v, top, h) {
     return top + h / 2 - v * (h * 0.38);
+  }
+
+  function findRisingZero(data) {
+    const last = Math.floor(data.length * 0.5);
+    for (let i = 1; i < last; i++) {
+      if (data[i - 1] <= 0 && data[i] > 0) return i;
+    }
+    return 0;
+  }
+
+  function drawLiveOscilloscope(innerL, audioTop, innerW, audioH) {
+    ctx.fillStyle = "rgba(7, 11, 20, 0.72)";
+    ctx.fillRect(innerL, audioTop, innerW, audioH);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.strokeRect(innerL, audioTop, innerW, audioH);
+
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.85)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 8; i++) {
+      const x = innerL + (innerW * i) / 8;
+      ctx.beginPath(); ctx.moveTo(x, audioTop); ctx.lineTo(x, audioTop + audioH); ctx.stroke();
+    }
+    for (let i = 1; i < 4; i++) {
+      const y = audioTop + (audioH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(innerL, y); ctx.lineTo(innerL + innerW, y); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.beginPath();
+    ctx.moveTo(innerL, audioTop + audioH / 2);
+    ctx.lineTo(innerL + innerW, audioTop + audioH / 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText("Oscilloscope · " + noteLabel(rootHz()), innerL + 6, audioTop + 12);
+
+    const mid = audioTop + audioH / 2;
+    if (!isPlaying || !analyserMix) {
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(innerL, mid);
+      ctx.lineTo(innerL + innerW, mid);
+      ctx.stroke();
+      scopePeak = 0;
+      return;
+    }
+
+    analyserL.getFloatTimeDomainData(timeL);
+    analyserR.getFloatTimeDomainData(timeR);
+    analyserMix.getFloatTimeDomainData(timeMix);
+    const trigger = findRisingZero(timeMix);
+    const span = Math.min(ANALYSER_SIZE - trigger - 1, Math.floor(ANALYSER_SIZE * 0.48));
+    const drawCount = Math.max(180, Math.floor(innerW));
+
+    let localPeak = 0.02;
+    for (let i = 0; i < span; i++) {
+      localPeak = Math.max(localPeak, Math.abs(timeL[trigger + i] || 0), Math.abs(timeR[trigger + i] || 0));
+    }
+    scopePeak = Math.max(scopePeak * 0.92, localPeak);
+    const scopeGain = Math.min(10, 0.82 / Math.max(0.03, scopePeak));
+
+    function strokeTrace(data, color, glow) {
+      ctx.save();
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < drawCount; i++) {
+        const idx = trigger + Math.floor((i / (drawCount - 1)) * span);
+        const s = data[Math.min(data.length - 1, idx)] * scopeGain;
+        const x = innerL + (i / (drawCount - 1)) * innerW;
+        const y = mid - s * (audioH * 0.38);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    strokeTrace(timeL, "rgba(56, 189, 248, 0.92)", "rgba(56, 189, 248, 0.85)");
+    strokeTrace(timeR, "rgba(244, 114, 182, 0.88)", "rgba(244, 114, 182, 0.8)");
   }
 
   function drawScope() {
@@ -643,6 +809,7 @@
 
     const primes = packedPrimes();
     const n = primes.length;
+    const loop = loopSeconds();
     const innerL = left + (width < 420 ? 46 : 70);
     const innerR = right - 10;
     const innerW = innerR - innerL;
@@ -653,7 +820,7 @@
     const bTop = aTop + aH + 22;
     const bH = Math.floor(remain * 0.38);
     const audioTop = stageTop + stageH - audioH - 8;
-    const xOf = t => innerL + (t / LOOP_SECONDS) * innerW;
+    const xOf = t => innerL + (t / loop) * innerW;
     const now = currentPlayhead();
 
     ctx.fillStyle = "#94a3b8";
@@ -680,7 +847,7 @@
     let prevX = xOf(0);
     let prevY = yMap(channelAEnvelope(0, primes), aTop, aH);
     for (let i = 1; i <= samples; i++) {
-      const t = (i / samples) * LOOP_SECONDS;
+      const t = (i / samples) * loop;
       const y = yMap(channelAEnvelope(t, primes), aTop, aH);
       const x = xOf(t);
       const flip = isPolarityFlipRamp(prevT, primes) || isPolarityFlipRamp(t, primes);
@@ -694,7 +861,7 @@
     }
 
     for (let i = 0; i < n; i++) {
-      const t = i * (LOOP_SECONDS / n);
+      const t = i * (loop / n);
       const p = primes[i];
       ctx.beginPath();
       ctx.fillStyle = (p === 2 || p === 3) ? "#fbbf24" : "#67e8f9";
@@ -706,9 +873,10 @@
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let k = 0; k < BEATS_PER_LOOP; k++) {
-      const y = yMap(channelBEnvelope(k + 0.25), bTop, bH);
-      const x0 = xOf(k);
-      const x1 = xOf(k + 1);
+      const t0 = k * beatDuration();
+      const y = yMap(channelBEnvelope(t0 + beatDuration() * 0.25), bTop, bH);
+      const x0 = xOf(t0);
+      const x1 = xOf(t0 + beatDuration());
       if (k === 0) ctx.moveTo(x0, y);
       else ctx.lineTo(x0, y);
       ctx.lineTo(x1, y);
@@ -719,7 +887,7 @@
       if (evenSquareMod12(beat) === 0) {
         ctx.beginPath();
         ctx.fillStyle = "#f59e0b";
-        ctx.arc(xOf(beat + 0.5), yMap(-1, bTop, bH), 3.1, 0, Math.PI * 2);
+        ctx.arc(xOf((beat + 0.5) * beatDuration()), yMap(-1, bTop, bH), 3.1, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -732,38 +900,19 @@
     ctx.lineTo(playX, bTop + bH);
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(7, 11, 20, 0.55)";
-    ctx.fillRect(innerL, audioTop, innerW, audioH);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-    ctx.strokeRect(innerL, audioTop, innerW, audioH);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillText("Audio-rate mix · " + noteLabel(rootHz()), innerL + 6, audioTop + 12);
-
-    const hz = rootHz();
-    const windowSec = Math.min(0.028, 4 / hz);
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    const audioSamples = Math.max(180, Math.floor(innerW));
-    for (let i = 0; i < audioSamples; i++) {
-      const t = now + (i / (audioSamples - 1)) * windowSec;
-      const s = mixSample(t);
-      const x = innerL + (i / (audioSamples - 1)) * innerW;
-      const y = audioTop + audioH / 2 - s * (audioH * 0.38);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+    drawLiveOscilloscope(innerL, audioTop, innerW, audioH);
 
     ctx.fillStyle = "#64748b";
     ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-    [0, 3, 6, 9, 12].forEach(sec => {
-      ctx.fillText(sec + "s", Math.min(innerR - 18, Math.max(innerL, xOf(sec) - 8)), Math.min(audioTop - 4, bTop + bH + 14));
+    [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+      const sec = frac * loop;
+      const label = (loop >= 10 ? sec.toFixed(0) : sec.toFixed(1)) + "s";
+      ctx.fillText(label, Math.min(innerR - 22, Math.max(innerL, xOf(sec) - 8)), Math.min(audioTop - 4, bTop + bH + 14));
     });
 
-    loopReadout.textContent = `${now.toFixed(2)} / 12.0s`;
-    phaseBar.style.width = `${((now / LOOP_SECONDS) * 100).toFixed(1)}%`;
+    const loopLabel = loop >= 10 ? loop.toFixed(1) : loop.toFixed(2);
+    loopReadout.textContent = `${now.toFixed(2)} / ${loopLabel}s`;
+    phaseBar.style.width = `${((now / loop) * 100).toFixed(1)}%`;
   }
 
   function roundRect(x, y, w, h, r) {
@@ -782,6 +931,8 @@
     const flips = countPolarityFlips(packedPrimes());
     rootReadout.textContent = label;
     pitchVal.textContent = label;
+    bpmReadout.textContent = `${bpm} BPM`;
+    bpmVal.textContent = `${bpm} BPM`;
     primeVal.textContent = String(primeCount);
     primeFlipReadout.textContent = `${primeCount} · ${flips}`;
     levelAVal.textContent = `${Math.round(levelA * 100)}%`;
@@ -792,38 +943,89 @@
     playBtn.classList.toggle("playing", isPlaying);
   }
 
+  function applyLiveGains() {
+    if (!gainA || !gainB) return;
+    gainA.gain.value = chAOn ? levelA : 0;
+    gainB.gain.value = chBOn ? levelB : 0;
+  }
+
+  function updatePan() {
+    if (!pannerA || !audioCtx) return;
+    pannerA.pan.setTargetAtTime(channelAPan(currentPlayhead()), audioCtx.currentTime, 0.008);
+  }
+
+  function ensureGraph() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (masterGain) return;
+    gainA = audioCtx.createGain();
+    gainB = audioCtx.createGain();
+    pannerA = audioCtx.createStereoPanner();
+    masterGain = audioCtx.createGain();
+    splitter = audioCtx.createChannelSplitter(2);
+    analyserL = audioCtx.createAnalyser();
+    analyserR = audioCtx.createAnalyser();
+    analyserMix = audioCtx.createAnalyser();
+    analyserL.fftSize = ANALYSER_SIZE;
+    analyserR.fftSize = ANALYSER_SIZE;
+    analyserMix.fftSize = ANALYSER_SIZE;
+    masterGain.gain.value = 0.92;
+    masterGain.channelCount = 2;
+    masterGain.channelCountMode = "explicit";
+    gainA.connect(pannerA);
+    pannerA.connect(masterGain);
+    gainB.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+    masterGain.connect(splitter);
+    splitter.connect(analyserL, 0);
+    splitter.connect(analyserR, 1);
+    masterGain.connect(analyserMix);
+    applyLiveGains();
+  }
+
+  function stopSources() {
+    [sourceA, sourceB].forEach(node => {
+      if (!node) return;
+      try { node.stop(); } catch (e) {}
+      node.disconnect();
+    });
+    sourceA = null;
+    sourceB = null;
+  }
+
   function stopAudio(keepPlayhead) {
     if (isPlaying) playhead = currentPlayhead();
-    if (sourceNode) {
-      try { sourceNode.stop(); } catch (e) {}
-      sourceNode.disconnect();
-      sourceNode = null;
-    }
+    stopSources();
     isPlaying = false;
     if (!keepPlayhead) playhead = 0;
     updateReadouts();
   }
 
   function startAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    ensureGraph();
     const sr = audioCtx.sampleRate;
-    const data = renderChannel("mix", sr, LOOP_SECONDS);
-    liveMix = data.subarray(0, Math.min(1024, data.length));
-    const buf = audioCtx.createBuffer(1, data.length, sr);
-    buf.getChannelData(0).set(data);
-    sourceNode = audioCtx.createBufferSource();
-    sourceNode.buffer = buf;
-    sourceNode.loop = true;
-    if (!gainNode) {
-      gainNode = audioCtx.createGain();
-      gainNode.gain.value = 0.92;
-      gainNode.connect(audioCtx.destination);
-    }
-    sourceNode.connect(gainNode);
+    const seconds = loopSeconds();
+    const dataA = renderChannel("A", sr, seconds);
+    const dataB = renderChannel("B", sr, seconds);
+    const bufA = audioCtx.createBuffer(1, dataA.length, sr);
+    const bufB = audioCtx.createBuffer(1, dataB.length, sr);
+    bufA.getChannelData(0).set(dataA);
+    bufB.getChannelData(0).set(dataB);
+    sourceA = audioCtx.createBufferSource();
+    sourceB = audioCtx.createBufferSource();
+    sourceA.buffer = bufA;
+    sourceB.buffer = bufB;
+    sourceA.loop = true;
+    sourceB.loop = true;
+    sourceA.connect(gainA);
+    sourceB.connect(gainB);
+    applyLiveGains();
     startedAt = audioCtx.currentTime;
-    sourceNode.start(0, playhead);
+    const offset = Math.min(playhead, seconds - 0.001);
+    sourceA.start(0, offset);
+    sourceB.start(0, offset);
     isPlaying = true;
+    updatePan();
     updateReadouts();
   }
 
@@ -833,7 +1035,7 @@
     rebuildTimer = setTimeout(() => {
       const t = currentPlayhead();
       stopAudio(true);
-      playhead = t;
+      playhead = Math.min(t, loopSeconds() - 0.001);
       startAudio();
     }, 40);
   }
@@ -846,10 +1048,19 @@
     scheduleRebuild();
   }
 
+  function applyBpm(next) {
+    bpm = Math.max(60, Math.min(360, next | 0));
+    bpmSlider.value = String(bpm);
+    if (playhead >= loopSeconds()) playhead = 0;
+    updateReadouts();
+    scheduleRebuild();
+  }
+
   function resetAll() {
     if (isPlaying) stopAudio(false);
     primeCount = DEFAULTS.primeCount;
     pitchSemis = DEFAULTS.pitchSemis;
+    bpm = DEFAULTS.bpm;
     levelA = DEFAULTS.levelA;
     levelB = DEFAULTS.levelB;
     chAOn = DEFAULTS.chAOn;
@@ -857,9 +1068,11 @@
     playhead = 0;
     primeSlider.value = String(primeCount);
     pitchSlider.value = String(pitchSemis);
+    bpmSlider.value = String(bpm);
     levelASlider.value = String(Math.round(levelA * 100));
     levelBSlider.value = String(Math.round(levelB * 100));
     rebuildWavetable();
+    applyLiveGains();
     updateReadouts();
   }
 
@@ -869,15 +1082,16 @@
     updateReadouts();
     scheduleRebuild();
   });
+  bpmSlider.addEventListener("input", () => applyBpm(+bpmSlider.value));
   levelASlider.addEventListener("input", () => {
     levelA = +levelASlider.value / 100;
+    applyLiveGains();
     updateReadouts();
-    scheduleRebuild();
   });
   levelBSlider.addEventListener("input", () => {
     levelB = +levelBSlider.value / 100;
+    applyLiveGains();
     updateReadouts();
-    scheduleRebuild();
   });
   playBtn.addEventListener("click", () => {
     if (isPlaying) stopAudio(true);
@@ -885,13 +1099,13 @@
   });
   chABtn.addEventListener("click", () => {
     chAOn = !chAOn;
+    applyLiveGains();
     updateReadouts();
-    scheduleRebuild();
   });
   chBBtn.addEventListener("click", () => {
     chBOn = !chBOn;
+    applyLiveGains();
     updateReadouts();
-    scheduleRebuild();
   });
   wavBtn.addEventListener("click", () => {
     const wav = buildExportWav();
@@ -903,18 +1117,34 @@
   resetBtn.addEventListener("click", resetAll);
 
   function frame() {
+    if (isPlaying) updatePan();
     drawScope();
     requestAnimationFrame(frame);
+  }
+
+  function gateInteriorPeak() {
+    const hz = rootHz();
+    const dur = beatDuration();
+    let peak = 0;
+    for (let beat = 0; beat < BEATS_PER_LOOP; beat++) {
+      if (evenSquareMod12(beat) !== 0) continue;
+      const start = beat * dur + GATE_RAMP;
+      const end = (beat + 1) * dur - GATE_RAMP;
+      for (let t = start; t < end; t += 0.001) {
+        peak = Math.max(peak, Math.abs(channelBSample(t, hz)));
+      }
+    }
+    return peak;
   }
 
   window.UCMSynth = {
     getState() {
       const primes = packedPrimes();
-      const a = renderChannel("A", 8000, 0.25);
-      const b = renderChannel("B", 8000, 0.25);
       return {
         primeCount,
         pitchSemis,
+        bpm,
+        loopSeconds: loopSeconds(),
         rootHz: rootHz(),
         rootLabel: noteLabel(rootHz()),
         chAOn,
@@ -930,41 +1160,66 @@
         lastPrime: primes[primes.length - 1],
         channelBSpokes: Array.from({ length: 12 }, (_, k) => evenSquareMod12(k)),
         rails: primes.slice(0, 12).map(p => ({ p, spoke: p % 12, rail: rail12(p) })),
-        rmsA: rmsOf(a),
-        rmsB: rmsOf(b),
-        isPlaying
+        pans: primes.slice(0, 12).map(p => rail12(p)),
+        gatePeak: gateInteriorPeak(),
+        isPlaying,
+        scopePeak,
+        hasAnalyser: !!analyserMix
       };
     },
     setPrimeCount: applyPrimeCount,
+    setBpm: applyBpm,
     setChannel(which, on) {
       if (which === "A") chAOn = !!on;
       if (which === "B") chBOn = !!on;
+      applyLiveGains();
       updateReadouts();
-      scheduleRebuild();
     },
+    sampleB(t) { return channelBSample(t, rootHz()); },
+    samplePan(t) { return channelAPan(t); },
     renderRMS(kind, seconds = 1) {
       return rmsOf(renderChannel(kind, 22050, seconds));
     },
     exportWavInfo() {
       const wav = buildExportWav();
       const view = new DataView(wav.buffer);
-      let peak = 0;
-      let sum = 0;
-      const n = (wav.buffer.byteLength - 44) / 2;
+      const channels = view.getUint16(22, true);
+      const n = (wav.buffer.byteLength - 44) / 4;
+      let peakL = 0, peakR = 0, sumL = 0, sumR = 0, diff = 0;
       for (let i = 0; i < n; i++) {
-        const s = view.getInt16(44 + i * 2, true) / 32767;
-        peak = Math.max(peak, Math.abs(s));
-        sum += s * s;
+        const l = view.getInt16(44 + i * 4, true) / 32767;
+        const r = view.getInt16(46 + i * 4, true) / 32767;
+        peakL = Math.max(peakL, Math.abs(l));
+        peakR = Math.max(peakR, Math.abs(r));
+        sumL += l * l;
+        sumR += r * r;
+        diff += Math.abs(l - r);
       }
       return {
         bytes: wav.buffer.byteLength,
         filename: wav.filename,
         seconds: wav.seconds,
-        rms: Math.sqrt(sum / n),
-        peak,
-        rmsA: rmsOf(renderChannel("A", 22050, LOOP_SECONDS)),
-        rmsB: rmsOf(renderChannel("B", 22050, LOOP_SECONDS))
+        channels,
+        rmsL: Math.sqrt(sumL / n),
+        rmsR: Math.sqrt(sumR / n),
+        peakL,
+        peakR,
+        meanAbsDiff: diff / n,
+        gatePeak: gateInteriorPeak(),
+        rmsA: rmsOf(renderChannel("A", 22050, loopSeconds())),
+        rmsB: rmsOf(renderChannel("B", 22050, loopSeconds()))
       };
+    },
+    analyserSnapshot() {
+      if (!analyserMix) return { playing: isPlaying, peak: 0, nonzero: 0 };
+      analyserMix.getFloatTimeDomainData(timeMix);
+      let peak = 0, nonzero = 0;
+      for (let i = 0; i < timeMix.length; i++) {
+        const a = Math.abs(timeMix[i]);
+        peak = Math.max(peak, a);
+        if (a > 1e-4) nonzero++;
+      }
+      return { playing: isPlaying, peak, nonzero, scopePeak };
     },
     play() { if (!isPlaying) startAudio(); },
     pause() { if (isPlaying) stopAudio(true); },
