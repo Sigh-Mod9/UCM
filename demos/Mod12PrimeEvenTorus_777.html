@@ -1099,8 +1099,24 @@
     };
   }
 
+  function twistRingSpan() {
+    return Math.max(1, morphTopRing - 1);
+  }
+
+  function lockedTwistTurns() {
+    return Math.round((twistRingSpan() * twistDeg) / 360);
+  }
+
+  function lockedTwistDeg() {
+    return (lockedTwistTurns() * 360) / twistRingSpan();
+  }
+
+  function effectiveTwistDeg() {
+    return lerp(twistDeg, lockedTwistDeg(), torusMorph);
+  }
+
   function spokeAngle(spoke, twistRing) {
-    return (spoke * 30 + (twistRing - 1) * twistDeg) * Math.PI / 180;
+    return (spoke * 30 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
   }
 
   function helixXYZ(spoke, y, radius, twistRing) {
@@ -1218,7 +1234,7 @@
 
   function pathSteps(spanHint) {
     if (torusMorph > 0.02) return Math.max(4, Math.min(8, Math.ceil(4 + spanHint)));
-    if (twistDeg > 0.05) return Math.max(2, Math.min(10, Math.ceil(twistDeg / 18)));
+    if (effectiveTwistDeg() > 0.05) return Math.max(2, Math.min(10, Math.ceil(effectiveTwistDeg() / 18)));
     return Math.max(1, Math.min(4, Math.ceil(spanHint)));
   }
 
@@ -1777,6 +1793,11 @@
         showLines,
         poloidal: poloidalTurns,
         twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        lockedTwistDeg: lockedTwistDeg(),
+        ringSpan: twistRingSpan(),
+        morphTopRing,
         pulseCount: pulses.length,
         mergeDisabled: mergeBtn.disabled,
         mergeText: mergeBtn.textContent,
@@ -1788,6 +1809,42 @@
     setView,
     setLines,
     setPoloidal,
+    setTwist,
+    s0Seam() {
+      const ringA = 1;
+      const ringB = morphTopRing;
+      const evenA = evenNodes.find((e) => e.n === 12) || { n: 12, spoke: 0, ring: ringA };
+      const evenB = evenNodes.find((e) => e.n === 5904) || { n: 5904, spoke: 0, ring: ringB };
+      const a = evenPoint(evenA);
+      const b = evenPoint(evenB);
+      const thetaA = spokeAngle(0, evenA.ring);
+      const thetaB = spokeAngle(0, evenB.ring);
+      const turns = poloidalTurns;
+      const vA = thetaA;
+      const vB = thetaB + TWO_PI * turns;
+      let seamRad = vB - vA;
+      seamRad = ((seamRad % TWO_PI) + TWO_PI) % TWO_PI;
+      if (seamRad > Math.PI) seamRad -= TWO_PI;
+      const xyzDist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      return {
+        evenA: evenA.n,
+        evenB: evenB.n,
+        ringA: evenA.ring,
+        ringB: evenB.ring,
+        thetaA,
+        thetaB,
+        poloidalTurns: turns,
+        seamDeg: seamRad * 180 / Math.PI,
+        xyzDist,
+        pointA: a,
+        pointB: b,
+        torusMorph,
+        twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        ringSpan: twistRingSpan()
+      };
+    },
     merge() {
       if (!mergeUnlocked(Math.round(targetK))) return false;
       startTorusAnim(!torusClosed);
