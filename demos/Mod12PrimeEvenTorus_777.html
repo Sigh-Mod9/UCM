@@ -1517,7 +1517,10 @@
     ctx.fillStyle = "#f8fafc";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText(String(prime.n), p.px, p.py - r - 5);
+    const selectedLabel = (torusMorph >= 0.45 && prime.n === 5903)
+      ? "Polar Lock (5903)"
+      : String(prime.n);
+    ctx.fillText(selectedLabel, p.px, p.py - r - 5);
   }
 
   function primeLineNodes(endK) {
