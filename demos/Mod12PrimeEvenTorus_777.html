@@ -177,52 +177,6 @@
     height: 7px;
     background: rgba(56, 189, 248, 0.7);
   }
-  .slider-wrap.has-poloidal-ticks {
-    padding-bottom: 18px;
-  }
-  .tick-row.poloidal-ticks {
-    height: 16px;
-  }
-  .tick-row.poloidal-ticks i {
-    height: 5px;
-    background: rgba(148, 163, 184, 0.42);
-  }
-  .tick-row.poloidal-ticks i.major {
-    height: 9px;
-    background: rgba(56, 189, 248, 0.82);
-  }
-  .tick-row.poloidal-ticks i b {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 8px;
-    font-weight: 600;
-    font-style: normal;
-    letter-spacing: 0;
-    line-height: 1;
-    color: rgba(148, 163, 184, 0.78);
-    white-space: nowrap;
-  }
-  .tick-row.poloidal-ticks i.edge-start b {
-    left: 0;
-    transform: none;
-  }
-  .tick-row.poloidal-ticks i.edge-end b {
-    left: auto;
-    right: 0;
-    transform: none;
-  }
-  .tick-row.poloidal-ticks i.on {
-    background: #7dd3fc;
-    box-shadow: 0 0 6px rgba(56, 189, 248, 0.72);
-  }
-  .tick-row.poloidal-ticks i.on b {
-    color: #7dd3fc;
-  }
-  .ctrl label span.poloidal-lock {
-    color: #7dd3fc;
-  }
   .toggle-row {
     display: flex;
     justify-content: space-between;
@@ -251,8 +205,76 @@
   }
   .btn-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: 8px;
+    align-items: stretch;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  button.step-btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.step-btn:hover,
+  button.step-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.step-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  button.step-btn:disabled:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  .step-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 1px 2px;
+    text-align: center;
+  }
+  .step-kicker {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    line-height: 1.1;
+  }
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    line-height: 1.2;
   }
   button.ladder-btn,
   button.seg-btn,
@@ -340,8 +362,17 @@
     }
     .hud-bottom .card { width: 100%; gap: 6px; }
     input[type="range"] { height: 26px; }
-    .slider-wrap.has-poloidal-ticks { padding-bottom: 20px; }
-    .tick-row.poloidal-ticks i b { font-size: 8px; top: 10px; }
+    .stepper {
+      min-height: 44px;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+    button.step-btn {
+      width: 44px;
+      min-width: 44px;
+      min-height: 38px;
+      font-size: 22px;
+    }
+    .step-count { font-size: 13px; }
     button.ladder-btn,
     button.seg-btn,
     button.hud-btn { min-height: 38px; }
@@ -440,13 +471,6 @@
       <label>Helical Twist <span id="twistVal">0.0°</span></label>
       <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
     </div>
-    <div class="ctrl">
-      <label>Poloidal <span id="poloidalVal">9.00 turns · lock</span></label>
-      <div class="slider-wrap has-poloidal-ticks">
-        <input type="range" id="poloidalSlider" min="1" max="12" step="0.05" value="9" />
-        <div class="tick-row poloidal-ticks" id="poloidalTicks" aria-hidden="true"></div>
-      </div>
-    </div>
     <div class="view-row">
       <span class="view-label">View</span>
       <div class="seg" id="viewSeg" role="tablist" aria-label="View">
@@ -461,7 +485,14 @@
     </div>
     <div class="btn-row">
       <button type="button" class="hud-btn merge-btn locked" id="mergeBtn" aria-pressed="false" disabled>Merge (777)</button>
-      <button type="button" class="hud-btn" id="pingBtn" aria-pressed="false">Ping</button>
+      <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
+        <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
+        <div class="step-readout" id="poloidalVal" aria-live="polite">
+          <span class="step-kicker">Poloidal</span>
+          <span class="step-count" id="poloidalCount">9 / 12</span>
+        </div>
+        <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+      </div>
     </div>
   </div>
 </div>
@@ -498,11 +529,6 @@
   const EVEN_LINE = "#c4b5fd";
   const S0_COLOR = "#ddd6fe";
   const TORUS_DUR = 1.35;
-  const PING_OPEN_DUR = 1.85;
-  const PING_CLOSED_DUR = 2.35;
-  const PING_LIFE = 5.4;
-  const TRAIL_FRAC = 0.26;
-  const MAX_PULSES = 56;
   const MAX_EVEN_N = 5904;
   const MIN_VIS_RINGS = 6;
 
@@ -510,20 +536,19 @@
   const ctx = canvas.getContext("2d");
   const primeSlider = document.getElementById("primeSlider");
   const twistSlider = document.getElementById("twistSlider");
-  const poloidalSlider = document.getElementById("poloidalSlider");
+  const poloidalPrev = document.getElementById("poloidalPrev");
+  const poloidalNext = document.getElementById("poloidalNext");
+  const poloidalCount = document.getElementById("poloidalCount");
   const linesBtn = document.getElementById("linesBtn");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
-  const pingBtn = document.getElementById("pingBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
-  const poloidalVal = document.getElementById("poloidalVal");
   const primeReadout = document.getElementById("primeReadout");
   const valueReadout = document.getElementById("valueReadout");
   const ringReadout = document.getElementById("ringReadout");
   const formReadout = document.getElementById("formReadout");
   const primeTicks = document.getElementById("primeTicks");
-  const poloidalTicks = document.getElementById("poloidalTicks");
 
   let width = 0, height = 0, dpr = 1;
   function resize() {
@@ -674,66 +699,14 @@
 
   const POLOIDAL_MIN = 1;
   const POLOIDAL_MAX = 12;
-  const POLOIDAL_STEP = 0.05;
-  const POLOIDAL_SNAP = 0.08;
   const POLOIDAL_DEFAULT = 9;
-
-  function roundPoloidal(val) {
-    return Number((Math.round(val / POLOIDAL_STEP) * POLOIDAL_STEP).toFixed(2));
-  }
-
-  function nearestSymmetryLock(val) {
-    return Math.round(val * 2) / 2;
-  }
-
-  function isSymmetryLock(val) {
-    return Math.abs(val * 2 - Math.round(val * 2)) < 1e-9;
-  }
-
-  function snapPoloidal(val) {
-    const lock = nearestSymmetryLock(val);
-    if (lock >= POLOIDAL_MIN && lock <= POLOIDAL_MAX && Math.abs(val - lock) <= POLOIDAL_SNAP + 1e-9) {
-      return lock;
-    }
-    return val;
-  }
-
-  function poloidalTickLeft(turns) {
-    return ((turns - POLOIDAL_MIN) / (POLOIDAL_MAX - POLOIDAL_MIN)) * 100;
-  }
-
-  (function buildPoloidalTicks() {
-    for (let n = 2; n <= 24; n++) {
-      const turns = n / 2;
-      const el = document.createElement("i");
-      el.style.left = poloidalTickLeft(turns) + "%";
-      el.dataset.turns = String(turns);
-      if (n % 2 === 0) {
-        el.className = "major";
-        if (turns === POLOIDAL_MIN) el.classList.add("edge-start");
-        if (turns === POLOIDAL_MAX) el.classList.add("edge-end");
-        const lab = document.createElement("b");
-        lab.textContent = String(turns);
-        el.appendChild(lab);
-      }
-      poloidalTicks.appendChild(el);
-    }
-  })();
-
-  function syncPoloidalTicks(turns) {
-    const ticks = poloidalTicks.children;
-    for (let i = 0; i < ticks.length; i++) {
-      const tickTurns = parseFloat(ticks[i].dataset.turns);
-      ticks[i].classList.toggle("on", Math.abs(tickTurns - turns) < 1e-9);
-    }
-  }
 
   const params = new URLSearchParams(location.search);
   let targetK = clamp(parseInt(params.get("k") || primeSlider.value, 10) || 144, 1, PRIME_COUNT);
   primeSlider.value = String(targetK);
   let smoothK = targetK;
   let twistDeg = 0;
-  let poloidalTurns = POLOIDAL_DEFAULT;
+  let poloidalStep = POLOIDAL_DEFAULT;
   let showLines = true;
   let viewMode = "both";
   let targetZoom = 1;
@@ -754,10 +727,6 @@
   let morphHeight = visHeight;
   let morphTopRing = Math.max(2, primes[targetK - 1].ring);
 
-  const pulses = [];
-  const bloomAt = new Float32Array(PRIME_COUNT + 1);
-  const evenBloomAt = new Float32Array(MAX_EVEN_N + 1);
-
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
     if (snapSmooth) smoothZoom = targetZoom;
@@ -765,10 +734,6 @@
 
   function mergeUnlocked(k) {
     return k >= PRIME_COUNT;
-  }
-
-  function torusFullyClosed() {
-    return torusClosed && torusMorph >= 0.985;
   }
 
   function syncMergeButton() {
@@ -798,7 +763,6 @@
     torusTo = toClosed ? 1 : 0;
     torusAnimElapsed = 0;
     syncMergeButton();
-    if (!toClosed) pulses.length = 0;
   }
 
   function applyPrime(k, snap) {
@@ -823,24 +787,31 @@
     setTwist(parseFloat(e.target.value));
   });
 
-  function setPoloidal(val, snap) {
+  function setPoloidal(val) {
     const parsed = Number(val);
-    let next = Number.isFinite(parsed) ? parsed : POLOIDAL_DEFAULT;
-    next = clamp(roundPoloidal(next), POLOIDAL_MIN, POLOIDAL_MAX);
-    if (snap) next = snapPoloidal(next);
-    poloidalTurns = next;
-    poloidalSlider.value = String(poloidalTurns);
-    const locked = isSymmetryLock(poloidalTurns);
-    poloidalVal.textContent = poloidalTurns.toFixed(2) + " turns" + (locked ? " · lock" : "");
-    poloidalVal.classList.toggle("poloidal-lock", locked);
-    syncPoloidalTicks(poloidalTurns);
+    let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
+    next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
+    poloidalStep = next;
+    poloidalCount.textContent = poloidalStep + " / 12";
+    poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
+    poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
+    poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
+    poloidalNext.setAttribute("aria-disabled", poloidalNext.disabled ? "true" : "false");
   }
 
-  poloidalSlider.addEventListener("input", (e) => {
-    setPoloidal(parseFloat(e.target.value), true);
+  poloidalPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalPrev.disabled) return;
+    setPoloidal(poloidalStep - 1);
   });
 
-  setPoloidal(POLOIDAL_DEFAULT, false);
+  poloidalNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalNext.disabled) return;
+    setPoloidal(poloidalStep + 1);
+  });
+
+  setPoloidal(POLOIDAL_DEFAULT);
 
   function setLines(on) {
     showLines = !!on;
@@ -884,111 +855,9 @@
     return viewMode === "shell" || viewMode === "both";
   }
 
-  function capPulses() {
-    while (pulses.length > MAX_PULSES) pulses.shift();
-  }
-
-  function spawnPulse(spec) {
-    pulses.push(spec);
-    capPulses();
-  }
-
-  function fireOpenPing(now) {
-    if (showInterior()) {
-      for (let i = 0; i < PILLARS.length; i++) {
-        spawnPulse({
-          kind: "interior",
-          spoke: PILLARS[i],
-          dir: 1,
-          startU: 0,
-          t0: now,
-          duration: PING_OPEN_DUR,
-          life: PING_OPEN_DUR + 0.35,
-          looping: false,
-          lastU: -0.001
-        });
-      }
-    }
-    if (showShell()) {
-      spawnPulse({
-        kind: "shell",
-        spoke: 0,
-        dir: -1,
-        startU: 1,
-        t0: now,
-        duration: PING_OPEN_DUR,
-        life: PING_OPEN_DUR + 0.35,
-        looping: false,
-        lastU: 1.001
-      });
-    }
-  }
-
-  function fireClosedPing(now) {
-    if (showInterior()) {
-      for (let i = 0; i < PILLARS.length; i++) {
-        spawnPulse({
-          kind: "interior",
-          spoke: PILLARS[i],
-          dir: 1,
-          startU: 0,
-          t0: now,
-          duration: PING_CLOSED_DUR,
-          life: PING_LIFE,
-          looping: true,
-          lastU: 0
-        });
-        spawnPulse({
-          kind: "interior",
-          spoke: PILLARS[i],
-          dir: -1,
-          startU: 0,
-          t0: now,
-          duration: PING_CLOSED_DUR,
-          life: PING_LIFE,
-          looping: true,
-          lastU: 0
-        });
-      }
-    }
-    if (showShell()) {
-      spawnPulse({
-        kind: "shell",
-        spoke: 0,
-        dir: 1,
-        startU: 0.5,
-        t0: now,
-        duration: PING_CLOSED_DUR,
-        life: PING_LIFE,
-        looping: true,
-        lastU: 0.5
-      });
-      spawnPulse({
-        kind: "shell",
-        spoke: 0,
-        dir: -1,
-        startU: 0.5,
-        t0: now,
-        duration: PING_CLOSED_DUR,
-        life: PING_LIFE,
-        looping: true,
-        lastU: 0.5
-      });
-    }
-  }
-
-  pingBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const now = performance.now();
-    if (torusFullyClosed()) fireClosedPing(now);
-    else fireOpenPing(now);
-    pingBtn.classList.add("active");
-    pingBtn.setAttribute("aria-pressed", "true");
-  });
-
   if (params.get("view")) setView(params.get("view"));
   if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
-  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")), false);
+  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
   if (params.get("lines") === "0") setLines(false);
   if (params.get("k")) applyPrime(parseInt(params.get("k"), 10), true);
   if (params.get("merge") === "1" && mergeUnlocked(targetK)) startTorusAnim(true);
@@ -1129,8 +998,8 @@
   }
 
   function torusShape() {
-    const turns = poloidalTurns;
-    const p = (turns - 1) / 11;
+    const turns = poloidalStep;
+    const p = (poloidalStep - 1) / 11;
     const rMinor = lerp(46, 58, p);
     const aspect = lerp(2.55, 1.06, p);
     const rMajor = rMinor * aspect;
@@ -1483,7 +1352,7 @@
     return shown;
   }
 
-  function drawShellPoints(evens, dense, now) {
+  function drawShellPoints(evens, dense) {
     if (!showShell()) return;
     const drawAll = !showLines;
     for (let i = 0; i < evens.length; i++) {
@@ -1491,16 +1360,8 @@
       if (!drawAll && e.spoke !== 0) continue;
       const xyz = evenPoint(e);
       const p = project3D(xyz.x, xyz.y, xyz.z);
-      const bloom = evenBloomAmt(e.n, now);
       const base = e.spoke === 0 ? (dense ? 2.15 : 2.85) : (dense ? 1.45 : 1.95);
-      const r = clamp((base + bloom * 2.2) * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
-      if (bloom > 0.04) {
-        ctx.beginPath();
-        ctx.arc(p.px, p.py, r + 3.4 + 4 * bloom, 0, TWO_PI);
-        ctx.strokeStyle = rgba(e.spoke === 0 ? S0_COLOR : EVEN_LINE, 0.22 + 0.6 * bloom);
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
+      const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
       ctx.beginPath();
       ctx.arc(p.px, p.py, r, 0, TWO_PI);
       ctx.fillStyle = e.spoke === 0 ? S0_COLOR : EVEN_LINE;
@@ -1516,234 +1377,6 @@
       nodes.push(p);
     }
     return nodes;
-  }
-
-  function buildInteriorPath(spoke, count, wrap) {
-    const nodes = [];
-    if (spoke === 1) nodes.push({ k: 0, n: 1, spoke: 1, ring: 1, marker: true });
-    for (let i = 0; i < count; i++) {
-      const p = primes[i];
-      if (p.spoke !== spoke) continue;
-      if (p.n < 5) continue;
-      nodes.push(p);
-    }
-    if (!nodes.length) return null;
-    const segs = [];
-    let total = 0;
-    for (let i = 0; i < nodes.length - 1; i++) {
-      const len = Math.max(0.001, Math.abs(nodes[i + 1].ring - nodes[i].ring) + 0.35);
-      segs.push({ a: nodes[i], b: nodes[i + 1], len, wrap: false });
-      total += len;
-    }
-    if (wrap && nodes.length >= 1) {
-      const last = nodes[nodes.length - 1];
-      const first = nodes[0];
-      const len = Math.max(0.001, Math.abs(morphTopRing - last.ring) + Math.abs(first.ring - 1) + 0.5);
-      segs.push({ a: last, b: first, len, wrap: true });
-      total += len;
-    }
-    const marks = [];
-    let acc = 0;
-    marks.push({ k: nodes[0].k, n: nodes[0].n, u: 0, even: false });
-    for (let i = 0; i < nodes.length - 1; i++) {
-      acc += segs[i].len;
-      marks.push({ k: nodes[i + 1].k, n: nodes[i + 1].n, u: total > 0 ? acc / total : 0, even: false });
-    }
-    return { nodes, segs, total: Math.max(total, 0.001), marks, spoke, kind: "interior" };
-  }
-
-  function buildShellPath(ceilN, wrap) {
-    const nodes = [{ k: 0, n: 1, spoke: 1, ring: 1, marker: true }];
-    for (let i = 0; i < evenNodes.length; i++) {
-      if (evenNodes[i].n > ceilN) break;
-      nodes.push(evenNodes[i]);
-    }
-    if (nodes.length < 2) return null;
-    const segs = [];
-    let total = 0;
-    for (let i = 0; i < nodes.length - 1; i++) {
-      const len = Math.max(0.001, Math.abs(nodes[i + 1].ring - nodes[i].ring) + 0.22);
-      segs.push({ a: nodes[i], b: nodes[i + 1], len, wrap: false });
-      total += len;
-    }
-    if (wrap) {
-      const last = nodes[nodes.length - 1];
-      const first = nodes[1] || nodes[0];
-      const len = Math.max(0.001, Math.abs(morphTopRing - last.ring) + Math.abs(first.ring - 1) + 0.5);
-      segs.push({ a: last, b: first, len, wrap: true });
-      total += len;
-    }
-    const marks = [];
-    let acc = 0;
-    marks.push({ k: 0, n: nodes[0].n, u: 0, even: false });
-    for (let i = 0; i < nodes.length - 1; i++) {
-      acc += segs[i].len;
-      const nd = nodes[i + 1];
-      marks.push({ k: 0, n: nd.n, u: total > 0 ? acc / total : 0, even: !nd.marker });
-    }
-    return { nodes, segs, total: Math.max(total, 0.001), marks, spoke: 0, kind: "shell" };
-  }
-
-  function sampleNodeXYZ(nd, kind) {
-    if (nd.marker) return node1Point();
-    if (kind === "shell") return evenPoint(nd);
-    return primePoint(nd);
-  }
-
-  function samplePathXYZ(path, u) {
-    const uu = path.segs.some((s) => s.wrap) ? ((u % 1) + 1) % 1 : clamp(u, 0, 1);
-    let dist = uu * path.total;
-    for (let i = 0; i < path.segs.length; i++) {
-      const seg = path.segs[i];
-      if (dist > seg.len && i < path.segs.length - 1) {
-        dist -= seg.len;
-        continue;
-      }
-      const t = clamp(dist / seg.len, 0, 1);
-      if (!seg.wrap) {
-        const a = sampleNodeXYZ(seg.a, path.kind);
-        const b = sampleNodeXYZ(seg.b, path.kind);
-        if (path.kind === "interior") {
-          const ring = lerp(seg.a.ring, seg.b.ring, t);
-          return pointFromRing(path.spoke, ring, RADIUS);
-        }
-        return {
-          x: lerp(a.x, b.x, t),
-          y: lerp(a.y, b.y, t),
-          z: lerp(a.z, b.z, t)
-        };
-      }
-      const last = sampleNodeXYZ(seg.a, path.kind);
-      const first = sampleNodeXYZ(seg.b, path.kind);
-      if (path.kind === "interior") {
-        if (t < 0.5) {
-          const ring = lerp(seg.a.ring, morphTopRing, t / 0.5);
-          return pointFromRing(path.spoke, ring, RADIUS);
-        }
-        const ring = lerp(1, seg.b.ring, (t - 0.5) / 0.5);
-        return pointFromRing(path.spoke, ring, RADIUS);
-      }
-      return {
-        x: lerp(last.x, first.x, t),
-        y: lerp(last.y, first.y, t),
-        z: lerp(last.z, first.z, t)
-      };
-    }
-    const last = path.nodes[path.nodes.length - 1];
-    return sampleNodeXYZ(last, path.kind);
-  }
-
-  function pulseU(pulse, now) {
-    const elapsed = (now - pulse.t0) * 0.001;
-    const travel = elapsed / pulse.duration;
-    if (pulse.looping) {
-      return pulse.startU + pulse.dir * travel;
-    }
-    if (pulse.dir >= 0) return pulse.startU + travel;
-    return pulse.startU - travel;
-  }
-
-  function pulseAlpha(pulse, now) {
-    const elapsed = (now - pulse.t0) * 0.001;
-    if (elapsed > pulse.life) return 0;
-    const fadeStart = pulse.life * 0.62;
-    if (elapsed < fadeStart) return 1;
-    return clamp(1 - (elapsed - fadeStart) / Math.max(0.001, pulse.life - fadeStart), 0, 1);
-  }
-
-  function drawTrail(path, uHead, color, looping, alpha) {
-    const trail = TRAIL_FRAC;
-    const steps = 20;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    for (let i = 0; i < steps; i++) {
-      const t0 = i / steps;
-      const t1 = (i + 1) / steps;
-      let u0 = uHead - trail + trail * t0;
-      let u1 = uHead - trail + trail * t1;
-      if (looping) {
-        u0 = ((u0 % 1) + 1) % 1;
-        u1 = ((u1 % 1) + 1) % 1;
-        if (u1 < u0) continue;
-      } else {
-        if (u1 <= 0 && uHead >= 0) {
-          if (u1 <= 0 && u0 <= 0) continue;
-        }
-        const lo = Math.min(u0, u1);
-        const hi = Math.max(u0, u1);
-        if (hi <= 0 || lo >= 1) continue;
-      }
-      const a = samplePathXYZ(path, looping ? u0 : clamp(u0, 0, 1));
-      const b = samplePathXYZ(path, looping ? u1 : clamp(u1, 0, 1));
-      const A = project3D(a.x, a.y, a.z);
-      const B = project3D(b.x, b.y, b.z);
-      const fade = t1;
-      ctx.beginPath();
-      ctx.moveTo(A.px, A.py);
-      ctx.lineTo(B.px, B.py);
-      ctx.strokeStyle = rgba(color, (0.18 + 0.72 * fade) * alpha);
-      ctx.lineWidth = 1.4 + 3.2 * fade;
-      ctx.stroke();
-    }
-
-    const headU = looping ? ((uHead % 1) + 1) % 1 : clamp(uHead, 0, 1);
-    const hp = samplePathXYZ(path, headU);
-    const H = project3D(hp.x, hp.y, hp.z);
-    const beadR = clamp(6.2 * Math.min(H.scale, 1.35), 4.2, 9.4);
-    const glow = ctx.createRadialGradient(H.px, H.py, 0, H.px, H.py, beadR * 3.3);
-    glow.addColorStop(0, rgba(color, 0.95 * alpha));
-    glow.addColorStop(0.35, rgba(color, 0.45 * alpha));
-    glow.addColorStop(1, rgba(color, 0));
-    ctx.beginPath();
-    ctx.arc(H.px, H.py, beadR * 3.3, 0, TWO_PI);
-    ctx.fillStyle = glow;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(H.px, H.py, beadR, 0, TWO_PI);
-    ctx.fillStyle = `rgba(248,250,252,${0.96 * alpha})`;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(H.px, H.py, beadR * 0.55, 0, TWO_PI);
-    ctx.fillStyle = rgba(color, alpha);
-    ctx.fill();
-  }
-
-  function markCrossings(path, prevU, nextU, now, looping, dir) {
-    if (!path) return;
-    for (let i = 0; i < path.marks.length; i++) {
-      const mu = path.marks[i].u;
-      let crossed = false;
-      if (looping) {
-        const a = ((prevU % 1) + 1) % 1;
-        const b = ((nextU % 1) + 1) % 1;
-        if (dir >= 0) {
-          if (b >= a) crossed = mu > a && mu <= b;
-          else crossed = mu > a || mu <= b;
-        } else {
-          if (b <= a) crossed = mu < a && mu >= b;
-          else crossed = mu < a || mu >= b;
-        }
-      } else if (dir >= 0) {
-        crossed = mu > prevU && mu <= nextU;
-      } else {
-        crossed = mu < prevU && mu >= nextU;
-      }
-      if (!crossed) continue;
-      if (path.marks[i].even) evenBloomAt[path.marks[i].n] = now;
-      else if (path.marks[i].k > 0) bloomAt[path.marks[i].k] = now;
-    }
-  }
-
-  function bloomAmt(k, now) {
-    const t = (now - bloomAt[k]) * 0.001;
-    if (t < 0 || t > 0.62) return 0;
-    return Math.exp(-t * 5.8);
-  }
-
-  function evenBloomAmt(n, now) {
-    const t = (now - evenBloomAt[n]) * 0.001;
-    if (t < 0 || t > 0.62) return 0;
-    return Math.exp(-t * 5.8);
   }
 
   function measureBounds(topRing) {
@@ -1791,14 +1424,13 @@
         torusMorph,
         viewMode,
         showLines,
-        poloidal: poloidalTurns,
+        poloidal: poloidalStep,
         twistDeg,
         effectiveTwistDeg: effectiveTwistDeg(),
         lockedTwistTurns: lockedTwistTurns(),
         lockedTwistDeg: lockedTwistDeg(),
         ringSpan: twistRingSpan(),
         morphTopRing,
-        pulseCount: pulses.length,
         mergeDisabled: mergeBtn.disabled,
         mergeText: mergeBtn.textContent,
         node0: { x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
@@ -1819,7 +1451,7 @@
       const b = evenPoint(evenB);
       const thetaA = spokeAngle(0, evenA.ring);
       const thetaB = spokeAngle(0, evenB.ring);
-      const turns = poloidalTurns;
+      const turns = poloidalStep;
       const vA = thetaA;
       const vB = thetaB + TWO_PI * turns;
       let seamRad = vB - vA;
@@ -1834,6 +1466,7 @@
         thetaA,
         thetaB,
         poloidalTurns: turns,
+        poloidalStep: turns,
         seamDeg: seamRad * 180 / Math.PI,
         xyzDist,
         pointA: a,
@@ -1849,9 +1482,6 @@
       if (!mergeUnlocked(Math.round(targetK))) return false;
       startTorusAnim(!torusClosed);
       return true;
-    },
-    ping() {
-      pingBtn.click();
     }
   };
 
@@ -1929,7 +1559,7 @@
     drawPillarGuides(topRing);
 
     const evens = drawEvenShell(evenCeil, dense);
-    drawShellPoints(evens, dense, now);
+    drawShellPoints(evens, dense);
     drawStem();
 
     const visible = [];
@@ -2008,62 +1638,18 @@
       ctx.fillText("2", pr.px, pr.py - 7);
     }
 
-    const wrapLive = torusMorph > 0.55;
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      const pulse = pulses[i];
-      const alpha = pulseAlpha(pulse, now);
-      if (alpha <= 0.01) {
-        pulses.splice(i, 1);
-        continue;
-      }
-      if (pulse.kind === "interior" && !showInterior()) continue;
-      if (pulse.kind === "shell" && !showShell()) continue;
-      const path = pulse.kind === "shell"
-        ? buildShellPath(evenCeil, wrapLive)
-        : buildInteriorPath(pulse.spoke, wholeK, wrapLive);
-      if (!path) continue;
-      const u = pulseU(pulse, now);
-      if (!pulse.looping) {
-        if (pulse.dir >= 0 && u > 1.08) {
-          pulses.splice(i, 1);
-          continue;
-        }
-        if (pulse.dir < 0 && u < -0.08) {
-          pulses.splice(i, 1);
-          continue;
-        }
-      }
-      markCrossings(path, pulse.lastU, u, now, pulse.looping, pulse.dir);
-      pulse.lastU = u;
-      const color = pulse.kind === "shell" ? EVEN_LINE : (SPOKE_COLOR[pulse.spoke] || "#f8fafc");
-      const head = pulse.looping ? u : clamp(u, 0, 1);
-      if (pulse.looping || (u >= 0 && u <= 1)) drawTrail(path, head, color, pulse.looping, alpha);
-    }
-    if (!pulses.length) {
-      pingBtn.classList.remove("active");
-      pingBtn.setAttribute("aria-pressed", "false");
-    }
-
     const sorted = visible.slice().sort((a, b) => b.z - a.z);
     for (let i = 0; i < sorted.length; i++) {
       const nd = sorted[i];
       const isCurrent = nd.k === wholeK && !growTo;
-      const bloom = bloomAmt(nd.k, now);
       const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
       const r = clamp(
         (isCurrent ? baseR + 1.5 : baseR) * Math.min(nd.scale, 1.25),
         isCurrent ? 2.8 : 1.6,
         isCurrent ? 7.4 : 5.2
       );
-      if (bloom > 0.02) {
-        ctx.beginPath();
-        ctx.arc(nd.px, nd.py, r + 4.2 + 6 * bloom, 0, TWO_PI);
-        ctx.strokeStyle = rgba(SPOKE_COLOR[nd.spoke] || "#e2e8f0", 0.25 + 0.7 * bloom);
-        ctx.lineWidth = 1.3 + 1.3 * bloom;
-        ctx.stroke();
-      }
       ctx.beginPath();
-      ctx.arc(nd.px, nd.py, r * (1 + 0.28 * bloom), 0, TWO_PI);
+      ctx.arc(nd.px, nd.py, r, 0, TWO_PI);
       ctx.fillStyle = SPOKE_COLOR[nd.spoke] || "#e2e8f0";
       ctx.fill();
       ctx.lineWidth = 0.7;
@@ -2101,10 +1687,6 @@
 
   syncMergeButton();
   requestAnimationFrame(frame);
-
-  if (params.get("ping") === "1") {
-    setTimeout(() => pingBtn.click(), params.get("merge") === "1" ? 1600 : 200);
-  }
 })();
 </script>
 </body>
