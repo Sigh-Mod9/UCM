@@ -528,7 +528,7 @@
     <div class="ctrl">
       <label>Helical Twist <span id="twistVal">0.0°</span></label>
       <div class="twist-row">
-        <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
+        <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
         <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
           <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 0.1 degrees">‹</button>
           <span class="twist-step-label">0.1°</span>
@@ -601,7 +601,7 @@
   const MAX_EVEN_N = 5904;
   const MIN_VIS_RINGS = 6;
   const TWIST_MIN = 0;
-  const TWIST_MAX = 180;
+  const TWIST_MAX = 360;
   const TWIST_STEP = 0.1;
 
   const canvas = document.getElementById("scene");
@@ -1056,7 +1056,6 @@
     lookX = 0;
     lookY = 0;
     lookZ = 0;
-    setZoom(1, true);
     const q = quatFromEulerYX(0, Math.PI / 2);
     orient = q;
     targetOrient = q;
