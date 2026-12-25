@@ -197,7 +197,7 @@ Together, the 10 demos trace one loop from the `1 × 1` seed and `9 → 8` fence
 
 **3D Helices & Tori** (5)
 - [`demos/HelicalPeriodicSpiral_3D_9Octaves.html`](demos/HelicalPeriodicSpiral_3D_9Octaves.html) — 3D helical spiral across 9 octaves and 108 nodes.
-- [`demos/TwistedMod12PrimeHelix_2000Rings.html`](demos/TwistedMod12PrimeHelix_2000Rings.html) — Step 1 vertical Mod-12 prime ladder through the first 144 primes.
+- [`demos/TwistedMod12PrimeHelix_2000Rings.html`](demos/TwistedMod12PrimeHelix_2000Rings.html) — Step 2 Mod-12 prime ladder through the first 144 primes, with 0°–180° helical twist and optional spoke ladder lines.
 - [`demos/ToroidalPrimeStandingWave_3D.html`](demos/ToroidalPrimeStandingWave_3D.html) — 3D toroidal prime standing-wave visualizer.
 - [`demos/ToroidalClosureInnerVortex.html`](demos/ToroidalClosureInnerVortex.html) — Toroidal closure and inner-vortex visualizer (Mod-12 / Base-9).
 - [`demos/StrobeOscillatorStandingWave.html`](demos/StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
