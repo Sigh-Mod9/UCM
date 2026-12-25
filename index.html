@@ -184,6 +184,50 @@
     }
     .card { min-height: 0; }
     .card[hidden], section[hidden] { display: none; }
+    .featured { margin: 0 0 28px; }
+    .featured-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.9fr);
+      align-items: stretch;
+      border-color: rgba(56, 189, 248, 0.38);
+      box-shadow: 0 12px 32px rgba(8, 18, 36, 0.38);
+    }
+    .featured-card .thumb {
+      height: 100%;
+      min-height: 260px;
+      aspect-ratio: auto;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+    .featured-body {
+      justify-content: center;
+      gap: 10px;
+      padding: 22px 22px 24px;
+    }
+    .featured-card h2 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+      letter-spacing: -0.02em;
+      text-transform: none;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .featured-cta {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--cyan);
+      color: #041018;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .featured-card:hover .featured-cta,
+    .featured-card:focus-visible .featured-cta {
+      background: #7dd3fc;
+    }
     .card h3 {
       margin: 0;
       font-size: 1rem;
@@ -194,6 +238,19 @@
       color: var(--muted);
       font-size: 0.9rem;
       flex: 1;
+    }
+    .featured-card .featured-kicker {
+      margin: 0;
+      color: var(--gold);
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      flex: 0;
+    }
+    .featured-card p {
+      font-size: 0.98rem;
+      line-height: 1.55;
     }
     .file {
       color: #64748b;
@@ -212,15 +269,28 @@
       color: var(--muted);
       font-size: 0.88rem;
     }
+    @media (max-width: 800px) {
+      .featured-card {
+        grid-template-columns: 1fr;
+      }
+      .featured-card .thumb {
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
     @media (max-width: 640px) {
       .wrap { width: min(var(--max), calc(100% - 20px)); }
       header { padding-top: 20px; }
       .search { max-width: none; flex-basis: 100%; }
+      .featured-body { padding: 16px 16px 18px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .card, .thumb { transition: none; }
       .card:hover { transform: none; }
       .card:hover .thumb { transform: none; }
+      .featured-card:hover { transform: none; }
       .diagram-card { transition: none; }
       .diagram-card:hover { transform: none; }
       .ai-diagram-card { transition: none; }
@@ -456,6 +526,19 @@
   </div>
 
   <main class="wrap" id="catalog">
+    <section class="featured" data-group="helix" aria-labelledby="featured-heading">
+      <a class="card featured-card" href="demos/Mod12PrimeEvenTorus_777.html" data-search="featured model mod-12 prime-even torus 777 merge helical twist poloidal shell interior dots lines core geometry interactive visualizer minus harmonics">
+        <img class="thumb" src="docs/previews/Mod12PrimeEvenTorus_777.webp" alt="Preview of the Mod-12 Prime–Even Torus featured model" width="800" height="450" decoding="async">
+        <div class="card-body featured-body">
+          <p class="featured-kicker">Featured model</p>
+          <h2 id="featured-heading">Mod-12 Prime–Even Torus</h2>
+          <p>The single featured visualizer that combines most of UCM’s core geometry into one interactive model, minus the harmonics. Straight #1 → #777 Mod-12 prime–even ladder; Merge closes a seamless torus and sends 0 to dead center.</p>
+          <span class="file">demos/Mod12PrimeEvenTorus_777.html</span>
+          <span class="featured-cta">Open featured model</span>
+        </div>
+      </a>
+    </section>
+
     <section data-group="audio">
       <h2>Audio &amp; Synths (2)</h2>
       <div class="grid">
@@ -479,7 +562,7 @@
     </section>
 
     <section data-group="helix">
-      <h2>3D Helices &amp; Tori (5)</h2>
+      <h2>3D Helices &amp; Tori (4)</h2>
       <div class="grid">
         <a class="card" href="demos/HelicalPeriodicSpiral_3D_9Octaves.html" data-search="3d helical periodic spiral 9 octaves 108 nodes">
           <img class="thumb" src="docs/previews/HelicalPeriodicSpiral_3D_9Octaves.webp" alt="Preview of the 3D helical periodic spiral across 9 octaves" width="800" height="450" loading="lazy" decoding="async">
@@ -503,14 +586,6 @@
             <h3>3D Toroidal Prime Standing Wave</h3>
             <p>Mod-12 prime strands wrapped on a torus, with twin chords, harmonic-turn telemetry, and a 120° spin lock.</p>
             <span class="file">demos/ToroidalPrimeStandingWave_3D.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Mod12PrimeEvenTorus_777.html" data-search="mod-12 prime-even torus 777 merge helical twist poloidal shell interior dots lines">
-          <img class="thumb" src="docs/previews/Mod12PrimeEvenTorus_777.webp" alt="Preview of the Mod-12 prime-even torus" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-12 Prime–Even Torus</h3>
-            <p>Straight #1 → #777 Mod-12 prime–even ladder with no fractal fold. Merge closes a seamless torus and sends 0 to dead center as an always-visible white point.</p>
-            <span class="file">demos/Mod12PrimeEvenTorus_777.html</span>
           </div>
         </a>
         <a class="card" href="demos/StrobeOscillatorStandingWave.html" data-search="mod-12 strobe oscillator standing-wave torus 0 limit">
