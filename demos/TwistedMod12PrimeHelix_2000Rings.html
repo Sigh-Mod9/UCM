@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <link rel="icon" href="data:," />
-<title>3D Twisted Mod-12 Prime Helix (2,000 Rings) — @Sol_Sigh</title>
+<title>UCM Mod-12 · Prime Ladder Step 1 (144 Primes)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -31,7 +31,6 @@
     cursor: grab;
     touch-action: none;
   }
-  canvas.panning { cursor: move; }
   canvas:active { cursor: grabbing; }
 
   .hud-top {
@@ -94,13 +93,13 @@
     border-radius: 50%;
     margin-right: 4px;
   }
+
   .readout-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(92px, auto));
-    gap: 8px 14px;
+    grid-template-columns: repeat(3, auto);
+    gap: 10px;
     text-align: right;
   }
-  .hud-top .card { max-width: min(520px, calc(100vw - 24px)); }
   .metric-label {
     font-size: 9px;
     text-transform: uppercase;
@@ -114,20 +113,6 @@
     color: #f1f5f9;
     margin-top: 1px;
   }
-  .phase-bar-wrap {
-    margin-top: 5px;
-    width: 100%;
-    height: 4px;
-    background: rgba(30, 41, 59, 0.9);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .phase-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #3b82f6, #10b981, #f97316, #a855f7);
-    border-radius: 999px;
-  }
 
   .hud-bottom {
     position: fixed;
@@ -135,27 +120,13 @@
     left: 8px;
     right: 8px;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: center;
     align-items: flex-end;
-    gap: 8px;
     pointer-events: none;
     z-index: 10;
-    max-height: calc(100dvh - 132px);
   }
-  .controls-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    max-width: 1180px;
-    pointer-events: none;
-  }
-  .controls-stack .card { pointer-events: auto; }
-  .controls-grid {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(96px, 1fr));
-    gap: 8px 10px;
+  .hud-bottom .card {
+    width: min(520px, 100%);
   }
   .ctrl label {
     display: flex;
@@ -179,234 +150,18 @@
     border-radius: 4px;
     touch-action: none;
   }
-  .growth-wrap {
-    position: relative;
-    padding-top: 2px;
-  }
-  .growth-tick {
-    position: absolute;
-    top: 0;
-    width: 2px;
-    height: 18px;
-    background: #fbbf24;
-    border-radius: 1px;
-    pointer-events: none;
-    transform: translateX(-1px);
-    box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
-  }
-  .growth-tick-label {
-    position: absolute;
-    top: -11px;
-    transform: translateX(-50%);
-    font-size: 8px;
-    font-weight: 700;
-    color: #fbbf24;
-    letter-spacing: 0.04em;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-  #hueSlider {
-    appearance: none;
-    -webkit-appearance: none;
-    height: 18px;
-    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-  }
-  #hueSlider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #f8fafc;
-    border: 2px solid #0f172a;
-    box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.45);
-    cursor: pointer;
-  }
-  #hueSlider::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #f8fafc;
-    border: 2px solid #0f172a;
-    cursor: pointer;
-  }
-  #hueSlider::-moz-range-track {
-    height: 10px;
-    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
-    border-radius: 999px;
-  }
-  .btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  button {
-    background: rgba(15, 23, 42, 0.9);
-    color: #e2e8f0;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 7px;
-    padding: 7px 10px;
-    min-height: 34px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    touch-action: manipulation;
-  }
-  button:hover {
-    border-color: #38bdf8;
-    color: #38bdf8;
-  }
-  button.active {
-    background: rgba(56, 189, 248, 0.18);
-    border-color: #38bdf8;
-    color: #38bdf8;
-  }
-  button.gold.active {
-    background: rgba(251, 191, 36, 0.16);
-    border-color: #fbbf24;
-    color: #fbbf24;
-  }
-  .color-mode-btn, .mode-btn, .hud-toggle {
-    position: fixed;
-    z-index: 20;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: rgba(8, 14, 26, 0.78);
-    color: #e2e8f0;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-    pointer-events: auto;
-    touch-action: manipulation;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .color-mode-btn:hover, .mode-btn:hover, .hud-toggle:hover,
-  .color-mode-btn:focus-visible, .mode-btn:focus-visible, .hud-toggle:focus-visible {
-    color: #38bdf8;
-    border-color: rgba(56, 189, 248, 0.6);
-    outline: none;
-  }
-  .color-mode-swatch {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #3b82f6;
-    box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.35);
-    flex: 0 0 auto;
-  }
-  .node-readout {
-    position: fixed;
-    z-index: 18;
-    min-width: 168px;
-    max-width: min(280px, calc(100vw - 24px));
-    pointer-events: none;
-    font-size: 11px;
-    line-height: 1.45;
-    color: #e2e8f0;
-  }
-  .node-readout strong {
-    color: #f8fafc;
-    font-size: 13px;
-  }
-  .node-readout .muted { color: #94a3b8; }
-  .hint {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 9;
-    font-size: 10px;
-    color: rgba(148, 163, 184, 0.78);
-    pointer-events: none;
-    text-align: center;
-    padding: 0 12px;
-  }
-  .footer-attr {
-    font-size: 10px;
-    color: #64748b;
-    text-align: right;
-    pointer-events: none;
-  }
-  .check-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start !important;
-    gap: 6px;
-    font-size: 10px;
-    font-weight: 600;
-    color: #cbd5e1;
-    min-height: 34px;
-  }
-  .check-row input { accent-color: #fbbf24; }
 
   @media (max-width: 860px) {
     .hud-top {
-      top: 56px;
+      top: 36px;
       flex-direction: column;
       gap: 6px;
-      max-height: 32dvh;
-      overflow: hidden;
     }
-    .hud-top .card { max-width: none; width: 100%; }
     .subtitle { display: none; }
     .legend { margin-top: 4px; }
-    .readout-grid {
-      text-align: left;
-      gap: 8px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .controls-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      max-width: none;
-      width: 100%;
-    }
-    .hud-bottom {
-      align-items: stretch;
-      flex-direction: column;
-      max-height: 48dvh;
-    }
-    .hud-bottom .card, .controls-stack {
-      width: 100% !important;
-      max-width: none !important;
-      flex: 0 0 auto;
-    }
-    .controls-stack {
-      max-height: 48dvh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      pointer-events: auto;
-      padding-bottom: 2px;
-      touch-action: pan-y;
-    }
-    .controls-stack .card,
-    .controls-stack button,
-    .controls-stack input,
-    .controls-stack label {
-      touch-action: pan-y;
-    }
-    .controls-grid .ctrl label { flex-wrap: wrap; }
-    .footer-attr { width: 100%; text-align: center; }
+    .readout-grid { text-align: left; gap: 8px; }
+    .hud-bottom .card { width: 100%; }
     input[type="range"] { height: 28px; }
-    #hueSlider { height: 28px; }
-    .growth-tick { height: 28px; }
-    button { min-height: 36px; padding: 7px 9px; }
-    .color-mode-btn, .mode-btn, .hud-toggle { min-height: 44px; min-width: 44px; padding: 8px 12px; }
-    .hint { display: none; }
-    body.hud-collapsed .hud-bottom .controls-stack,
-    body.hud-collapsed .hud-bottom .btn-card,
-    body.hud-collapsed .footer-attr { display: none; }
-    body.hud-collapsed .hud-bottom { max-height: 0; }
   }
 
   .gallery-back {
@@ -441,7 +196,6 @@
 
   @media (min-width: 861px) {
     .hud-top { top: 36px; }
-    .hud-toggle { display: none; }
   }
 </style>
 </head>
@@ -449,201 +203,79 @@
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 
 <canvas id="scene"></canvas>
-<button id="colorModeBtn" class="color-mode-btn" type="button" aria-label="Cycle color mode">
-  <i class="color-mode-swatch" id="colorModeSwatch"></i>
-  <span id="colorModeLabel">Color: Classic</span>
-</button>
-<button id="navModeBtn" class="mode-btn" type="button" aria-label="Toggle orbit or pan">Orbit</button>
-<button id="hudToggle" class="hud-toggle" type="button" aria-label="Toggle controls">Controls</button>
-<div id="nodeReadout" class="card node-readout" hidden></div>
-<div class="hint" id="hintBar">Drag orbit · Shift/right-drag pan · Scroll zoom · Two-finger pan + pinch</div>
 
 <div class="hud-top">
   <div class="card">
     <div class="title">
-      3D TWISTED MOD-12 PRIME HELIX
-      <span class="badge">2,000 RINGS · N = 24,000</span>
+      MOD-12 PRIME LADDER
+      <span class="badge">STEP 1 · 0° · 144 PRIMES</span>
     </div>
-    <div class="subtitle">Primes only · true ring spacing · S1 / S5 / S7 / S11 · 34.3° B-DNA preset</div>
+    <div class="subtitle">Straight vertical 12-wheel · consecutive primes · S1 / S5 / S7 / S11</div>
     <div class="legend">
-      <span><i class="dot" id="legS1" style="background:#3b82f6"></i>S1 (D#)</span>
-      <span><i class="dot" id="legS5" style="background:#f97316"></i>S5 (G)</span>
-      <span><i class="dot" id="legS7" style="background:#10b981"></i>S7 (A)</span>
-      <span><i class="dot" id="legS11" style="background:#a855f7"></i>S11 (C#)</span>
-      <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
+      <span><i class="dot" style="background:#38bdf8"></i>D#·S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>G·S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>A·S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>C#·S11</span>
     </div>
   </div>
 
   <div class="card">
     <div class="readout-grid">
       <div>
-        <div class="metric-label">Ring / max N</div>
-        <div class="metric-val" id="teleRing">2,000 · 24,000</div>
+        <div class="metric-label">Prime #</div>
+        <div class="metric-val" id="primeReadout">#144 / 144</div>
       </div>
       <div>
-        <div class="metric-label">Primes in chain</div>
-        <div class="metric-val" id="telePrimes">2,668</div>
+        <div class="metric-label">Value (p)</div>
+        <div class="metric-val" id="valueReadout">827</div>
       </div>
       <div>
-        <div class="metric-label">Twin-prime pairs</div>
-        <div class="metric-val" id="teleTwins">402</div>
+        <div class="metric-label">Ring · Spoke</div>
+        <div class="metric-val" id="ringReadout">R69 · S11</div>
       </div>
-      <div>
-        <div class="metric-label">Twist rate</div>
-        <div class="metric-val" id="teleTwist">34.3° · ~10.5 r/turn</div>
-      </div>
-    </div>
-    <div class="phase-bar-wrap">
-      <div class="phase-bar" id="growthBar"></div>
     </div>
   </div>
 </div>
 
 <div class="hud-bottom">
-  <div class="controls-stack">
-    <div class="card controls-grid">
-      <div class="ctrl" style="grid-column: 1 / -1;">
-        <label>Growth <span id="growthVal">N = 24,000 · Ring 2,000</span></label>
-        <div class="growth-wrap">
-          <div class="growth-tick" id="growthTick" title="Prime #777 = 5903"></div>
-          <div class="growth-tick-label" id="growthTickLabel">#777</div>
-          <input type="range" id="growthSlider" min="1" max="24000" step="1" value="24000" />
-        </div>
-      </div>
-      <div class="ctrl">
-        <label>Growth speed <span id="speedVal">1,200 N/s</span></label>
-        <input type="range" id="speedSlider" min="0" max="100" step="0.5" value="52" />
-      </div>
-      <div class="ctrl">
-        <label>Helical twist <span id="twistVal">34.3°</span></label>
-        <input type="range" id="twistSlider" min="0" max="60" step="0.1" value="34.3" />
-      </div>
-      <div class="ctrl">
-        <label>Camera zoom <span id="zoomVal">2.40×</span></label>
-        <input type="range" id="zoomSlider" min="0" max="1000" step="1" value="620" />
-      </div>
-      <div class="ctrl">
-        <label>Line weight / opacity <span id="wireVal">1.15</span></label>
-        <input type="range" id="wireSlider" min="0.25" max="2.80" step="0.05" value="1.15" />
-      </div>
-      <div class="ctrl">
-        <label>Color wheel <span id="hueVal">0°</span></label>
-        <input type="range" id="hueSlider" min="0" max="360" step="1" value="0" />
-      </div>
-      <div class="ctrl">
-        <label class="check-row"><input type="checkbox" id="pauseAt777" /> Pause at #777</label>
-      </div>
-    </div>
-
-    <div class="card btn-group">
-      <button id="playBtn" type="button">Play</button>
-      <button type="button" data-preset="144">Ring 12 (144)</button>
-      <button type="button" class="gold" data-preset="5903" id="lock777Btn">Lock #777 (Ring 492)</button>
-      <button type="button" data-preset="24000">Max (2,000 Rings)</button>
-      <button type="button" data-twist="0">0° Straight Ladder</button>
-      <button type="button" class="active" data-twist="34.3">34.3° B-DNA</button>
-      <button type="button" data-twist="60">60° Hex Star</button>
-    </div>
-
-    <div class="card btn-group">
-      <button id="strandBtn" class="active" type="button">4 Prime Strands</button>
-      <button id="rungBtn" class="active" type="button">Twin-Prime Rungs</button>
-      <button id="jumpBtn" type="button">Consecutive-Prime Jumps</button>
-      <button id="axisBtn" class="active" type="button">Axis / Landmark Rings</button>
-      <button id="viewSideBtn" class="active" type="button">Side / Ladder</button>
-      <button id="view34Btn" type="button">3/4 Helix</button>
-      <button id="viewTopBtn" type="button">Top-Down</button>
-      <button id="resetBtn" type="button">Reset View</button>
+  <div class="card">
+    <div class="ctrl">
+      <label>Prime #1 → #144 <span id="primeVal">#144 · p = 827</span></label>
+      <input type="range" id="primeSlider" min="1" max="144" step="1" value="144" />
     </div>
   </div>
-  <div class="footer-attr">Universal Constant Model (UCM) · @Sol_Sigh</div>
 </div>
 
 <script>
 (() => {
-  const MAX_RINGS = 2000;
-  const SPOKES = 12;
-  const MAX_N = MAX_RINGS * SPOKES;
-  const LOCK_N = 5903;
-  const LOCK_RING = 492;
-  const CEILING_N = 144;
-  const CEILING_RING = 12;
-  const RADIUS = 34;
-  const RING_SPACING = 8;
+  const PRIME_COUNT = 144;
   const TWO_PI = Math.PI * 2;
-  const FOV = 1600;
-  const CAM_DIST = 980;
-  let ZOOM_MIN = 0.05;
-  const ZOOM_MAX = 18;
+  const RADIUS = 46;
+  const RING_SPACING = 7.4;
+  const FOV = 760;
+  const CAM_DIST = 520;
+  const ZOOM_MIN = 0.45;
+  const ZOOM_MAX = 2.80;
   const DRAG_SENS = 0.0135;
-  const PINCH_SENS = 1.18;
-  const WIRE_DEFAULT = 1.15;
-  const HUE_DEFAULT = 0;
-  const DEFAULT_ZOOM = 2.35;
-
-  const SPOKE_NOTES = ["D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#"];
-  const STRANDS = [
-    { spoke: 1,  rgbArr: [59, 130, 246] },
-    { spoke: 5,  rgbArr: [249, 115, 22] },
-    { spoke: 7,  rgbArr: [16, 185, 129] },
-    { spoke: 11, rgbArr: [168, 85, 247] }
-  ];
-  const SPECIAL_RGB = {
-    2: [168, 85, 247],
-    3: [96, 165, 250]
+  const PINCH_SENS = 1.22;
+  const VIEW_34 = { rotX: 0.58, rotY: 0.46 };
+  const PILLARS = [1, 5, 7, 11];
+  const SPOKE_COLOR = {
+    1: "#38bdf8",
+    5: "#f59e0b",
+    7: "#2dd4bf",
+    11: "#ec4899",
+    2: "#c4b5fd",
+    3: "#7dd3fc"
   };
-  const COLOR_MODES = [
-    { id: "classic", label: "Color: Classic" },
-    { id: "rgb", label: "Color: RGB Strands" },
-    { id: "inverse", label: "Color: Inverse Shadow" },
-    { id: "spectrum", label: "Color: Spectrum" },
-    { id: "dipole", label: "Color: Dipole" },
-    { id: "depth", label: "Color: Depth" }
-  ];
-  const VIEW_SIDE = { rotX: 0.08, rotY: 0.18, rotZ: -Math.PI / 2 };
-  const VIEW_34 = { rotX: 0.52, rotY: 0.42, rotZ: 0 };
-  const VIEW_TOP = { rotX: 1.54, rotY: 0.0, rotZ: 0 };
 
   const canvas = document.getElementById("scene");
-  const ctx = canvas.getContext("2d", { alpha: false });
-
-  const growthSlider = document.getElementById("growthSlider");
-  const speedSlider = document.getElementById("speedSlider");
-  const twistSlider = document.getElementById("twistSlider");
-  const zoomSlider = document.getElementById("zoomSlider");
-  const wireSlider = document.getElementById("wireSlider");
-  const hueSlider = document.getElementById("hueSlider");
-  const pauseAt777 = document.getElementById("pauseAt777");
-  const playBtn = document.getElementById("playBtn");
-  const strandBtn = document.getElementById("strandBtn");
-  const rungBtn = document.getElementById("rungBtn");
-  const jumpBtn = document.getElementById("jumpBtn");
-  const axisBtn = document.getElementById("axisBtn");
-  const viewSideBtn = document.getElementById("viewSideBtn");
-  const view34Btn = document.getElementById("view34Btn");
-  const viewTopBtn = document.getElementById("viewTopBtn");
-  const resetBtn = document.getElementById("resetBtn");
-  const colorModeBtn = document.getElementById("colorModeBtn");
-  const colorModeLabel = document.getElementById("colorModeLabel");
-  const colorModeSwatch = document.getElementById("colorModeSwatch");
-  const navModeBtn = document.getElementById("navModeBtn");
-  const hudToggle = document.getElementById("hudToggle");
-  const nodeReadout = document.getElementById("nodeReadout");
-  const hintBar = document.getElementById("hintBar");
-  const growthTick = document.getElementById("growthTick");
-  const growthTickLabel = document.getElementById("growthTickLabel");
-
-  const growthVal = document.getElementById("growthVal");
-  const speedVal = document.getElementById("speedVal");
-  const twistVal = document.getElementById("twistVal");
-  const zoomVal = document.getElementById("zoomVal");
-  const wireVal = document.getElementById("wireVal");
-  const hueVal = document.getElementById("hueVal");
-  const teleRing = document.getElementById("teleRing");
-  const telePrimes = document.getElementById("telePrimes");
-  const teleTwins = document.getElementById("teleTwins");
-  const teleTwist = document.getElementById("teleTwist");
-  const growthBar = document.getElementById("growthBar");
+  const ctx = canvas.getContext("2d");
+  const primeSlider = document.getElementById("primeSlider");
+  const primeVal = document.getElementById("primeVal");
+  const primeReadout = document.getElementById("primeReadout");
+  const valueReadout = document.getElementById("valueReadout");
+  const ringReadout = document.getElementById("ringReadout");
 
   let width = 0, height = 0, dpr = 1;
   function resize() {
@@ -654,18 +286,19 @@
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener("resize", () => { resize(); refreshZoomMin(); });
-  window.visualViewport?.addEventListener("resize", () => { resize(); refreshZoomMin(); });
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
   resize();
 
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
 
-  function quatIdentity() { return { x: 0, y: 0, z: 0, w: 1 }; }
   function quatNormalize(q) {
     const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
     return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
   }
+
   function quatMul(a, b) {
     return {
       w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
@@ -674,22 +307,25 @@
       z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
     };
   }
-  function quatConjugate(q) { return { x: -q.x, y: -q.y, z: -q.z, w: q.w }; }
+
   function quatFromAxisAngle(ax, ay, az, angle) {
     const half = angle * 0.5;
     const s = Math.sin(half);
     return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
   }
-  function quatFromEuler(rotY, rotX, rotZ) {
+
+  function quatFromEulerYX(rotY, rotX) {
     const qy = quatFromAxisAngle(0, 1, 0, rotY);
     const qx = quatFromAxisAngle(1, 0, 0, rotX);
-    const qz = quatFromAxisAngle(0, 0, 1, rotZ || 0);
-    return quatNormalize(quatMul(qz, quatMul(qx, qy)));
+    return quatNormalize(quatMul(qx, qy));
   }
+
   function quatSlerp(a, b, t) {
     let bx = b.x, by = b.y, bz = b.z, bw = b.w;
     let dot = a.x * bx + a.y * by + a.z * bz + a.w * bw;
-    if (dot < 0) { bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot; }
+    if (dot < 0) {
+      bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+    }
     if (dot > 0.9995) {
       return quatNormalize({
         x: a.x + (bx - a.x) * t,
@@ -709,6 +345,7 @@
       w: a.w * w1 + bw * w2
     };
   }
+
   function rotateByQuat(q, x, y, z) {
     const tx = 2 * (q.y * z - q.z * y);
     const ty = 2 * (q.z * x - q.x * z);
@@ -720,370 +357,74 @@
     };
   }
 
-  const isPrimeArr = new Uint8Array(MAX_N + 1);
-  isPrimeArr.fill(1);
-  isPrimeArr[0] = 0;
-  isPrimeArr[1] = 0;
-  for (let i = 2; i * i <= MAX_N; i++) {
-    if (isPrimeArr[i]) {
-      for (let j = i * i; j <= MAX_N; j += i) isPrimeArr[j] = 0;
+  function firstPrimes(count) {
+    const primes = [];
+    let n = 2;
+    while (primes.length < count) {
+      let isPrime = true;
+      for (let i = 0; i < primes.length && primes[i] * primes[i] <= n; i++) {
+        if (n % primes[i] === 0) {
+          isPrime = false;
+          break;
+        }
+      }
+      if (isPrime) primes.push(n);
+      n += 1;
     }
+    return primes;
   }
 
-  const primes = [];
-  const bySpoke = { 1: [], 2: [], 3: [], 5: [], 7: [], 11: [] };
-  for (let n = 2; n <= MAX_N; n++) {
-    if (!isPrimeArr[n]) continue;
+  const primeValues = firstPrimes(PRIME_COUNT);
+  const primes = primeValues.map((n, i) => {
     const spoke = n % 12;
     const ring = Math.floor((n - 1) / 12) + 1;
-    const isTwin = (n > 2 && isPrimeArr[n - 2]) || (n + 2 <= MAX_N && isPrimeArr[n + 2]);
-    const p = {
-      n, k: primes.length + 1, spoke, ring, isTwin,
-      note: SPOKE_NOTES[spoke],
-      x: 0, y: 0, z: 0
-    };
-    primes.push(p);
-    if (bySpoke[spoke]) bySpoke[spoke].push(p);
-  }
-
-  function rebuildPositions(twistDeg) {
-    const twistRad = twistDeg * Math.PI / 180;
-    for (let i = 0; i < primes.length; i++) {
-      const p = primes[i];
-      const theta = p.spoke * (Math.PI / 6) + (p.ring - 1) * twistRad;
-      p.x = Math.sin(theta) * RADIUS;
-      p.y = (p.ring - 1) * RING_SPACING;
-      p.z = Math.cos(theta) * RADIUS;
-    }
-  }
-
-  function ringOfN(n) {
-    if (n < 1) return 1;
-    return Math.min(MAX_RINGS, Math.floor((n - 1) / 12) + 1);
-  }
-  function chainLength(maxN) {
-    return Math.max(RING_SPACING, (ringOfN(maxN) - 1) * RING_SPACING);
-  }
-  function countPrimesUpTo(maxN) {
-    let lo = 0, hi = primes.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (primes[mid].n <= maxN) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  }
-  function countTwinsUpTo(maxN) {
-    let pairs = 0;
-    const count = countPrimesUpTo(maxN);
-    for (let i = 0; i < count; i++) {
-      const n = primes[i].n;
-      if (n + 2 <= maxN && isPrimeArr[n + 2]) pairs++;
-    }
-    return pairs;
-  }
-
-  function wrapHue(h) { return ((h % 360) + 360) % 360; }
-  function rgbToHsl(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    if (max === min) return { h: 0, s: 0, l };
-    const d = max - min;
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h = 0;
-    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    return { h: h * 60, s, l };
-  }
-  function hslToRgb(h, s, l) {
-    h = wrapHue(h) / 360;
-    if (s === 0) {
-      const v = Math.round(l * 255);
-      return { r: v, g: v, b: v };
-    }
-    const hue2rgb = (p, q, t) => {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
+    const theta = spoke * (Math.PI / 6);
     return {
-      r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
-      g: Math.round(hue2rgb(p, q, h) * 255),
-      b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+      k: i + 1,
+      n,
+      spoke,
+      ring,
+      x: Math.sin(theta) * RADIUS,
+      y: (ring - 1) * RING_SPACING,
+      z: Math.cos(theta) * RADIUS
     };
-  }
-  function shiftRgb(rgb, hueDeg) {
-    if (!hueDeg) return { r: rgb[0], g: rgb[1], b: rgb[2] };
-    const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-    return hslToRgb(hsl.h + hueDeg, hsl.s, hsl.l);
-  }
-  function rgbaOf(c) { return `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a.toFixed(3)})`; }
+  });
 
-  let colorModeIndex = 0;
-  function currentColorMode() { return COLOR_MODES[colorModeIndex]; }
+  const MAX_RING = primes[primes.length - 1].ring;
+  const MIN_VIS_RINGS = 6;
 
-  function strandIndexForSpoke(spoke) {
-    if (spoke === 1) return 0;
-    if (spoke === 5) return 1;
-    if (spoke === 7) return 2;
-    if (spoke === 11) return 3;
-    return -1;
-  }
-
-  function displayColor(spoke, ring, z, hueDeg, alpha) {
-    const mode = currentColorMode().id;
-    const si = strandIndexForSpoke(spoke);
-    const far = clamp((z + 80) / 220, 0, 1);
-    let rgb;
-    if (si < 0) {
-      rgb = shiftRgb(SPECIAL_RGB[spoke] || [226, 232, 240], hueDeg);
-    } else if (mode === "classic") {
-      rgb = shiftRgb(STRANDS[si].rgbArr, hueDeg);
-    } else if (mode === "rgb") {
-      rgb = hslToRgb(hueDeg + si * 90, 0.86, 0.58);
-    } else if (mode === "inverse") {
-      rgb = hslToRgb(hueDeg + si * 90 + 180 * far, 0.84, 0.60 - 0.34 * far);
-    } else if (mode === "spectrum") {
-      rgb = hslToRgb(hueDeg + ((ring - 1) / MAX_RINGS) * 360, 0.90, 0.58);
-    } else if (mode === "dipole") {
-      const side = (spoke === 1 || spoke === 5 || spoke === 2) ? 0 : 180;
-      rgb = hslToRgb(hueDeg + side, 0.88, 0.58);
-    } else {
-      rgb = hslToRgb(hueDeg + Math.max(0, si) * 28 + 180 * far, 0.90 - 0.12 * far, 0.66 - 0.40 * far);
-    }
-    return { ...rgb, a: alpha * (mode === "depth" || mode === "inverse" ? (1 - 0.18 * far) : 1) };
-  }
-
-  function fitZoomForMaxTower() {
-    const len = chainLength(MAX_N);
-    const span = Math.max(200, Math.min(width, height) * 0.74);
-    const depth = FOV / (FOV + CAM_DIST);
-    return span / (len * depth);
-  }
-  function refreshZoomMin() {
-    ZOOM_MIN = Math.max(0.02, fitZoomForMaxTower() * 0.92);
-    targetZoom = clamp(targetZoom, ZOOM_MIN, ZOOM_MAX);
-    smoothZoom = clamp(smoothZoom, ZOOM_MIN, ZOOM_MAX);
-    zoomSlider.value = String(sliderFromZoom(targetZoom));
-  }
-  function zoomFromSlider(s) {
-    return ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, clamp(s, 0, 1000) / 1000);
-  }
-  function sliderFromZoom(z) {
-    const t = Math.log(clamp(z, ZOOM_MIN, ZOOM_MAX) / ZOOM_MIN) / Math.log(ZOOM_MAX / ZOOM_MIN);
-    return Math.round(t * 1000);
-  }
-  function speedFromSlider(s) {
-    return 40 * Math.pow(180, clamp(s, 0, 100) / 100);
-  }
-
-  let targetMaxN = 24000;
-  let smoothMaxN = 24000;
-  let playing = false;
-  let followGrowth = false;
-  let twistDeg = 34.3;
-  let targetTwist = 34.3;
-  let targetZoom = DEFAULT_ZOOM;
-  let smoothZoom = DEFAULT_ZOOM;
-  let targetWire = WIRE_DEFAULT;
-  let smoothWire = WIRE_DEFAULT;
-  let targetHue = HUE_DEFAULT;
-  let smoothHue = HUE_DEFAULT;
-  let showStrands = true;
-  let showRungs = true;
-  let showJumps = false;
-  let showAxis = true;
-  let panMode = false;
+  let targetK = parseInt(primeSlider.value, 10);
+  let smoothK = targetK;
+  let targetZoom = 1;
+  let smoothZoom = 1;
+  let visHeight = (MAX_RING - 1) * RING_SPACING;
+  let lookY = visHeight * 0.5;
   let cameraDragging = false;
-  let currentView = "side";
-
-  let orient = quatFromEuler(VIEW_SIDE.rotY, VIEW_SIDE.rotX, VIEW_SIDE.rotZ);
+  let orient = quatFromEulerYX(VIEW_34.rotY, VIEW_34.rotX);
   let targetOrient = orient;
-  const lookAt = { x: 0, y: chainLength(24000) * 0.5, z: 0 };
-  const targetLookAt = { x: lookAt.x, y: lookAt.y, z: lookAt.z };
-
-  rebuildPositions(twistDeg);
 
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
-    zoomSlider.value = String(sliderFromZoom(targetZoom));
     if (snapSmooth) smoothZoom = targetZoom;
   }
 
-  function markCustomView() {
-    currentView = "custom";
-    viewSideBtn.classList.remove("active");
-    view34Btn.classList.remove("active");
-    viewTopBtn.classList.remove("active");
-  }
+  primeSlider.addEventListener("input", () => {
+    targetK = parseInt(primeSlider.value, 10);
+  });
 
-  function setView(name, snap) {
-    currentView = name;
-    const v = name === "top" ? VIEW_TOP : name === "helix" ? VIEW_34 : VIEW_SIDE;
-    targetOrient = quatFromEuler(v.rotY, v.rotX, v.rotZ);
-    viewSideBtn.classList.toggle("active", name === "side");
-    view34Btn.classList.toggle("active", name === "helix");
-    viewTopBtn.classList.toggle("active", name === "top");
-    if (snap) orient = targetOrient;
-  }
-
-  function centerOnChain(maxN, snap) {
-    targetLookAt.x = 0;
-    targetLookAt.y = chainLength(maxN) * 0.5;
-    targetLookAt.z = 0;
-    if (snap) {
-      lookAt.x = targetLookAt.x;
-      lookAt.y = targetLookAt.y;
-      lookAt.z = targetLookAt.z;
-    }
-  }
-
-  function setTwist(val, snap) {
-    targetTwist = Math.round(clamp(val, 0, 60) * 10) / 10;
-    if (snap) twistDeg = targetTwist;
-    twistSlider.value = String(targetTwist);
-    document.querySelectorAll("[data-twist]").forEach((b) => {
-      b.classList.toggle("active", Math.abs(parseFloat(b.dataset.twist) - targetTwist) < 0.05);
-    });
-  }
-
-  function setGrowth(n, snap) {
-    targetMaxN = clamp(Math.round(n), 1, MAX_N);
-    growthSlider.value = String(targetMaxN);
-    if (snap) smoothMaxN = targetMaxN;
-    if (targetMaxN >= MAX_N) playing = false;
-    updatePlayBtn();
-  }
-
-  function updatePlayBtn() {
-    playBtn.textContent = playing ? "Pause" : "Play";
-    playBtn.classList.toggle("active", playing);
-  }
-
-  function updateColorModeBtn() {
-    const mode = currentColorMode();
-    colorModeLabel.textContent = mode.label;
-    const swatch = displayColor(1, 1, -40, targetHue, 1);
-    colorModeSwatch.style.background = `rgb(${swatch.r}, ${swatch.g}, ${swatch.b})`;
-  }
-
-  function isolateControlGesture(e) { e.stopPropagation(); }
   function isInteractiveControl(target) {
-    return !!(target && target.closest && target.closest("button, a, input, label, .card, .gallery-back, .color-mode-btn, .mode-btn, .hud-toggle"));
+    return !!(target && target.closest && target.closest("a, input, label, .card, .gallery-back"));
   }
-
-  [colorModeBtn, navModeBtn, hudToggle].forEach((el) => {
-    el.addEventListener("pointerdown", isolateControlGesture);
-    el.addEventListener("pointerup", isolateControlGesture);
-    el.addEventListener("touchstart", isolateControlGesture, { passive: true });
-    el.addEventListener("touchend", isolateControlGesture, { passive: true });
-  });
-
-  colorModeBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    colorModeIndex = (colorModeIndex + 1) % COLOR_MODES.length;
-    updateColorModeBtn();
-  });
-  navModeBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    panMode = !panMode;
-    navModeBtn.textContent = panMode ? "Pan" : "Orbit";
-    navModeBtn.classList.toggle("active", panMode);
-    canvas.classList.toggle("panning", panMode);
-  });
-  hudToggle.addEventListener("click", (e) => {
-    e.stopPropagation();
-    document.body.classList.toggle("hud-collapsed");
-    hudToggle.textContent = document.body.classList.contains("hud-collapsed") ? "Show HUD" : "Hide HUD";
-  });
-
-  growthSlider.addEventListener("input", () => {
-    playing = false;
-    followGrowth = false;
-    updatePlayBtn();
-    setGrowth(parseInt(growthSlider.value, 10), true);
-  });
-  speedSlider.addEventListener("input", () => {});
-  twistSlider.addEventListener("input", () => setTwist(parseFloat(twistSlider.value)));
-  zoomSlider.addEventListener("input", () => {
-    targetZoom = zoomFromSlider(parseFloat(zoomSlider.value));
-    if (parseFloat(zoomSlider.value) <= 8) centerOnChain(smoothMaxN, false);
-  });
-  wireSlider.addEventListener("input", () => { targetWire = parseFloat(wireSlider.value); });
-  hueSlider.addEventListener("input", () => { targetHue = parseFloat(hueSlider.value); });
-
-  playBtn.addEventListener("click", () => {
-    if (playing) {
-      playing = false;
-      followGrowth = false;
-    } else {
-      if (targetMaxN >= MAX_N) setGrowth(1, true);
-      playing = true;
-      followGrowth = true;
-    }
-    updatePlayBtn();
-  });
-
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playing = false;
-      followGrowth = false;
-      updatePlayBtn();
-      setGrowth(parseInt(btn.dataset.preset, 10), true);
-      centerOnChain(targetMaxN, true);
-    });
-  });
-  document.querySelectorAll("[data-twist]").forEach((btn) => {
-    btn.addEventListener("click", () => setTwist(parseFloat(btn.dataset.twist), true));
-  });
-
-  function toggleBtn(btn, getter, setter) {
-    btn.addEventListener("click", () => {
-      setter(!getter());
-      btn.classList.toggle("active", getter());
-    });
-  }
-  toggleBtn(strandBtn, () => showStrands, (v) => { showStrands = v; });
-  toggleBtn(rungBtn, () => showRungs, (v) => { showRungs = v; });
-  toggleBtn(jumpBtn, () => showJumps, (v) => { showJumps = v; });
-  toggleBtn(axisBtn, () => showAxis, (v) => { showAxis = v; });
-
-  viewSideBtn.addEventListener("click", () => setView("side", false));
-  view34Btn.addEventListener("click", () => setView("helix", false));
-  viewTopBtn.addEventListener("click", () => setView("top", false));
-  resetBtn.addEventListener("click", () => {
-    setView(currentView === "custom" ? "side" : currentView, false);
-    setZoom(DEFAULT_ZOOM, false);
-    centerOnChain(smoothMaxN, false);
-    followGrowth = false;
-  });
 
   const pointers = new Map();
   let lastX = 0, lastY = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
-  let pinchMidX = 0, pinchMidY = 0;
-  let dragMoved = 0;
-  let hoverPrime = null;
-  let pinnedPrime = null;
-  let pointerDownOnCanvas = false;
-  let gesturePan = false;
 
   function pointerDistance() {
     if (pointers.size < 2) return 0;
     const pts = Array.from(pointers.values());
     return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-  }
-  function pointerMid() {
-    const pts = Array.from(pointers.values());
-    return { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
   }
 
   function applyOrbit(dx, dy) {
@@ -1093,45 +434,15 @@
     targetOrient = orient;
   }
 
-  function applyPan(dx, dy) {
-    const scale = Math.max(0.0001, smoothZoom * (FOV / (FOV + CAM_DIST)));
-    const inv = quatConjugate(orient);
-    const right = rotateByQuat(inv, 1, 0, 0);
-    const up = rotateByQuat(inv, 0, 1, 0);
-    lookAt.x += (-right.x * dx + up.x * dy) / scale;
-    lookAt.y += (-right.y * dx + up.y * dy) / scale;
-    lookAt.z += (-right.z * dx + up.z * dy) / scale;
-    targetLookAt.x = lookAt.x;
-    targetLookAt.y = lookAt.y;
-    targetLookAt.z = lookAt.z;
-    followGrowth = false;
-  }
-
-  function zoomAt(clientX, clientY, nextZoom, snap) {
-    const prev = targetZoom;
-    setZoom(nextZoom, snap);
-    if (Math.abs(targetZoom - prev) < 1e-9) return;
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const factor = 1 - prev / targetZoom;
-    applyPan((clientX - cx) * factor, (clientY - cy) * factor);
-  }
-
   canvas.addEventListener("pointerdown", (e) => {
     if (e.target !== canvas || isInteractiveControl(e.target)) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     cameraDragging = true;
-    pointerDownOnCanvas = true;
-    dragMoved = 0;
-    gesturePan = panMode || e.shiftKey || e.button === 1 || e.button === 2;
     if (pointers.size >= 2) {
       pinchStartDist = pointerDistance();
       pinchStartZoom = targetZoom;
-      const mid = pointerMid();
-      pinchMidX = mid.x;
-      pinchMidY = mid.y;
     } else {
       lastX = e.clientX;
       lastY = e.clientY;
@@ -1139,27 +450,16 @@
   });
 
   canvas.addEventListener("pointermove", (e) => {
-    if (!pointers.has(e.pointerId)) {
-      if (e.pointerType === "mouse" && !cameraDragging) {
-        hoverPrime = hitTest(e.clientX, e.clientY);
-        updateReadout(hoverPrime || pinnedPrime, e.clientX, e.clientY);
-      }
-      return;
-    }
+    if (!pointers.has(e.pointerId)) return;
     e.preventDefault();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size >= 2) {
       const dist = pointerDistance();
-      const mid = pointerMid();
       if (pinchStartDist > 8 && dist > 0) {
         const ratio = dist / pinchStartDist;
         setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
       }
-      applyPan(mid.x - pinchMidX, mid.y - pinchMidY);
-      pinchMidX = mid.x;
-      pinchMidY = mid.y;
-      dragMoved += 8;
       return;
     }
 
@@ -1167,13 +467,8 @@
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    dragMoved += Math.hypot(dx, dy);
     if (dx === 0 && dy === 0) return;
-    if (gesturePan) applyPan(dx, dy);
-    else {
-      applyOrbit(dx, dy);
-      markCustomView();
-    }
+    applyOrbit(dx, dy);
   });
 
   function releasePointer(e) {
@@ -1187,30 +482,14 @@
     } else if (pointers.size === 0) {
       cameraDragging = false;
       pinchStartDist = 0;
-      if (pointerDownOnCanvas && dragMoved < 7) {
-        const hit = hitTest(e.clientX, e.clientY);
-        pinnedPrime = hit;
-        hoverPrime = hit;
-        updateReadout(hit, e.clientX, e.clientY);
-      }
-      pointerDownOnCanvas = false;
     } else {
       pinchStartDist = pointerDistance();
       pinchStartZoom = targetZoom;
-      const mid = pointerMid();
-      pinchMidX = mid.x;
-      pinchMidY = mid.y;
     }
   }
+
   canvas.addEventListener("pointerup", releasePointer);
   canvas.addEventListener("pointercancel", releasePointer);
-  canvas.addEventListener("pointerleave", () => {
-    if (!cameraDragging) {
-      hoverPrime = null;
-      if (!pinnedPrime) updateReadout(null);
-    }
-  });
-  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   function preventBrowserGesture(e) {
     if (isInteractiveControl(e.target)) return;
@@ -1222,345 +501,182 @@
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     const factor = Math.exp(-e.deltaY * 0.0018);
-    zoomAt(e.clientX, e.clientY, targetZoom * factor, false);
+    setZoom(targetZoom * factor, false);
   }, { passive: false });
 
-  let projCache = [];
-  function projectPoint(x, y, z) {
-    const r = rotateByQuat(orient, x - lookAt.x, y - lookAt.y, z - lookAt.z);
+  let stageCx = 0, stageCy = 0, stageScale = 1;
+
+  function project3D(x, y, z) {
+    const r = rotateByQuat(orient, x, y - lookY, z);
     const depth = FOV / (FOV + r.z + CAM_DIST);
-    const scale = smoothZoom * depth;
+    const scale = stageScale * smoothZoom * depth;
     return {
-      px: width * 0.5 + r.x * scale,
-      py: height * 0.5 - r.y * scale,
+      px: stageCx + r.x * scale,
+      py: stageCy - r.y * scale,
       z: r.z,
       scale
     };
   }
 
-  function hitTest(clientX, clientY) {
-    let best = null;
-    let bestD = 16;
-    for (let i = 0; i < projCache.length; i++) {
-      const nd = projCache[i];
-      const d = Math.hypot(nd.px - clientX, nd.py - clientY);
-      const reach = Math.max(10, nd.r + 7);
-      if (d < reach && d < bestD) {
-        bestD = d;
-        best = nd;
-      }
-    }
-    return best;
-  }
-
-  function updateReadout(node, clientX, clientY) {
-    if (!node) {
-      nodeReadout.hidden = true;
-      return;
-    }
-    const twin = node.isTwin ? "twin-prime pair" : "not a twin prime";
-    nodeReadout.hidden = false;
-    nodeReadout.innerHTML =
-      `<strong>n = ${node.n}</strong> · prime #${node.k}<br>` +
-      `<span class="muted">Ring ${node.ring} · Spoke ${node.spoke} · ${node.note}</span><br>` +
-      `<span class="muted">${twin}</span>`;
-    const pad = 14;
-    let left = (clientX || node.px) + 16;
-    let top = (clientY || node.py) + 16;
-    const rectW = 220;
-    const rectH = 72;
-    if (left + rectW > width - pad) left = (clientX || node.px) - rectW - 8;
-    if (top + rectH > height - pad) top = (clientY || node.py) - rectH - 8;
-    nodeReadout.style.left = `${Math.max(pad, left)}px`;
-    nodeReadout.style.top = `${Math.max(pad, top)}px`;
-  }
-
-  function drawRing(ring, twist, alpha, color) {
-    const y = (ring - 1) * RING_SPACING;
+  function drawBaseRing() {
     ctx.beginPath();
-    for (let s = 0; s <= 48; s++) {
-      const ang = (s / 48) * TWO_PI + (ring - 1) * twist * Math.PI / 180;
-      const p = projectPoint(Math.sin(ang) * RADIUS, y, Math.cos(ang) * RADIUS);
+    for (let s = 0; s <= 72; s++) {
+      const a = (s / 72) * TWO_PI;
+      const p = project3D(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
       if (s === 0) ctx.moveTo(p.px, p.py);
       else ctx.lineTo(p.px, p.py);
     }
-    ctx.strokeStyle = color.replace("ALPHA", alpha.toFixed(3));
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    for (let s = 0; s < 12; s++) {
+      const a = s * (Math.PI / 6);
+      const inner = project3D(Math.sin(a) * RADIUS * 0.92, 0, Math.cos(a) * RADIUS * 0.92);
+      const outer = project3D(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
+      ctx.beginPath();
+      ctx.moveTo(inner.px, inner.py);
+      ctx.lineTo(outer.px, outer.py);
+      ctx.strokeStyle = PILLARS.includes(s)
+        ? "rgba(148, 163, 184, 0.38)"
+        : "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 
-  function placeFloatingButtons(stageBot) {
-    colorModeBtn.style.right = "10px";
-    colorModeBtn.style.bottom = `${Math.max(10, height - stageBot + 8)}px`;
-    colorModeBtn.style.top = "auto";
-    navModeBtn.style.right = "10px";
-    navModeBtn.style.bottom = `${Math.max(10, height - stageBot + 46)}px`;
-    navModeBtn.style.top = "auto";
-    hudToggle.style.right = "10px";
-    hudToggle.style.top = "6px";
-    hudToggle.style.bottom = "auto";
-    hintBar.style.bottom = `${Math.max(10, height - stageBot + 10)}px`;
-    const tickPct = ((LOCK_N - 1) / (MAX_N - 1)) * 100;
-    growthTick.style.left = `${tickPct}%`;
-    growthTickLabel.style.left = `${tickPct}%`;
+  function drawPillarGuides(topY) {
+    ctx.lineWidth = 1;
+    for (let i = 0; i < PILLARS.length; i++) {
+      const spoke = PILLARS[i];
+      const a = spoke * (Math.PI / 6);
+      const x = Math.sin(a) * RADIUS;
+      const z = Math.cos(a) * RADIUS;
+      const p0 = project3D(x, 0, z);
+      const p1 = project3D(x, topY, z);
+      ctx.beginPath();
+      ctx.moveTo(p0.px, p0.py);
+      ctx.lineTo(p1.px, p1.py);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.20)";
+      ctx.stroke();
+    }
   }
 
   let lastTime = performance.now();
-  let lastTwistBuilt = twistDeg;
 
   function frame(now) {
     const rawDt = (now - lastTime) * 0.001;
     lastTime = now;
     const dt = Math.min(rawDt, 0.05);
-    const ease = 1 - Math.exp(-12 * dt);
+    const lerp = 1 - Math.exp(-14 * dt);
 
-    if (playing) {
-      const speed = speedFromSlider(parseFloat(speedSlider.value));
-      let next = targetMaxN + speed * dt;
-      if (pauseAt777.checked && targetMaxN < LOCK_N && next >= LOCK_N) {
-        next = LOCK_N;
-        playing = false;
-        followGrowth = false;
-        updatePlayBtn();
-      }
-      if (next >= MAX_N) {
-        next = MAX_N;
-        playing = false;
-        followGrowth = false;
-        updatePlayBtn();
-      }
-      setGrowth(next, true);
-      if (followGrowth) {
-        targetLookAt.y = Math.max(0, chainLength(targetMaxN) - 16 * RING_SPACING);
-        targetLookAt.x = 0;
-        targetLookAt.z = 0;
-      }
+    smoothK += (targetK - smoothK) * lerp;
+    if (Math.abs(targetK - smoothK) < 0.001) smoothK = targetK;
+    smoothZoom += (targetZoom - smoothZoom) * lerp;
+    if (!cameraDragging) {
+      orient = quatSlerp(orient, targetOrient, lerp);
     }
 
-    smoothMaxN += (targetMaxN - smoothMaxN) * (playing ? 1 : ease);
-    if (Math.abs(targetMaxN - smoothMaxN) < 0.5) smoothMaxN = targetMaxN;
-    twistDeg += (targetTwist - twistDeg) * ease;
-    if (Math.abs(targetTwist - twistDeg) < 0.02) twistDeg = targetTwist;
-    smoothZoom += (targetZoom - smoothZoom) * ease;
-    smoothWire += (targetWire - smoothWire) * ease;
-    smoothHue += (targetHue - smoothHue) * ease;
-    lookAt.x += (targetLookAt.x - lookAt.x) * ease;
-    lookAt.y += (targetLookAt.y - lookAt.y) * ease;
-    lookAt.z += (targetLookAt.z - lookAt.z) * ease;
-    if (!cameraDragging) orient = quatSlerp(orient, targetOrient, ease);
+    const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    const current = primes[shownK - 1];
+    primeVal.textContent = `#${shownK} · p = ${current.n}`;
+    primeReadout.textContent = `#${shownK} / ${PRIME_COUNT}`;
+    valueReadout.textContent = String(current.n);
+    ringReadout.textContent = `R${current.ring} · S${current.spoke}`;
 
-    if (Math.abs(twistDeg - lastTwistBuilt) > 0.001) {
-      rebuildPositions(twistDeg);
-      lastTwistBuilt = twistDeg;
-    }
-
-    const maxN = Math.round(smoothMaxN);
-    const ring = ringOfN(maxN);
-    const primeCount = countPrimesUpTo(maxN);
-    const twinCount = countTwinsUpTo(maxN);
-
-    growthVal.textContent = `N = ${maxN.toLocaleString()} · Ring ${ring.toLocaleString()}`;
-    speedVal.textContent = `${Math.round(speedFromSlider(parseFloat(speedSlider.value))).toLocaleString()} N/s`;
-    twistVal.textContent = `${twistDeg.toFixed(1)}°`;
-    zoomVal.textContent = `${smoothZoom.toFixed(2)}×`;
-    wireVal.textContent = smoothWire.toFixed(2);
-    hueVal.textContent = `${Math.round(smoothHue)}°`;
-    teleRing.textContent = `${ring.toLocaleString()} · ${maxN.toLocaleString()}`;
-    telePrimes.textContent = primeCount.toLocaleString();
-    teleTwins.textContent = String(twinCount);
-    if (twistDeg < 0.05) teleTwist.textContent = "0.0° · straight ladder";
-    else teleTwist.textContent = `${twistDeg.toFixed(1)}° · ~${(360 / twistDeg).toFixed(1)} r/turn`;
-    growthBar.style.width = `${((maxN - 1) / (MAX_N - 1) * 100).toFixed(2)}%`;
-
-    const bg = ctx.createRadialGradient(width * 0.5, height * 0.46, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
-    bg.addColorStop(0, "#111c33");
-    bg.addColorStop(1, "#060a12");
-    ctx.fillStyle = bg;
+    ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
 
     const topHud = document.querySelector(".hud-top").getBoundingClientRect();
     const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
-    const collapsed = document.body.classList.contains("hud-collapsed");
     const stageTop = Math.max(8, topHud.bottom + 8);
-    const stageBot = collapsed ? height - 8 : Math.min(height - 8, botHud.top - 8);
-    placeFloatingButtons(stageBot);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    stageCx = width * 0.5;
+    stageCy = (stageTop + stageBot) * 0.5;
+    const builtK = clamp(smoothK, 1, PRIME_COUNT);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 1, PRIME_COUNT);
+    const topRing = primes[Math.min(PRIME_COUNT, Math.ceil(builtK)) - 1].ring;
+    const targetVisHeight = Math.max(MIN_VIS_RINGS, topRing - 1) * RING_SPACING;
+    visHeight += (targetVisHeight - visHeight) * lerp;
+    lookY += (visHeight * 0.5 - lookY) * lerp;
+
+    const availW = Math.max(140, width - 24);
+    const availH = Math.max(140, stageBot - stageTop);
+    const depth = FOV / (FOV + CAM_DIST);
+    const fitH = (availH * 0.78) / Math.max(1, visHeight * depth);
+    const fitW = (availW * 0.62) / Math.max(1, RADIUS * 2.35 * depth);
+    stageScale = Math.min(fitH, fitW);
 
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
-    const lineAlpha = clamp(0.22 + smoothWire * 0.28, 0.18, 0.95);
-    const nodeAlpha = clamp(0.55 + smoothWire * 0.16, 0.5, 1);
+    drawBaseRing();
+    drawPillarGuides(Math.max(visHeight, (topRing - 1) * RING_SPACING));
 
-    if (showAxis) {
-      const y0 = 0;
-      const y1 = (ring - 1) * RING_SPACING;
-      const a = projectPoint(0, y0, 0);
-      const b = projectPoint(0, y1, 0);
-      ctx.save();
-      ctx.setLineDash([5, 6]);
-      ctx.strokeStyle = `rgba(148, 163, 184, ${0.22 + 0.12 * lineAlpha})`;
-      ctx.lineWidth = Math.max(0.6, smoothWire * 0.7);
-      ctx.beginPath();
-      ctx.moveTo(a.px, a.py);
-      ctx.lineTo(b.px, b.py);
-      ctx.stroke();
-      ctx.restore();
-
-      drawRing(1, twistDeg, 0.28, "rgba(148, 163, 184, ALPHA)");
-      if (maxN >= CEILING_N) {
-        drawRing(CEILING_RING, twistDeg, 0.55, "rgba(56, 189, 248, ALPHA)");
-        const mark = projectPoint(0, (CEILING_RING - 1) * RING_SPACING, 0);
-        if (smoothZoom > 0.08) {
-          ctx.font = "700 10px sans-serif";
-          ctx.fillStyle = "rgba(125, 211, 252, 0.9)";
-          ctx.textAlign = "left";
-          ctx.fillText("Ring 12 · N = 144", mark.px + 8, mark.py - 8);
-        }
-      }
-      if (maxN >= LOCK_N) {
-        drawRing(LOCK_RING, twistDeg, 0.7, "rgba(251, 191, 36, ALPHA)");
-        const mark = projectPoint(0, (LOCK_RING - 1) * RING_SPACING, 0);
-        if (smoothZoom > 0.08) {
-          ctx.font = "700 10px sans-serif";
-          ctx.fillStyle = "rgba(251, 191, 36, 0.95)";
-          ctx.textAlign = "left";
-          ctx.fillText("Ring 492 · #777 = 5903", mark.px + 8, mark.py - 8);
-        }
-      }
-      drawRing(ring, twistDeg, 0.34, "rgba(226, 232, 240, ALPHA)");
-    }
-
-    projCache = [];
     const visible = [];
-    for (let i = 0; i < primeCount; i++) {
+    for (let i = 0; i < wholeK; i++) {
       const p = primes[i];
-      const pr = projectPoint(p.x, p.y, p.z);
-      const nd = {
-        n: p.n, k: p.k, spoke: p.spoke, ring: p.ring, isTwin: p.isTwin, note: p.note,
-        px: pr.px, py: pr.py, z: pr.z, scale: pr.scale, r: 0
-      };
-      visible.push(nd);
+      const pr = project3D(p.x, p.y, p.z);
+      visible.push({ ...p, ...pr });
     }
 
-    if (showJumps && visible.length > 1) {
-      ctx.lineWidth = Math.max(0.45, smoothWire * 0.72);
-      for (let i = 0; i < visible.length - 1; i++) {
-        const a = visible[i], b = visible[i + 1];
-        const twin = b.n - a.n === 2;
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py);
-        ctx.lineTo(b.px, b.py);
-        ctx.strokeStyle = twin
-          ? `rgba(251, 191, 36, ${(0.55 * lineAlpha).toFixed(3)})`
-          : `rgba(125, 211, 252, ${(0.28 * lineAlpha).toFixed(3)})`;
-        ctx.stroke();
-      }
+    let growTo = null;
+    if (wholeK < PRIME_COUNT && builtK > wholeK) {
+      const a = primes[wholeK - 1];
+      const b = primes[wholeK];
+      const t = builtK - wholeK;
+      growTo = project3D(
+        a.x + (b.x - a.x) * t,
+        a.y + (b.y - a.y) * t,
+        a.z + (b.z - a.z) * t
+      );
     }
 
-    if (showStrands) {
-      [1, 5, 7, 11].forEach((spoke) => {
-        const strand = bySpoke[spoke];
-        ctx.beginPath();
-        let started = false;
-        let lastNd = null;
-        for (let i = 0; i < strand.length; i++) {
-          const p = strand[i];
-          if (p.n > maxN) break;
-          const pr = projectPoint(p.x, p.y, p.z);
-          if (!started) { ctx.moveTo(pr.px, pr.py); started = true; }
-          else ctx.lineTo(pr.px, pr.py);
-          lastNd = pr;
-        }
-        if (!started || !lastNd) return;
-        const col = displayColor(spoke, 1, lastNd.z, smoothHue, lineAlpha);
-        ctx.strokeStyle = rgbaOf(col);
-        ctx.lineWidth = Math.max(0.55, smoothWire * 1.15);
-        ctx.stroke();
-      });
-    }
-
-    if (showRungs) {
-      ctx.lineWidth = Math.max(0.5, smoothWire * 0.95);
-      ctx.strokeStyle = `rgba(251, 191, 36, ${(0.62 * lineAlpha).toFixed(3)})`;
+    if (visible.length > 1 || growTo) {
       ctx.beginPath();
-      for (let i = 0; i < visible.length - 1; i++) {
-        const a = visible[i];
-        const b = visible[i + 1];
-        if (b.n - a.n !== 2) continue;
-        ctx.moveTo(a.px, a.py);
-        ctx.lineTo(b.px, b.py);
+      ctx.moveTo(visible[0].px, visible[0].py);
+      for (let i = 1; i < visible.length; i++) {
+        ctx.lineTo(visible[i].px, visible[i].py);
       }
+      if (growTo) ctx.lineTo(growTo.px, growTo.py);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.78)";
+      ctx.lineWidth = 1.85;
       ctx.stroke();
     }
 
-    const showLabels = smoothZoom >= 6.4;
-    const baseR = clamp(1.15 * smoothWire, 0.7, 3.4);
     const sorted = visible.slice().sort((a, b) => b.z - a.z);
-    const placedLabels = [];
     for (let i = 0; i < sorted.length; i++) {
       const nd = sorted[i];
-      const r = Math.max(0.55, baseR * nd.scale);
-      nd.r = r;
-      if (nd.px < -20 || nd.py < -20 || nd.px > width + 20 || nd.py > height + 20) continue;
-      const col = displayColor(nd.spoke, nd.ring, nd.z, smoothHue, nodeAlpha);
+      const isCurrent = nd.k === wholeK && !growTo;
+      const r = clamp(
+        (isCurrent ? 5.0 : 3.4) * Math.min(nd.scale, 1.25),
+        isCurrent ? 3.8 : 2.4,
+        isCurrent ? 8.2 : 5.8
+      );
       ctx.beginPath();
       ctx.arc(nd.px, nd.py, r, 0, TWO_PI);
-      ctx.fillStyle = rgbaOf(col);
+      ctx.fillStyle = SPOKE_COLOR[nd.spoke] || "#e2e8f0";
       ctx.fill();
-      if (nd.n === LOCK_N && maxN >= LOCK_N) {
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = "#070b14";
+      ctx.stroke();
+      if (isCurrent) {
         ctx.beginPath();
         ctx.arc(nd.px, nd.py, r + 3.2, 0, TWO_PI);
-        ctx.strokeStyle = "rgba(251, 191, 36, 0.95)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
+        ctx.lineWidth = 1.3;
         ctx.stroke();
+        ctx.font = "700 11px sans-serif";
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(String(nd.n), nd.px, nd.py - r - 5);
       }
-      if (showLabels && nd.z < 40 && r > 1.6) {
-        const lx = nd.px;
-        const ly = nd.py - r - 2;
-        const crowded = placedLabels.some((p) => Math.hypot(p.x - lx, p.y - ly) < 28);
-        if (!crowded) {
-          ctx.font = "600 9px sans-serif";
-          ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "bottom";
-          ctx.fillText(String(nd.n), lx, ly);
-          placedLabels.push({ x: lx, y: ly });
-        }
-      }
-    }
-    projCache = visible;
-    visible.forEach((nd) => { nd.r = Math.max(0.55, baseR * nd.scale); });
-
-    const legendIds = ["legS1", "legS5", "legS7", "legS11"];
-    for (let s = 0; s < 4; s++) {
-      const c = displayColor(STRANDS[s].spoke, 1, -40, smoothHue, 1);
-      const el = document.getElementById(legendIds[s]);
-      if (el) el.style.background = `rgb(${c.r}, ${c.g}, ${c.b})`;
-    }
-    colorModeSwatch.style.background = document.getElementById("legS1")?.style.background || "#3b82f6";
-
-    if (pinnedPrime) {
-      const live = visible.find((p) => p.n === pinnedPrime.n);
-      if (live) updateReadout(live, live.px, live.py);
-    } else if (hoverPrime) {
-      const live = visible.find((p) => p.n === hoverPrime.n);
-      if (live) updateReadout(live, live.px, live.py);
     }
 
     requestAnimationFrame(frame);
   }
 
-  refreshZoomMin();
-  setZoom(DEFAULT_ZOOM, true);
-  zoomSlider.value = String(sliderFromZoom(DEFAULT_ZOOM));
-  setView("side", true);
-  centerOnChain(MAX_N, true);
-  if (window.innerWidth <= 860) {
-    document.body.classList.add("hud-collapsed");
-    hudToggle.textContent = "Show HUD";
-  }
-  updateColorModeBtn();
-  updatePlayBtn();
   requestAnimationFrame(frame);
 })();
 </script>
