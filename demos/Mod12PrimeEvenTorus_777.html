@@ -177,6 +177,52 @@
     height: 7px;
     background: rgba(56, 189, 248, 0.7);
   }
+  .slider-wrap.has-poloidal-ticks {
+    padding-bottom: 18px;
+  }
+  .tick-row.poloidal-ticks {
+    height: 16px;
+  }
+  .tick-row.poloidal-ticks i {
+    height: 5px;
+    background: rgba(148, 163, 184, 0.42);
+  }
+  .tick-row.poloidal-ticks i.major {
+    height: 9px;
+    background: rgba(56, 189, 248, 0.82);
+  }
+  .tick-row.poloidal-ticks i b {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    font-weight: 600;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 1;
+    color: rgba(148, 163, 184, 0.78);
+    white-space: nowrap;
+  }
+  .tick-row.poloidal-ticks i.edge-start b {
+    left: 0;
+    transform: none;
+  }
+  .tick-row.poloidal-ticks i.edge-end b {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  .tick-row.poloidal-ticks i.on {
+    background: #7dd3fc;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.72);
+  }
+  .tick-row.poloidal-ticks i.on b {
+    color: #7dd3fc;
+  }
+  .ctrl label span.poloidal-lock {
+    color: #7dd3fc;
+  }
   .toggle-row {
     display: flex;
     justify-content: space-between;
@@ -294,6 +340,8 @@
     }
     .hud-bottom .card { width: 100%; gap: 6px; }
     input[type="range"] { height: 26px; }
+    .slider-wrap.has-poloidal-ticks { padding-bottom: 20px; }
+    .tick-row.poloidal-ticks i b { font-size: 8px; top: 10px; }
     button.ladder-btn,
     button.seg-btn,
     button.hud-btn { min-height: 38px; }
@@ -393,8 +441,11 @@
       <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
     </div>
     <div class="ctrl">
-      <label>Poloidal <span id="poloidalVal">0.78</span></label>
-      <input type="range" id="poloidalSlider" min="0" max="1" step="0.01" value="0.78" />
+      <label>Poloidal <span id="poloidalVal">9.00 turns · lock</span></label>
+      <div class="slider-wrap has-poloidal-ticks">
+        <input type="range" id="poloidalSlider" min="1" max="12" step="0.05" value="9" />
+        <div class="tick-row poloidal-ticks" id="poloidalTicks" aria-hidden="true"></div>
+      </div>
     </div>
     <div class="view-row">
       <span class="view-label">View</span>
@@ -472,6 +523,7 @@
   const ringReadout = document.getElementById("ringReadout");
   const formReadout = document.getElementById("formReadout");
   const primeTicks = document.getElementById("primeTicks");
+  const poloidalTicks = document.getElementById("poloidalTicks");
 
   let width = 0, height = 0, dpr = 1;
   function resize() {
@@ -620,12 +672,68 @@
     primeTicks.appendChild(el);
   })();
 
+  const POLOIDAL_MIN = 1;
+  const POLOIDAL_MAX = 12;
+  const POLOIDAL_STEP = 0.05;
+  const POLOIDAL_SNAP = 0.08;
+  const POLOIDAL_DEFAULT = 9;
+
+  function roundPoloidal(val) {
+    return Number((Math.round(val / POLOIDAL_STEP) * POLOIDAL_STEP).toFixed(2));
+  }
+
+  function nearestSymmetryLock(val) {
+    return Math.round(val * 2) / 2;
+  }
+
+  function isSymmetryLock(val) {
+    return Math.abs(val * 2 - Math.round(val * 2)) < 1e-9;
+  }
+
+  function snapPoloidal(val) {
+    const lock = nearestSymmetryLock(val);
+    if (lock >= POLOIDAL_MIN && lock <= POLOIDAL_MAX && Math.abs(val - lock) <= POLOIDAL_SNAP + 1e-9) {
+      return lock;
+    }
+    return val;
+  }
+
+  function poloidalTickLeft(turns) {
+    return ((turns - POLOIDAL_MIN) / (POLOIDAL_MAX - POLOIDAL_MIN)) * 100;
+  }
+
+  (function buildPoloidalTicks() {
+    for (let n = 2; n <= 24; n++) {
+      const turns = n / 2;
+      const el = document.createElement("i");
+      el.style.left = poloidalTickLeft(turns) + "%";
+      el.dataset.turns = String(turns);
+      if (n % 2 === 0) {
+        el.className = "major";
+        if (turns === POLOIDAL_MIN) el.classList.add("edge-start");
+        if (turns === POLOIDAL_MAX) el.classList.add("edge-end");
+        const lab = document.createElement("b");
+        lab.textContent = String(turns);
+        el.appendChild(lab);
+      }
+      poloidalTicks.appendChild(el);
+    }
+  })();
+
+  function syncPoloidalTicks(turns) {
+    const ticks = poloidalTicks.children;
+    for (let i = 0; i < ticks.length; i++) {
+      const tickTurns = parseFloat(ticks[i].dataset.turns);
+      ticks[i].classList.toggle("on", Math.abs(tickTurns - turns) < 1e-9);
+    }
+  }
+
   const params = new URLSearchParams(location.search);
   let targetK = clamp(parseInt(params.get("k") || primeSlider.value, 10) || 144, 1, PRIME_COUNT);
   primeSlider.value = String(targetK);
   let smoothK = targetK;
   let twistDeg = 0;
-  let poloidal = 0.78;
+  let poloidalTurns = POLOIDAL_DEFAULT;
   let showLines = true;
   let viewMode = "both";
   let targetZoom = 1;
@@ -715,15 +823,24 @@
     setTwist(parseFloat(e.target.value));
   });
 
-  function setPoloidal(val) {
-    poloidal = clamp(Math.round(val * 100) / 100, 0, 1);
-    poloidalSlider.value = String(poloidal);
-    poloidalVal.textContent = poloidal.toFixed(2);
+  function setPoloidal(val, snap) {
+    const parsed = Number(val);
+    let next = Number.isFinite(parsed) ? parsed : POLOIDAL_DEFAULT;
+    next = clamp(roundPoloidal(next), POLOIDAL_MIN, POLOIDAL_MAX);
+    if (snap) next = snapPoloidal(next);
+    poloidalTurns = next;
+    poloidalSlider.value = String(poloidalTurns);
+    const locked = isSymmetryLock(poloidalTurns);
+    poloidalVal.textContent = poloidalTurns.toFixed(2) + " turns" + (locked ? " · lock" : "");
+    poloidalVal.classList.toggle("poloidal-lock", locked);
+    syncPoloidalTicks(poloidalTurns);
   }
 
   poloidalSlider.addEventListener("input", (e) => {
-    setPoloidal(parseFloat(e.target.value));
+    setPoloidal(parseFloat(e.target.value), true);
   });
+
+  setPoloidal(POLOIDAL_DEFAULT, false);
 
   function setLines(on) {
     showLines = !!on;
@@ -871,7 +988,7 @@
 
   if (params.get("view")) setView(params.get("view"));
   if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
-  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
+  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")), false);
   if (params.get("lines") === "0") setLines(false);
   if (params.get("k")) applyPrime(parseInt(params.get("k"), 10), true);
   if (params.get("merge") === "1" && mergeUnlocked(targetK)) startTorusAnim(true);
@@ -996,11 +1113,11 @@
   }
 
   function torusShape() {
-    const p = poloidal;
+    const turns = poloidalTurns;
+    const p = (turns - 1) / 11;
     const rMinor = lerp(46, 58, p);
     const aspect = lerp(2.55, 1.06, p);
     const rMajor = rMinor * aspect;
-    const turns = lerp(1.15, 12, p);
     return { rMinor, rMajor, turns };
   }
 
@@ -1658,7 +1775,7 @@
         torusMorph,
         viewMode,
         showLines,
-        poloidal,
+        poloidal: poloidalTurns,
         twistDeg,
         pulseCount: pulses.length,
         mergeDisabled: mergeBtn.disabled,
