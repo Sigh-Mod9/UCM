@@ -466,7 +466,7 @@
     { id: "depth", label: "Color: Depth" }
   ];
   const VIEW_34 = { rotX: 0.62, rotY: 0.25 };
-  const VIEW_TOP = { rotX: 1.54, rotY: 0.25 };
+  const VIEW_TOP = { rotX: Math.PI / 2, rotY: 0.25 };
   const DRAG_SENS = 0.0135;
   const PINCH_SENS = 1.22;
 
@@ -880,22 +880,93 @@
     return `${c.r >> 3},${c.g >> 3},${c.b >> 3},${Math.round(c.a * 12)}`;
   }
 
+  const MODULUS = 12;
+  const SPOKE_STEP_DEG = 30;
+  const STRATA = 9;
+  const CLOSURE_TURNS = 144;
+  const PRIME_777 = 5903;
+  const EVEN_SEAL = 5904;
   const MIN_NODES = 144;
   const SAMPLES_PER_TURN = 28;
   const MAX_NODES = 4320;
   const TWO_PI = Math.PI * 2;
-  const CLOSE_EPS = 0.02;
+  const SNAP_EPS = 1e-4;
+  const TURN_EPS = 1e-12;
 
-  function closedWinding(turns) {
-    const nearest = Math.round(turns);
-    return Math.abs(turns - nearest) < CLOSE_EPS ? nearest : turns;
+  function ringOf(n) {
+    return Math.floor((n - 1) / MODULUS) + 1;
+  }
+
+  const RING_COUNT = ringOf(PRIME_777);
+  const RING_SPAN = RING_COUNT - 1;
+  const SEAL_GROUPS = EVEN_SEAL / CLOSURE_TURNS;
+
+  function spokeAngle(spoke) {
+    return (spoke * SPOKE_STEP_DEG) * Math.PI / 180;
+  }
+
+  function isExactTurn(turns) {
+    return Math.abs(turns - Math.round(turns)) < TURN_EPS;
+  }
+
+  function lockedWinding(turns) {
+    return isExactTurn(turns) ? Math.round(turns) : turns;
+  }
+
+  function sealClosed(winding) {
+    return isExactTurn(winding)
+      && ringOf(PRIME_777) === RING_COUNT
+      && ringOf(EVEN_SEAL) === RING_COUNT
+      && EVEN_SEAL === SEAL_GROUPS * CLOSURE_TURNS;
+  }
+
+  function torusXYZ(u, v, majorR, minorR) {
+    const cx = majorR + minorR * Math.cos(v);
+    return {
+      x: cx * Math.cos(u),
+      y: minorR * Math.sin(v),
+      z: cx * Math.sin(u)
+    };
+  }
+
+  function snapSmooth(current, target) {
+    return Math.abs(target - current) <= SNAP_EPS ? target : current;
+  }
+
+  function alignModulus(nodes) {
+    const n = Math.max(MODULUS, nodes);
+    const rem = n % MODULUS;
+    return rem === 0 ? n : n + (MODULUS - rem);
+  }
+
+  function symmetricDivisorStride(nodes, targetStride) {
+    const n = Math.max(1, Math.round(nodes));
+    const half = n / 2;
+    const target = Math.max(1, targetStride);
+    let best = 1;
+    let bestErr = Infinity;
+    const consider = (d) => {
+      if (!(d >= 1) || n % d !== 0) return;
+      if (n % 2 === 0 && Math.abs(half - Math.round(half)) < TURN_EPS && Math.round(half) % d !== 0) return;
+      const err = Math.abs(d - target);
+      if (err < bestErr - TURN_EPS || (Math.abs(err - bestErr) <= TURN_EPS && d < best)) {
+        best = d;
+        bestErr = err;
+      }
+    };
+    for (let d = 1; d * d <= n; d++) {
+      if (n % d === 0) {
+        consider(d);
+        consider(n / d);
+      }
+    }
+    return best;
   }
 
   function strandNodeCount(turns) {
     const absTurns = Math.max(1, Math.abs(turns));
     const nearest = Math.max(1, Math.round(absTurns));
-    const closed = Math.abs(absTurns - nearest) < CLOSE_EPS;
-    if (closed) {
+    if (isExactTurn(absTurns)) {
       let perTurn = Math.max(SAMPLES_PER_TURN, Math.ceil(MIN_NODES / nearest));
       if (perTurn % 2) perTurn += 1;
       let nodes = perTurn * nearest;
@@ -903,10 +974,13 @@
         perTurn -= 2;
         nodes = perTurn * nearest;
       }
-      return nodes;
+      nodes = alignModulus(nodes);
+      if (nodes > MAX_NODES) nodes -= MODULUS;
+      return Math.max(MIN_NODES, nodes);
     }
     let nodes = Math.max(MIN_NODES, Math.ceil(absTurns * SAMPLES_PER_TURN));
     if (nodes % 2) nodes += 1;
+    nodes = alignModulus(nodes);
     return Math.min(nodes, MAX_NODES);
   }
 
@@ -929,12 +1003,12 @@
     const dt = Math.min(rawDt, 0.05);
 
     const lerp = 1 - Math.exp(-12 * dt);
-    smoothFreqSlider += (targetFreqSlider - smoothFreqSlider) * lerp;
-    smoothTurns += (targetTurns - smoothTurns) * lerp;
-    smoothPoloidal += (targetPoloidal - smoothPoloidal) * lerp;
-    smoothZoom += (targetZoom - smoothZoom) * lerp;
-    smoothWire += (targetWire - smoothWire) * lerp;
-    smoothHue += (targetHue - smoothHue) * lerp;
+    smoothFreqSlider = snapSmooth(smoothFreqSlider + (targetFreqSlider - smoothFreqSlider) * lerp, targetFreqSlider);
+    smoothTurns = snapSmooth(smoothTurns + (targetTurns - smoothTurns) * lerp, targetTurns);
+    smoothPoloidal = snapSmooth(smoothPoloidal + (targetPoloidal - smoothPoloidal) * lerp, targetPoloidal);
+    smoothZoom = snapSmooth(smoothZoom + (targetZoom - smoothZoom) * lerp, targetZoom);
+    smoothWire = snapSmooth(smoothWire + (targetWire - smoothWire) * lerp, targetWire);
+    smoothHue = snapSmooth(smoothHue + (targetHue - smoothHue) * lerp, targetHue);
 
     if (autoSpin && !paused && !cameraDragging) {
       targetOrient = quatNormalize(quatMul(quatFromAxisAngle(0, 1, 0, 0.22 * dt), targetOrient));
@@ -947,10 +1021,11 @@
     const saturation = Math.min(1, Math.max(0, (smoothFreqSlider - 28) / 72));
 
     if (!paused) {
-      phase += TWO_PI * hz * dt;
+      phase = (phase + TWO_PI * hz * dt) % TWO_PI;
     }
 
-    const rawWave = 0.5 * (1 - Math.cos(phase));
+    const halfPhase = phase * 0.5;
+    const rawWave = Math.sin(halfPhase) * Math.sin(halfPhase);
     const envelope = rawWave * (1 - saturation * 0.84) + saturation * 0.84;
 
     const hzLabel = hz >= 180 ? `${hz.toFixed(0)} Hz (c)` : `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
@@ -962,8 +1037,8 @@
     wireVal.textContent = `${smoothWire.toFixed(2)} px`;
     hueVal.textContent = `${Math.round(smoothHue)}°`;
 
-    const strataStep = Math.min(9, Math.floor(envelope * 9.999));
-    strataReadout.textContent = `${envelope.toFixed(2)} · ${strataStep}/9`;
+    const strataStep = envelope >= 1 ? STRATA : Math.min(STRATA, Math.floor(envelope * STRATA));
+    strataReadout.textContent = `${envelope.toFixed(2)} · ${strataStep}/${STRATA}`;
     phaseBar.style.width = `${(envelope * 100).toFixed(1)}%`;
 
     if (saturation > 0.85) {
@@ -1002,8 +1077,8 @@
     ctx.lineCap = "round";
 
     ctx.lineWidth = 1;
-    for (let s = 1; s <= 9; s++) {
-      const sr = (baseRadius * (1 + smoothPoloidal)) * (s / 9);
+    for (let s = 1; s <= STRATA; s++) {
+      const sr = (baseRadius * (1 + smoothPoloidal)) * (s / STRATA);
       const isSpine = (s === 3 || s === 6 || s === 9);
       ctx.strokeStyle = isSpine
         ? `rgba(234, 179, 8, ${0.08 + 0.08 * envelope})`
@@ -1037,21 +1112,20 @@
       ctx.restore();
     }
 
-    const winding = closedWinding(smoothTurns);
+    const winding = lockedWinding(smoothTurns);
     const NODES = strandNodeCount(winding);
-    const closed = Math.abs(winding - Math.round(winding)) < 1e-9;
+    const closed = sealClosed(winding);
     const strandPts = strands.map((st) => {
       const pts = new Array(NODES + 1);
-      const spokeOffset = (st.spoke / 12) * TWO_PI;
+      const theta = spokeAngle(st.spoke);
       const last = closed ? NODES - 1 : NODES;
       for (let i = 0; i <= last; i++) {
-        const u = (i / NODES) * TWO_PI;
-        const v = winding * u + spokeOffset;
-        const rRing = majorR + minorR * Math.cos(v);
-        const x = rRing * Math.cos(u);
-        const z = rRing * Math.sin(u);
-        const y = minorR * Math.sin(v);
-        pts[i] = project3D(x, y, z, orient, fov, cx, cy);
+        const t = i / NODES;
+        const ring = 1 + t * RING_SPAN;
+        const u = ((ring - 1) / RING_SPAN) * TWO_PI;
+        const v = theta + t * TWO_PI * winding;
+        const xyz = torusXYZ(u, v, majorR, minorR);
+        pts[i] = project3D(xyz.x, xyz.y, xyz.z, orient, fov, cx, cy);
         pts[i].u = u;
         pts[i].v = v;
       }
@@ -1062,7 +1136,10 @@
     });
 
     const chordAlpha = 0.08 + 0.26 * envelope;
-    const chordStep = Math.max(2, 2 * Math.round(NODES / 144));
+    const chordStep = symmetricDivisorStride(
+      NODES,
+      Math.max(2, 2 * Math.round(NODES / CLOSURE_TURNS))
+    );
     ctx.lineWidth = Math.max(0.45, smoothWire * 0.72);
     ctx.strokeStyle = `rgba(250, 204, 21, ${chordAlpha.toFixed(3)})`;
     ctx.beginPath();
@@ -1072,7 +1149,7 @@
       ctx.moveTo(p5.x, p5.y);
       ctx.lineTo(p7.x, p7.y);
 
-      const iOdd = Math.min(i + 1, NODES - 1);
+      const iOdd = (i + 1) % NODES;
       const p1 = strandPts[0][iOdd];
       const p11 = strandPts[3][iOdd];
       ctx.moveTo(p1.x, p1.y);
@@ -1082,7 +1159,7 @@
 
     const wire = smoothWire * (1 + 0.28 * saturation);
     const dotR = Math.max(0.45, smoothWire * 0.95) * (0.82 + 0.28 * envelope);
-    const dotStride = Math.max(2, Math.round(NODES / 96));
+    const dotStride = symmetricDivisorStride(NODES, Math.max(2, Math.round(NODES / 96)));
     const modeId = currentColorMode().id;
     const flatColor = modeId === "classic" || modeId === "rgb";
     for (let s = 0; s < strands.length; s++) {
