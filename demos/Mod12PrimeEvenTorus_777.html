@@ -1819,7 +1819,7 @@
 
     drawSelectedNode(dense);
 
-    if (showDots() && showShell() && evenCeil >= 12) {
+    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
       const lastEven = evenNodes[evenCeil / 2 - 1];
       if (lastEven && lastEven.spoke === 0) {
         const xyz = evenPoint(lastEven);
