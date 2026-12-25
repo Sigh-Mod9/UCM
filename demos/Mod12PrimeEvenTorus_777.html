@@ -144,10 +144,6 @@
     color: #38bdf8;
     font-variant-numeric: tabular-nums;
   }
-  .slider-wrap {
-    position: relative;
-    padding-bottom: 8px;
-  }
   input[type="range"] {
     width: 100%;
     accent-color: #38bdf8;
@@ -157,25 +153,21 @@
     border-radius: 4px;
     touch-action: none;
   }
-  .tick-row {
-    position: absolute;
-    left: 7px;
-    right: 7px;
-    bottom: 0;
-    height: 7px;
-    pointer-events: none;
+  .depth-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: stretch;
   }
-  .tick-row i {
-    position: absolute;
-    top: 0;
-    width: 1px;
-    height: 6px;
-    background: rgba(148, 163, 184, 0.55);
-    transform: translateX(-50%);
+  .stepper.depth-stepper {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
   }
-  .tick-row i.major {
-    height: 7px;
-    background: rgba(56, 189, 248, 0.7);
+  .step-count.depth-count {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .step-seg {
+    min-width: 108px;
   }
   .toggle-row {
     display: flex;
@@ -362,6 +354,7 @@
     }
     .hud-bottom .card { width: 100%; gap: 6px; }
     input[type="range"] { height: 26px; }
+    .depth-row { grid-template-columns: 1fr; gap: 6px; }
     .stepper {
       min-height: 44px;
       grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -373,6 +366,8 @@
       font-size: 22px;
     }
     .step-count { font-size: 13px; }
+    .step-count.depth-count { font-size: 11px; }
+    .step-seg { min-width: 0; width: 100%; }
     button.ladder-btn,
     button.seg-btn,
     button.hud-btn { min-height: 38px; }
@@ -461,10 +456,21 @@
 <div class="hud-bottom">
   <div class="card">
     <div class="ctrl">
-      <label>Depth #1 → #777 <span id="primeVal">#144 · p = 827 · even 828</span></label>
-      <div class="slider-wrap">
-        <input type="range" id="primeSlider" min="1" max="777" step="1" value="144" />
-        <div class="tick-row" id="primeTicks" aria-hidden="true"></div>
+      <label>Depth #1 → #777</label>
+      <div class="depth-row">
+        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Depth node">
+          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous depth node">‹</button>
+          <div class="step-readout" aria-live="polite">
+            <span class="step-kicker">Node</span>
+            <span class="step-count depth-count" id="primeVal">#144 / 777 · p = 827 · even 828</span>
+          </div>
+          <button type="button" class="step-btn" id="depthNext" aria-label="Next depth node">›</button>
+        </div>
+        <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
+          <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
+          <button type="button" class="seg-btn" data-step="12" role="tab" aria-selected="false">12</button>
+          <button type="button" class="seg-btn" data-step="259" role="tab" aria-selected="false">259</button>
+        </div>
       </div>
     </div>
     <div class="ctrl">
@@ -534,8 +540,10 @@
 
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d");
-  const primeSlider = document.getElementById("primeSlider");
   const twistSlider = document.getElementById("twistSlider");
+  const depthPrev = document.getElementById("depthPrev");
+  const depthNext = document.getElementById("depthNext");
+  const stepSeg = document.getElementById("stepSeg");
   const poloidalPrev = document.getElementById("poloidalPrev");
   const poloidalNext = document.getElementById("poloidalNext");
   const poloidalCount = document.getElementById("poloidalCount");
@@ -548,7 +556,6 @@
   const valueReadout = document.getElementById("valueReadout");
   const ringReadout = document.getElementById("ringReadout");
   const formReadout = document.getElementById("formReadout");
-  const primeTicks = document.getElementById("primeTicks");
 
   let width = 0, height = 0, dpr = 1;
   function resize() {
@@ -690,21 +697,14 @@
     return (globalRing - 1) * RING_SPACING;
   }
 
-  (function buildTicks() {
-    const el = document.createElement("i");
-    el.style.left = "100%";
-    el.className = "major";
-    primeTicks.appendChild(el);
-  })();
-
   const POLOIDAL_MIN = 1;
   const POLOIDAL_MAX = 12;
   const POLOIDAL_DEFAULT = 9;
 
   const params = new URLSearchParams(location.search);
-  let targetK = clamp(parseInt(params.get("k") || primeSlider.value, 10) || 144, 1, PRIME_COUNT);
-  primeSlider.value = String(targetK);
+  let targetK = clamp(parseInt(params.get("k") || "144", 10) || 144, 1, PRIME_COUNT);
   let smoothK = targetK;
+  let depthStep = 1;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
   let showLines = true;
@@ -765,17 +765,67 @@
     syncMergeButton();
   }
 
+  function depthReadout(k) {
+    const current = primes[k - 1];
+    return `#${k} / ${PRIME_COUNT} · p = ${current.n} · even ${evenCeilingForPrime(current.n)}`;
+  }
+
+  function syncDepthStepper() {
+    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    primeVal.textContent = depthReadout(k);
+    depthPrev.disabled = k <= 1;
+    depthNext.disabled = k >= PRIME_COUNT;
+    depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
+    depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
+  }
+
   function applyPrime(k, snap) {
     targetK = clamp(Math.round(k), 1, PRIME_COUNT);
-    primeSlider.value = String(targetK);
     if (snap) smoothK = targetK;
     if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
+    syncDepthStepper();
     syncMergeButton();
   }
 
-  primeSlider.addEventListener("input", () => {
-    applyPrime(parseInt(primeSlider.value, 10), false);
+  function setDepthStep(step) {
+    const next = step === 12 || step === 259 ? step : 1;
+    depthStep = next;
+    const buttons = stepSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = parseInt(buttons[i].getAttribute("data-step"), 10) === depthStep;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function stepDepth(dir) {
+    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    let next = k + dir * depthStep;
+    if (depthStep === 259 && dir > 0 && k === 1) next = 259;
+    applyPrime(next, false);
+  }
+
+  depthPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthPrev.disabled) return;
+    stepDepth(-1);
   });
+
+  depthNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthNext.disabled) return;
+    stepDepth(1);
+  });
+
+  stepSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setDepthStep(parseInt(btn.getAttribute("data-step"), 10));
+  });
+
+  setDepthStep(1);
+  syncDepthStepper();
 
   function setTwist(val) {
     twistDeg = clamp(Math.round(val * 10) / 10, 0, 180);
@@ -1425,6 +1475,7 @@
         viewMode,
         showLines,
         poloidal: poloidalStep,
+        depthStep,
         twistDeg,
         effectiveTwistDeg: effectiveTwistDeg(),
         lockedTwistTurns: lockedTwistTurns(),
@@ -1438,6 +1489,7 @@
       };
     },
     setDepth(k) { applyPrime(k, true); },
+    setDepthStep,
     setView,
     setLines,
     setPoloidal,
@@ -1511,7 +1563,7 @@
     const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
     const current = primes[shownK - 1];
     const evenCeil = evenCeilingForPrime(current.n);
-    primeVal.textContent = `#${shownK} · p = ${current.n} · even ${evenCeil}`;
+    primeVal.textContent = depthReadout(shownK);
     primeReadout.textContent = `#${shownK} / ${PRIME_COUNT}`;
     valueReadout.textContent = String(current.n);
     ringReadout.textContent = `R${current.ring} · S${current.spoke}`;
