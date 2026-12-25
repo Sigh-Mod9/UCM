@@ -94,26 +94,6 @@
     margin-right: 4px;
   }
 
-  .readout-grid {
-    display: grid;
-    grid-template-columns: repeat(4, auto);
-    gap: 10px;
-    text-align: right;
-  }
-  .metric-label {
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: #64748b;
-  }
-  .metric-val {
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: #f1f5f9;
-    margin-top: 1px;
-  }
-
   .hud-bottom {
     position: fixed;
     bottom: 8px;
@@ -129,7 +109,8 @@
     width: min(620px, 100%);
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
+    padding: 6px 8px;
   }
   .ctrl label {
     display: flex;
@@ -139,15 +120,11 @@
     font-size: 10px;
     font-weight: 600;
     color: #cbd5e1;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
   }
   .ctrl label span {
     color: #38bdf8;
     font-variant-numeric: tabular-nums;
-  }
-  .track-seg {
-    width: min(168px, 52%);
-    flex: 0 0 auto;
   }
   input[type="range"] {
     width: 100%;
@@ -161,42 +138,67 @@
   .depth-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: 6px;
     align-items: stretch;
   }
   .stepper.depth-stepper {
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
   }
   .step-count.depth-count {
     font-size: 11px;
     white-space: nowrap;
+    letter-spacing: 0.01em;
   }
   .step-seg {
     min-width: 108px;
   }
-  .step-seg.cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    min-width: 156px;
-  }
   .step-seg .seg-btn {
-    padding: 7px 6px;
+    padding: 6px 6px;
   }
-  .toggle-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  .twist-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
+    align-items: center;
   }
-  .toggle-row span,
+  .twist-row input[type="range"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .stepper.twist-stepper {
+    grid-template-columns: 32px auto 32px;
+    min-height: 30px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .stepper.twist-stepper .step-btn {
+    width: 32px;
+    min-width: 32px;
+    min-height: 26px;
+    font-size: 18px;
+  }
+  .twist-step-label {
+    min-width: 34px;
+    padding: 0 2px;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    text-align: center;
+    line-height: 1;
+  }
   .view-label {
     font-size: 11px;
     font-weight: 600;
     color: #cbd5e1;
+    flex: 0 0 auto;
   }
-  .view-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .view-row,
+  .lines-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
   }
   .seg {
     display: grid;
@@ -206,14 +208,6 @@
     border-radius: 8px;
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid rgba(148, 163, 184, 0.18);
-  }
-  .seg.cols-2 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .lines-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
   }
   .btn-row {
     display: grid;
@@ -367,32 +361,51 @@
     }
     .subtitle { display: none; }
     .legend { margin-top: 4px; }
-    .readout-grid {
-      text-align: left;
-      gap: 8px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .hud-bottom {
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
     }
-    .hud-bottom .card { width: 100%; gap: 6px; }
-    input[type="range"] { height: 26px; }
-    .depth-row { grid-template-columns: 1fr; gap: 6px; }
+    .hud-bottom .card {
+      width: 100%;
+      gap: 5px;
+      padding: 6px 7px;
+    }
+    input[type="range"] { height: 24px; }
+    .depth-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px;
+    }
     .stepper {
-      min-height: 44px;
-      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      min-height: 40px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    .stepper.depth-stepper {
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
     }
     button.step-btn {
-      width: 44px;
-      min-width: 44px;
-      min-height: 38px;
-      font-size: 22px;
+      width: 40px;
+      min-width: 40px;
+      min-height: 34px;
+      font-size: 20px;
     }
-    .step-count { font-size: 13px; }
-    .step-count.depth-count { font-size: 11px; }
-    .step-seg,
-    .step-seg.cols-4 { min-width: 0; width: 100%; }
-    .step-seg .seg-btn { padding: 7px 4px; }
+    .step-count { font-size: 12px; }
+    .step-count.depth-count { font-size: 10.5px; }
+    .step-seg { min-width: 96px; }
+    .step-seg .seg-btn { padding: 6px 4px; }
+    .stepper.twist-stepper {
+      min-height: 36px;
+      grid-template-columns: 36px auto 36px;
+    }
+    .stepper.twist-stepper .step-btn {
+      width: 36px;
+      min-width: 36px;
+      min-height: 32px;
+      font-size: 20px;
+    }
     button.ladder-btn,
     button.seg-btn,
-    button.hud-btn { min-height: 38px; }
+    button.hud-btn { min-height: 36px; }
   }
 
   .gallery-back {
@@ -452,54 +465,37 @@
       <span><i class="dot" style="background:#f8fafc"></i>Center 0</span>
     </div>
   </div>
-
-  <div class="card">
-    <div class="readout-grid">
-      <div>
-        <div class="metric-label">Depth</div>
-        <div class="metric-val" id="primeReadout">#144 / 777</div>
-      </div>
-      <div>
-        <div class="metric-label">Value (p)</div>
-        <div class="metric-val" id="valueReadout">827</div>
-      </div>
-      <div>
-        <div class="metric-label">Ring · Spoke</div>
-        <div class="metric-val" id="ringReadout">R69 · S11</div>
-      </div>
-      <div>
-        <div class="metric-label">Form</div>
-        <div class="metric-val" id="formReadout">Ladder</div>
-      </div>
-    </div>
-  </div>
 </div>
 
 <div class="hud-bottom">
   <div class="card">
     <div class="ctrl">
-      <label>
-        <span id="depthLabel">Depth #1 → #777</span>
-        <div class="seg cols-2 track-seg" id="trackSeg" role="tablist" aria-label="Node track">
-          <button type="button" class="seg-btn active" data-track="interior" role="tab" aria-selected="true">Interior</button>
-          <button type="button" class="seg-btn" data-track="shell" role="tab" aria-selected="false">Shell</button>
-        </div>
-      </label>
+      <label>Prime #1 → #777</label>
       <div class="depth-row">
-        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Depth node">
-          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous depth node">‹</button>
+        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Prime node">
+          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous prime">‹</button>
           <div class="step-readout" aria-live="polite">
-            <span class="step-kicker" id="nodeKicker">Prime</span>
-            <span class="step-count depth-count" id="primeVal">PRIME #144 / 777 · p = 827</span>
+            <span class="step-count depth-count" id="primeVal">#144 · 827 · R69 · S11</span>
           </div>
-          <button type="button" class="step-btn" id="depthNext" aria-label="Next depth node">›</button>
+          <button type="button" class="step-btn" id="depthNext" aria-label="Next prime">›</button>
         </div>
-        <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size"></div>
+        <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
+          <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
+          <button type="button" class="seg-btn" data-step="12" role="tab" aria-selected="false">12</button>
+          <button type="button" class="seg-btn" data-step="259" role="tab" aria-selected="false">259</button>
+        </div>
       </div>
     </div>
     <div class="ctrl">
       <label>Helical Twist <span id="twistVal">0.0°</span></label>
-      <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
+      <div class="twist-row">
+        <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
+        <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
+          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 0.1 degrees">‹</button>
+          <span class="twist-step-label">0.1°</span>
+          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 0.1 degrees">›</button>
+        </div>
+      </div>
     </div>
     <div class="view-row">
       <span class="view-label">View</span>
@@ -564,18 +560,19 @@
   const S0_COLOR = "#ddd6fe";
   const TORUS_DUR = 1.35;
   const MAX_EVEN_N = 5904;
-  const EVEN_COUNT = 2952;
   const MIN_VIS_RINGS = 6;
+  const TWIST_MIN = 0;
+  const TWIST_MAX = 180;
+  const TWIST_STEP = 0.1;
 
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d");
   const twistSlider = document.getElementById("twistSlider");
+  const twistPrev = document.getElementById("twistPrev");
+  const twistNext = document.getElementById("twistNext");
   const depthPrev = document.getElementById("depthPrev");
   const depthNext = document.getElementById("depthNext");
   const stepSeg = document.getElementById("stepSeg");
-  const trackSeg = document.getElementById("trackSeg");
-  const depthLabel = document.getElementById("depthLabel");
-  const nodeKicker = document.getElementById("nodeKicker");
   const poloidalPrev = document.getElementById("poloidalPrev");
   const poloidalNext = document.getElementById("poloidalNext");
   const poloidalCount = document.getElementById("poloidalCount");
@@ -584,10 +581,6 @@
   const mergeBtn = document.getElementById("mergeBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
-  const primeReadout = document.getElementById("primeReadout");
-  const valueReadout = document.getElementById("valueReadout");
-  const ringReadout = document.getElementById("ringReadout");
-  const formReadout = document.getElementById("formReadout");
 
   let width = 0, height = 0, dpr = 1;
   function resize() {
@@ -725,16 +718,10 @@
     return (p % 2 === 1) ? p + 1 : p;
   }
 
-  function evenIndexForPrimeK(k) {
-    return evenCeilingForPrime(primes[clamp(k, 1, PRIME_COUNT) - 1].n) / 2;
-  }
-
-  function primeKForEvenIndex(evenIndex) {
-    const n = clamp(evenIndex, 1, EVEN_COUNT) * 2;
-    for (let k = 1; k <= PRIME_COUNT; k++) {
-      if (evenCeilingForPrime(primes[k - 1].n) >= n) return k;
-    }
-    return PRIME_COUNT;
+  function primeReadoutText(k) {
+    const shownK = clamp(Math.round(k), 1, PRIME_COUNT);
+    const current = primes[shownK - 1];
+    return `#${shownK} · ${current.n} · R${current.ring} · S${current.spoke}`;
   }
 
   function showDots() {
@@ -757,9 +744,6 @@
   let targetK = clamp(parseInt(params.get("k") || "144", 10) || 144, 1, PRIME_COUNT);
   let smoothK = targetK;
   let depthStep = 1;
-  let evenStep = 1;
-  let nodeTrack = "interior";
-  let targetEven = 1;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
   let renderMode = "both";
@@ -788,7 +772,6 @@
   }
 
   function mergeUnlocked(k) {
-    if (nodeTrack === "shell") return targetEven >= EVEN_COUNT;
     return k >= PRIME_COUNT;
   }
 
@@ -821,46 +804,20 @@
     syncMergeButton();
   }
 
-  function depthReadout() {
-    if (nodeTrack === "shell") {
-      const even = evenNodes[targetEven - 1];
-      return `EVEN #${targetEven} / ${EVEN_COUNT} · n = ${even.n}`;
-    }
-    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
-    return `PRIME #${k} / ${PRIME_COUNT} · p = ${primes[k - 1].n}`;
-  }
-
-  function stepChoices() {
-    return nodeTrack === "shell" ? [1, 10, 100, 1000] : [1, 12, 259];
-  }
-
   function syncStepButtons() {
-    const steps = stepChoices();
-    const current = nodeTrack === "shell" ? evenStep : depthStep;
-    stepSeg.classList.toggle("cols-4", steps.length === 4);
-    stepSeg.innerHTML = "";
-    for (let i = 0; i < steps.length; i++) {
-      const step = steps[i];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "seg-btn" + (step === current ? " active" : "");
-      btn.setAttribute("data-step", String(step));
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", step === current ? "true" : "false");
-      btn.textContent = String(step);
-      stepSeg.appendChild(btn);
+    const buttons = stepSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = parseInt(buttons[i].getAttribute("data-step"), 10) === depthStep;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
     }
   }
 
   function syncDepthStepper() {
-    const shell = nodeTrack === "shell";
-    const atMin = shell ? targetEven <= 1 : Math.round(targetK) <= 1;
-    const atMax = shell ? targetEven >= EVEN_COUNT : Math.round(targetK) >= PRIME_COUNT;
-    primeVal.textContent = depthReadout();
-    nodeKicker.textContent = shell ? "Even" : "Prime";
-    depthLabel.textContent = shell ? "Depth #1 → #2952" : "Depth #1 → #777";
-    depthPrev.disabled = atMin;
-    depthNext.disabled = atMax;
+    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    primeVal.textContent = primeReadoutText(k);
+    depthPrev.disabled = k <= 1;
+    depthNext.disabled = k >= PRIME_COUNT;
     depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
     depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
     syncStepButtons();
@@ -868,16 +825,6 @@
 
   function applyPrime(k, snap) {
     targetK = clamp(Math.round(k), 1, PRIME_COUNT);
-    targetEven = evenIndexForPrimeK(targetK);
-    if (snap) smoothK = targetK;
-    if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
-    syncDepthStepper();
-    syncMergeButton();
-  }
-
-  function applyEven(evenIndex, snap) {
-    targetEven = clamp(Math.round(evenIndex), 1, EVEN_COUNT);
-    targetK = primeKForEvenIndex(targetEven);
     if (snap) smoothK = targetK;
     if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
     syncDepthStepper();
@@ -885,40 +832,15 @@
   }
 
   function setDepthStep(step) {
-    const allowed = stepChoices();
-    const next = allowed.indexOf(step) >= 0 ? step : 1;
-    if (nodeTrack === "shell") evenStep = next;
-    else depthStep = next;
+    depthStep = step === 12 || step === 259 ? step : 1;
     syncStepButtons();
   }
 
   function stepDepth(dir) {
-    if (nodeTrack === "shell") {
-      applyEven(targetEven + dir * evenStep, false);
-      return;
-    }
     const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
     let next = k + dir * depthStep;
     if (depthStep === 259 && dir > 0 && k === 1) next = 259;
     applyPrime(next, false);
-  }
-
-  function setNodeTrack(track) {
-    nodeTrack = track === "shell" ? "shell" : "interior";
-    const buttons = trackSeg.querySelectorAll(".seg-btn");
-    for (let i = 0; i < buttons.length; i++) {
-      const on = buttons[i].getAttribute("data-track") === nodeTrack;
-      buttons[i].classList.toggle("active", on);
-      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
-    }
-    if (nodeTrack === "shell") {
-      targetEven = evenIndexForPrimeK(Math.round(targetK));
-      evenStep = 1;
-    } else {
-      targetK = primeKForEvenIndex(targetEven);
-    }
-    syncDepthStepper();
-    syncMergeButton();
   }
 
   depthPrev.addEventListener("click", (e) => {
@@ -940,27 +862,48 @@
     setDepthStep(parseInt(btn.getAttribute("data-step"), 10));
   });
 
-  trackSeg.addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    e.stopPropagation();
-    setNodeTrack(btn.getAttribute("data-track"));
-  });
-
   setDepthStep(1);
-  targetEven = evenIndexForPrimeK(targetK);
-  setNodeTrack("interior");
   syncDepthStepper();
 
+  function roundTwist(val) {
+    return clamp(Math.round(val * 10) / 10, TWIST_MIN, TWIST_MAX);
+  }
+
+  function syncTwistStepper() {
+    twistPrev.disabled = twistDeg <= TWIST_MIN;
+    twistNext.disabled = twistDeg >= TWIST_MAX;
+    twistPrev.setAttribute("aria-disabled", twistPrev.disabled ? "true" : "false");
+    twistNext.setAttribute("aria-disabled", twistNext.disabled ? "true" : "false");
+  }
+
   function setTwist(val) {
-    twistDeg = clamp(Math.round(val * 10) / 10, 0, 180);
+    twistDeg = roundTwist(Number(val) || 0);
     twistSlider.value = String(twistDeg);
     twistVal.textContent = twistDeg.toFixed(1) + "°";
+    syncTwistStepper();
+  }
+
+  function nudgeTwist(dir) {
+    setTwist(Math.round((twistDeg + dir * TWIST_STEP) * 10) / 10);
   }
 
   twistSlider.addEventListener("input", (e) => {
     setTwist(parseFloat(e.target.value));
   });
+
+  twistPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistPrev.disabled) return;
+    nudgeTwist(-1);
+  });
+
+  twistNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistNext.disabled) return;
+    nudgeTwist(1);
+  });
+
+  setTwist(0);
 
   function setPoloidal(val) {
     const parsed = Number(val);
@@ -1045,12 +988,6 @@
   if (params.get("render")) setRenderMode(params.get("render"));
   else if (params.get("lines") === "0") setLines(false);
   if (params.get("k")) applyPrime(parseInt(params.get("k"), 10), true);
-  if (params.get("even")) {
-    setNodeTrack("shell");
-    applyEven(parseInt(params.get("even"), 10), true);
-  } else if (params.get("track") === "shell") {
-    setNodeTrack("shell");
-  }
   if (params.get("merge") === "1" && mergeUnlocked(targetK)) startTorusAnim(true);
 
   function isInteractiveControl(target) {
@@ -1547,7 +1484,6 @@
     if (!showShell() || !showDots()) return;
     for (let i = 0; i < evens.length; i++) {
       const e = evens[i];
-      if (nodeTrack === "shell" && e.n === targetEven * 2) continue;
       const xyz = evenPoint(e);
       const p = project3D(xyz.x, xyz.y, xyz.z);
       const base = e.spoke === 0 ? (dense ? 2.15 : 2.85) : (dense ? 1.45 : 1.95);
@@ -1560,31 +1496,6 @@
   }
 
   function drawSelectedNode(dense) {
-    if (nodeTrack === "shell") {
-      const even = evenNodes[targetEven - 1];
-      if (!even) return;
-      const xyz = evenPoint(even);
-      const p = project3D(xyz.x, xyz.y, xyz.z);
-      const r = clamp(5.4 * Math.min(p.scale, 1.25), 3.6, 8.2);
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, r, 0, TWO_PI);
-      ctx.fillStyle = even.spoke === 0 ? S0_COLOR : EVEN_LINE;
-      ctx.fill();
-      ctx.lineWidth = 0.8;
-      ctx.strokeStyle = "#070b14";
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, r + 3.2, 0, TWO_PI);
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
-      ctx.lineWidth = 1.35;
-      ctx.stroke();
-      ctx.font = "700 11px sans-serif";
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(String(even.n), p.px, p.py - r - 5);
-      return;
-    }
     const prime = primes[clamp(Math.round(targetK), 1, PRIME_COUNT) - 1];
     const xyz = primePoint(prime);
     const p = project3D(xyz.x, xyz.y, xyz.z);
@@ -1665,12 +1576,8 @@
         viewMode,
         showLines: showLinework(),
         renderMode,
-        nodeTrack,
-        evenIndex: targetEven,
-        evenN: evenNodes[targetEven - 1].n,
         poloidal: poloidalStep,
         depthStep,
-        evenStep,
         twistDeg,
         effectiveTwistDeg: effectiveTwistDeg(),
         lockedTwistTurns: lockedTwistTurns(),
@@ -1680,13 +1587,18 @@
         mergeDisabled: mergeBtn.disabled,
         mergeText: mergeBtn.textContent,
         node0: { x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
-        form: formReadout.textContent
+        selectedPrime: (() => {
+          const prime = primes[Math.round(targetK) - 1];
+          const xyz = primePoint(prime);
+          const pr = project3D(xyz.x, xyz.y, xyz.z);
+          return { n: prime.n, px: pr.px, py: pr.py };
+        })(),
+        form: torusMorph > 0.55 ? "Torus" : "Ladder",
+        primeReadout: primeVal.textContent
       };
     },
     setDepth(k) { applyPrime(k, true); },
-    setEven(e) { applyEven(e, true); },
     setDepthStep,
-    setNodeTrack,
     setView,
     setLines,
     setRenderMode,
@@ -1760,19 +1672,8 @@
 
     const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
     const current = primes[shownK - 1];
-    const evenCeil = nodeTrack === "shell" ? targetEven * 2 : evenCeilingForPrime(current.n);
-    primeVal.textContent = depthReadout();
-    if (nodeTrack === "shell") {
-      const even = evenNodes[targetEven - 1];
-      primeReadout.textContent = `#${targetEven} / ${EVEN_COUNT}`;
-      valueReadout.textContent = String(even.n);
-      ringReadout.textContent = `R${even.ring} · S${even.spoke}`;
-    } else {
-      primeReadout.textContent = `#${shownK} / ${PRIME_COUNT}`;
-      valueReadout.textContent = String(current.n);
-      ringReadout.textContent = `R${current.ring} · S${current.spoke}`;
-    }
-    formReadout.textContent = torusMorph > 0.55 ? "Torus" : "Ladder";
+    const evenCeil = evenCeilingForPrime(current.n);
+    primeVal.textContent = primeReadoutText(shownK);
 
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
@@ -1899,7 +1800,7 @@
       const sorted = visible.slice().sort((a, b) => b.z - a.z);
       for (let i = 0; i < sorted.length; i++) {
         const nd = sorted[i];
-        if (nodeTrack === "interior" && nd.k === shownK) continue;
+        if (nd.k === shownK) continue;
         const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
         const r = clamp(
           baseR * Math.min(nd.scale, 1.25),
@@ -1920,7 +1821,7 @@
 
     if (showDots() && showShell() && evenCeil >= 12) {
       const lastEven = evenNodes[evenCeil / 2 - 1];
-      if (lastEven && lastEven.spoke === 0 && !(nodeTrack === "shell" && lastEven.n === targetEven * 2)) {
+      if (lastEven && lastEven.spoke === 0) {
         const xyz = evenPoint(lastEven);
         const pr = project3D(xyz.x, xyz.y, xyz.z);
         ctx.font = "700 10px sans-serif";
