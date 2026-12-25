@@ -441,10 +441,49 @@
   @media (min-width: 861px) {
     .hud-top { top: 36px; }
   }
+
+  .tap-center {
+    position: fixed;
+    top: 6px;
+    right: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .tap-center:hover,
+  .tap-center:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .tap-center:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  @media (max-width: 860px) {
+    .tap-center {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+  }
 </style>
 </head>
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
 
 <canvas id="scene"></canvas>
 
@@ -579,6 +618,7 @@
   const renderSeg = document.getElementById("renderSeg");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
+  const tapCenterBtn = document.getElementById("tapCenterBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
 
@@ -1011,6 +1051,26 @@
     orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
     targetOrient = orient;
   }
+
+  function orientStraightDown() {
+    lookX = 0;
+    lookY = 0;
+    lookZ = 0;
+    setZoom(1, true);
+    const q = quatFromEulerYX(0, Math.PI / 2);
+    orient = q;
+    targetOrient = q;
+    cameraDragging = false;
+  }
+
+  tapCenterBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  tapCenterBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    orientStraightDown();
+  });
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.target !== canvas || isInteractiveControl(e.target)) return;
