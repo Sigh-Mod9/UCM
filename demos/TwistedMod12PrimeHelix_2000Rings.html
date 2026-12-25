@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <link rel="icon" href="data:," />
-<title>UCM Mod-12 · Prime Ladder Step 1 (144 Primes)</title>
+<title>UCM Mod-12 · Prime Ladder Step 2 (144 Primes)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -127,6 +127,9 @@
   }
   .hud-bottom .card {
     width: min(520px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .ctrl label {
     display: flex;
@@ -150,6 +153,42 @@
     border-radius: 4px;
     touch-action: none;
   }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .toggle-row span {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  button.ladder-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 7px 12px;
+    min-height: 34px;
+    min-width: 118px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+  button.ladder-btn:hover,
+  button.ladder-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.ladder-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
 
   @media (max-width: 860px) {
     .hud-top {
@@ -162,6 +201,7 @@
     .readout-grid { text-align: left; gap: 8px; }
     .hud-bottom .card { width: 100%; }
     input[type="range"] { height: 28px; }
+    button.ladder-btn { min-height: 40px; min-width: 128px; }
   }
 
   .gallery-back {
@@ -208,9 +248,9 @@
   <div class="card">
     <div class="title">
       MOD-12 PRIME LADDER
-      <span class="badge">STEP 1 · 0° · 144 PRIMES</span>
+      <span class="badge">STEP 2 · 144 PRIMES</span>
     </div>
-    <div class="subtitle">Straight vertical 12-wheel · consecutive primes · S1 / S5 / S7 / S11</div>
+    <div class="subtitle">Helical twist 0°–180° · ladder strands · S1 / S5 / S7 / S11</div>
     <div class="legend">
       <span><i class="dot" style="background:#38bdf8"></i>D#·S1</span>
       <span><i class="dot" style="background:#f59e0b"></i>G·S5</span>
@@ -243,6 +283,14 @@
       <label>Prime #1 → #144 <span id="primeVal">#144 · p = 827</span></label>
       <input type="range" id="primeSlider" min="1" max="144" step="1" value="144" />
     </div>
+    <div class="ctrl">
+      <label>Helical Twist <span id="twistVal">0.0°</span></label>
+      <input type="range" id="twistSlider" min="0" max="180" step="0.1" value="0" />
+    </div>
+    <div class="toggle-row">
+      <span>Ladder Lines</span>
+      <button type="button" class="ladder-btn" id="ladderBtn" aria-pressed="false">Ladder Lines</button>
+    </div>
   </div>
 </div>
 
@@ -272,7 +320,10 @@
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d");
   const primeSlider = document.getElementById("primeSlider");
+  const twistSlider = document.getElementById("twistSlider");
+  const ladderBtn = document.getElementById("ladderBtn");
   const primeVal = document.getElementById("primeVal");
+  const twistVal = document.getElementById("twistVal");
   const primeReadout = document.getElementById("primeReadout");
   const valueReadout = document.getElementById("valueReadout");
   const ringReadout = document.getElementById("ringReadout");
@@ -378,23 +429,35 @@
   const primes = primeValues.map((n, i) => {
     const spoke = n % 12;
     const ring = Math.floor((n - 1) / 12) + 1;
-    const theta = spoke * (Math.PI / 6);
     return {
       k: i + 1,
       n,
       spoke,
-      ring,
-      x: Math.sin(theta) * RADIUS,
-      y: (ring - 1) * RING_SPACING,
-      z: Math.cos(theta) * RADIUS
+      ring
     };
   });
+
+  function helixXYZ(spoke, ringFloat) {
+    const thetaDeg = spoke * 30 + (ringFloat - 1) * twistDeg;
+    const rad = thetaDeg * Math.PI / 180;
+    return {
+      x: Math.sin(rad) * RADIUS,
+      y: (ringFloat - 1) * RING_SPACING,
+      z: Math.cos(rad) * RADIUS
+    };
+  }
+
+  function primeXYZ(p) {
+    return helixXYZ(p.spoke, p.ring);
+  }
 
   const MAX_RING = primes[primes.length - 1].ring;
   const MIN_VIS_RINGS = 6;
 
   let targetK = parseInt(primeSlider.value, 10);
   let smoothK = targetK;
+  let twistDeg = 0;
+  let showLadder = false;
   let targetZoom = 1;
   let smoothZoom = 1;
   let visHeight = (MAX_RING - 1) * RING_SPACING;
@@ -412,8 +475,29 @@
     targetK = parseInt(primeSlider.value, 10);
   });
 
+  function setTwist(val) {
+    twistDeg = clamp(Math.round(val * 10) / 10, 0, 180);
+    twistSlider.value = String(twistDeg);
+    twistVal.textContent = twistDeg.toFixed(1) + "°";
+  }
+
+  twistSlider.addEventListener("input", (e) => {
+    setTwist(parseFloat(e.target.value));
+  });
+
+  function setLadder(on) {
+    showLadder = !!on;
+    ladderBtn.classList.toggle("active", showLadder);
+    ladderBtn.setAttribute("aria-pressed", showLadder ? "true" : "false");
+  }
+
+  ladderBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setLadder(!showLadder);
+  });
+
   function isInteractiveControl(target) {
-    return !!(target && target.closest && target.closest("a, input, label, .card, .gallery-back"));
+    return !!(target && target.closest && target.closest("a, button, input, label, .card, .gallery-back"));
   }
 
   const pointers = new Map();
@@ -545,20 +629,50 @@
     }
   }
 
+  function helixSteps(ringA, ringB) {
+    const span = Math.abs(ringB - ringA);
+    const degPerStep = twistDeg <= 0.05 ? 180 : 8;
+    return Math.max(1, Math.ceil(span * Math.max(1, twistDeg / degPerStep)));
+  }
+
+  function strokeHelix(spoke, ringA, ringB) {
+    const steps = helixSteps(ringA, ringB);
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ring = ringA + (ringB - ringA) * t;
+      const xyz = helixXYZ(spoke, ring);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+  }
+
   function drawPillarGuides(topY) {
+    const topRing = topY / RING_SPACING + 1;
     ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.20)";
+    for (let i = 0; i < PILLARS.length; i++) {
+      strokeHelix(PILLARS[i], 1, Math.max(1, topRing));
+    }
+  }
+
+  function drawLadderLines(visible) {
+    const bySpoke = { 1: [], 5: [], 7: [], 11: [] };
+    for (let i = 0; i < visible.length; i++) {
+      const nd = visible[i];
+      if (bySpoke[nd.spoke]) bySpoke[nd.spoke].push(nd);
+    }
+    ctx.lineWidth = 2.05;
     for (let i = 0; i < PILLARS.length; i++) {
       const spoke = PILLARS[i];
-      const a = spoke * (Math.PI / 6);
-      const x = Math.sin(a) * RADIUS;
-      const z = Math.cos(a) * RADIUS;
-      const p0 = project3D(x, 0, z);
-      const p1 = project3D(x, topY, z);
-      ctx.beginPath();
-      ctx.moveTo(p0.px, p0.py);
-      ctx.lineTo(p1.px, p1.py);
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.20)";
-      ctx.stroke();
+      const strand = bySpoke[spoke];
+      if (strand.length < 2) continue;
+      ctx.strokeStyle = SPOKE_COLOR[spoke];
+      for (let j = 0; j < strand.length - 1; j++) {
+        strokeHelix(spoke, strand[j].ring, strand[j + 1].ring);
+      }
     }
   }
 
@@ -616,14 +730,17 @@
     const visible = [];
     for (let i = 0; i < wholeK; i++) {
       const p = primes[i];
-      const pr = project3D(p.x, p.y, p.z);
-      visible.push({ ...p, ...pr });
+      const xyz = primeXYZ(p);
+      const pr = project3D(xyz.x, xyz.y, xyz.z);
+      visible.push({ ...p, ...xyz, ...pr });
     }
+
+    if (showLadder) drawLadderLines(visible);
 
     let growTo = null;
     if (wholeK < PRIME_COUNT && builtK > wholeK) {
-      const a = primes[wholeK - 1];
-      const b = primes[wholeK];
+      const a = primeXYZ(primes[wholeK - 1]);
+      const b = primeXYZ(primes[wholeK]);
       const t = builtK - wholeK;
       growTo = project3D(
         a.x + (b.x - a.x) * t,
