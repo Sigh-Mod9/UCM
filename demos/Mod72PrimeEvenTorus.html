@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>Mod-72 Prime–Even Torus · Polar Lock 35423</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .subtitle {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-bottom .card {
+    width: min(620px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .depth-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .stepper.depth-stepper {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+  }
+  .step-count.depth-count {
+    font-size: 11px;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .step-seg {
+    min-width: 108px;
+  }
+  .step-seg .seg-btn {
+    padding: 6px 6px;
+  }
+  .twist-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .twist-row input[type="range"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .stepper.twist-stepper {
+    grid-template-columns: 32px auto 32px;
+    min-height: 30px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .stepper.twist-stepper .step-btn {
+    width: 32px;
+    min-width: 32px;
+    min-height: 26px;
+    font-size: 18px;
+  }
+  .twist-step-label {
+    min-width: 34px;
+    padding: 0 2px;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    text-align: center;
+    line-height: 1;
+  }
+  .view-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    flex: 0 0 auto;
+  }
+  .view-row,
+  .lines-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  button.step-btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.step-btn:hover,
+  button.step-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.step-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  button.step-btn:disabled:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  .step-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 1px 2px;
+    text-align: center;
+  }
+  .step-kicker {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    line-height: 1.1;
+  }
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    line-height: 1.2;
+  }
+  button.ladder-btn,
+  button.seg-btn,
+  button.hud-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 7px 12px;
+    min-height: 34px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+  button.seg-btn {
+    min-width: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  button.hud-btn { width: 100%; min-width: 0; }
+  button.ladder-btn:hover,
+  button.ladder-btn:focus-visible,
+  button.seg-btn:hover,
+  button.seg-btn:focus-visible,
+  button.hud-btn:hover,
+  button.hud-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.ladder-btn.active,
+  button.seg-btn.active,
+  button.hud-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.hud-btn:disabled,
+  button.hud-btn.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: none;
+  }
+  button.hud-btn:disabled:hover,
+  button.hud-btn.locked:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  button.merge-btn.ready {
+    opacity: 1;
+    color: #f8fafc;
+    border-color: rgba(248, 250, 252, 0.78);
+    background: rgba(248, 250, 252, 0.12);
+    box-shadow: 0 0 22px rgba(248, 250, 252, 0.72), 0 0 8px rgba(56, 189, 248, 0.45);
+  }
+  button.merge-btn.ready:hover,
+  button.merge-btn.ready:focus-visible {
+    color: #ffffff;
+    border-color: #f8fafc;
+  }
+  button.merge-btn.active {
+    background: rgba(248, 250, 252, 0.18);
+    border-color: #f8fafc;
+    color: #f8fafc;
+    box-shadow: 0 0 20px rgba(248, 250, 252, 0.5);
+  }
+
+  @media (max-width: 860px) {
+    .hud-top {
+      top: 36px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subtitle { display: none; }
+    .legend { margin-top: 4px; }
+    .hud-bottom {
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+    }
+    .hud-bottom .card {
+      width: 100%;
+      gap: 5px;
+      padding: 6px 7px;
+    }
+    input[type="range"] { height: 24px; }
+    .depth-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px;
+    }
+    .stepper {
+      min-height: 40px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    .stepper.depth-stepper {
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    button.step-btn {
+      width: 40px;
+      min-width: 40px;
+      min-height: 34px;
+      font-size: 20px;
+    }
+    .step-count { font-size: 12px; }
+    .step-count.depth-count { font-size: 10.5px; }
+    .step-seg { min-width: 96px; }
+    .step-seg .seg-btn { padding: 6px 4px; }
+    .stepper.twist-stepper {
+      min-height: 36px;
+      grid-template-columns: 36px auto 36px;
+    }
+    .stepper.twist-stepper .step-btn {
+      width: 36px;
+      min-width: 36px;
+      min-height: 32px;
+      font-size: 20px;
+    }
+    button.ladder-btn,
+    button.seg-btn,
+    button.hud-btn { min-height: 36px; }
+  }
+
+  .gallery-back {
+    position: fixed;
+    top: 6px;
+    left: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+
+  @media (min-width: 861px) {
+    .hud-top { top: 36px; }
+  }
+
+  .tap-center {
+    position: fixed;
+    top: 6px;
+    right: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .tap-center:hover,
+  .tap-center:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .tap-center:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  @media (max-width: 860px) {
+    .tap-center {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
+
+<canvas id="scene"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <div class="title">
+      MOD-72 PRIME–EVEN TORUS
+      <span class="badge" id="stepBadge">POLAR LOCK 35423</span>
+    </div>
+    <div class="subtitle">Straight #1 → #3773 ladder · Merge closes the torus · 0 to center</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>Interior D#·S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Interior G·S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>Interior A·S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>Interior C#·S11</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>Shell</span>
+      <span><i class="dot" style="background:#ddd6fe"></i>0/72·S0</span>
+      <span><i class="dot" style="background:#f8fafc"></i>Center 0</span>
+    </div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="card">
+    <div class="ctrl">
+      <label>Prime #1 → #3773</label>
+      <div class="depth-row">
+        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Prime node">
+          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous prime">‹</button>
+          <div class="step-readout" aria-live="polite">
+            <span class="step-count depth-count" id="primeVal">#144 · 827 · R12 · S35</span>
+          </div>
+          <button type="button" class="step-btn" id="depthNext" aria-label="Next prime">›</button>
+        </div>
+        <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
+          <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
+          <button type="button" class="seg-btn" data-step="72" role="tab" aria-selected="false">72</button>
+          <button type="button" class="seg-btn" data-step="259" role="tab" aria-selected="false">259</button>
+        </div>
+      </div>
+    </div>
+    <div class="ctrl">
+      <label>Helical Twist <span id="twistVal">0.0°</span></label>
+      <div class="twist-row">
+        <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
+        <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
+          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 0.1 degrees">‹</button>
+          <span class="twist-step-label">0.1°</span>
+          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 0.1 degrees">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="view-row">
+      <span class="view-label">View</span>
+      <div class="seg" id="viewSeg" role="tablist" aria-label="View">
+        <button type="button" class="seg-btn" data-view="shell" role="tab" aria-selected="false">Shell</button>
+        <button type="button" class="seg-btn" data-view="interior" role="tab" aria-selected="false">Interior</button>
+        <button type="button" class="seg-btn active" data-view="both" role="tab" aria-selected="true">Both</button>
+      </div>
+    </div>
+    <div class="lines-row">
+      <span class="view-label">Lines</span>
+      <div class="seg" id="renderSeg" role="tablist" aria-label="Dots and lines">
+        <button type="button" class="seg-btn" data-render="dots" role="tab" aria-selected="false">Dots</button>
+        <button type="button" class="seg-btn" data-render="lines" role="tab" aria-selected="false">Lines</button>
+        <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="hud-btn merge-btn locked" id="mergeBtn" aria-pressed="false" disabled>Merge (3773)</button>
+      <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
+        <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
+        <div class="step-readout" id="poloidalVal" aria-live="polite">
+          <span class="step-kicker">Poloidal</span>
+          <span class="step-count" id="poloidalCount">54 / 72</span>
+        </div>
+        <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRIME_COUNT = 3773;
+  const MODULUS = 72;
+  const TWO_PI = Math.PI * 2;
+  const RADIUS = 68;
+  const EVEN_RADIUS = 84;
+  const RING_SPACING = 1.18;
+  const STEM_TURNS = 2.55;
+  const STEM_RAD = 3.15;
+  const FOV = 760;
+  const CAM_DIST = 520;
+  const ZOOM_MIN = 0.45;
+  const ZOOM_MAX = 2.80;
+  const DRAG_SENS = 0.0135;
+  const PINCH_SENS = 1.22;
+  const VIEW_34 = { rotX: 0.58, rotY: 0.46 };
+  const PILLARS = [1, 5, 7, 11, 13, 17, 19, 23, 25, 29, 31, 35, 37, 41, 43, 47, 49, 53, 55, 59, 61, 65, 67, 71];
+  const SPOKE_COLOR = {
+    0: "#ddd6fe",
+    1: "#38bdf8",
+    2: "#c4b5fd",
+    4: "#c4b5fd",
+    5: "#f59e0b",
+    6: "#c4b5fd",
+    7: "#2dd4bf",
+    8: "#c4b5fd",
+    10: "#c4b5fd",
+    11: "#ec4899"
+  };
+  const EVEN_LINE = "#c4b5fd";
+  const S0_COLOR = "#ddd6fe";
+  const TORUS_DUR = 1.35;
+  const MAX_EVEN_N = 35424;
+  const CLOSURE_PRIME = 35423;
+  const MIN_VIS_RINGS = 6;
+  const TWIST_MIN = 0;
+  const TWIST_MAX = 360;
+  const TWIST_STEP = 0.1;
+
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+  const twistSlider = document.getElementById("twistSlider");
+  const twistPrev = document.getElementById("twistPrev");
+  const twistNext = document.getElementById("twistNext");
+  const depthPrev = document.getElementById("depthPrev");
+  const depthNext = document.getElementById("depthNext");
+  const stepSeg = document.getElementById("stepSeg");
+  const poloidalPrev = document.getElementById("poloidalPrev");
+  const poloidalNext = document.getElementById("poloidalNext");
+  const poloidalCount = document.getElementById("poloidalCount");
+  const renderSeg = document.getElementById("renderSeg");
+  const viewSeg = document.getElementById("viewSeg");
+  const mergeBtn = document.getElementById("mergeBtn");
+  const tapCenterBtn = document.getElementById("tapCenterBtn");
+  const primeVal = document.getElementById("primeVal");
+  const twistVal = document.getElementById("twistVal");
+
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
+  resize();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgba(hex, a) {
+    const c = hexRgb(hex);
+    return `rgba(${c.r},${c.g},${c.b},${a})`;
+  }
+
+  function quatNormalize(q) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+    return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
+  }
+
+  function quatMul(a, b) {
+    return {
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+    };
+  }
+
+  function quatFromAxisAngle(ax, ay, az, angle) {
+    const half = angle * 0.5;
+    const s = Math.sin(half);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
+  }
+
+  function quatFromEulerYX(rotY, rotX) {
+    const qy = quatFromAxisAngle(0, 1, 0, rotY);
+    const qx = quatFromAxisAngle(1, 0, 0, rotX);
+    return quatNormalize(quatMul(qx, qy));
+  }
+
+  function quatSlerp(a, b, t) {
+    let bx = b.x, by = b.y, bz = b.z, bw = b.w;
+    let dot = a.x * bx + a.y * by + a.z * bz + a.w * bw;
+    if (dot < 0) {
+      bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+    }
+    if (dot > 0.9995) {
+      return quatNormalize({
+        x: a.x + (bx - a.x) * t,
+        y: a.y + (by - a.y) * t,
+        z: a.z + (bz - a.z) * t,
+        w: a.w + (bw - a.w) * t
+      });
+    }
+    const theta = Math.acos(Math.min(1, dot));
+    const s = Math.sin(theta);
+    const w1 = Math.sin((1 - t) * theta) / s;
+    const w2 = Math.sin(t * theta) / s;
+    return {
+      x: a.x * w1 + bx * w2,
+      y: a.y * w1 + by * w2,
+      z: a.z * w1 + bz * w2,
+      w: a.w * w1 + bw * w2
+    };
+  }
+
+  function rotateByQuat(q, x, y, z) {
+    const tx = 2 * (q.y * z - q.z * y);
+    const ty = 2 * (q.z * x - q.x * z);
+    const tz = 2 * (q.x * y - q.y * x);
+    return {
+      x: x + q.w * tx + (q.y * tz - q.z * ty),
+      y: y + q.w * ty + (q.z * tx - q.x * tz),
+      z: z + q.w * tz + (q.x * ty - q.y * tx)
+    };
+  }
+
+  function firstPrimes(count) {
+    const primes = [];
+    let n = 2;
+    while (primes.length < count) {
+      let isPrime = true;
+      for (let i = 0; i < primes.length && primes[i] * primes[i] <= n; i++) {
+        if (n % primes[i] === 0) {
+          isPrime = false;
+          break;
+        }
+      }
+      if (isPrime) primes.push(n);
+      n += 1;
+    }
+    return primes;
+  }
+
+  function ringOf(n) {
+    return Math.floor((n - 1) / MODULUS) + 1;
+  }
+
+  function parentSpoke(spoke) {
+    return spoke % 12;
+  }
+
+  function primeSpokeColor(spoke) {
+    return SPOKE_COLOR[parentSpoke(spoke)] || "#e2e8f0";
+  }
+
+  const primeValues = firstPrimes(PRIME_COUNT);
+  const primes = primeValues.map((n, i) => ({
+    k: i + 1,
+    n,
+    spoke: n % MODULUS,
+    ring: ringOf(n)
+  }));
+
+  const evenNodes = [];
+  for (let n = 2; n <= MAX_EVEN_N; n += 2) {
+    evenNodes.push({ n, spoke: n % MODULUS, ring: ringOf(n) });
+  }
+
+  function evenCeilingForPrime(p) {
+    return (p % 2 === 1) ? p + 1 : p;
+  }
+
+  function primeReadoutText(k) {
+    const shownK = clamp(Math.round(k), 1, PRIME_COUNT);
+    const current = primes[shownK - 1];
+    return `#${shownK} · ${current.n} · R${current.ring} · S${current.spoke}`;
+  }
+
+  function showDots() {
+    return renderMode === "dots" || renderMode === "both";
+  }
+
+  function showLinework() {
+    return renderMode === "lines" || renderMode === "both";
+  }
+
+  function mappedY(globalRing) {
+    return (globalRing - 1) * RING_SPACING;
+  }
+
+  const POLOIDAL_MIN = 1;
+  const POLOIDAL_MAX = 72;
+  const POLOIDAL_DEFAULT = 54;
+
+  const params = new URLSearchParams(location.search);
+  let targetK = clamp(parseInt(params.get("k") || "144", 10) || 144, 1, PRIME_COUNT);
+  let smoothK = targetK;
+  let depthStep = 1;
+  let twistDeg = 0;
+  let poloidalStep = POLOIDAL_DEFAULT;
+  let renderMode = "both";
+  let viewMode = "both";
+  let targetZoom = 1;
+  let smoothZoom = 1;
+  let visHeight = mappedY(primes[targetK - 1].ring);
+  let lookX = 0;
+  let lookY = visHeight * 0.5;
+  let lookZ = 0;
+  let cameraDragging = false;
+  let orient = quatFromEulerYX(VIEW_34.rotY, VIEW_34.rotX);
+  let targetOrient = orient;
+
+  let torusClosed = false;
+  let torusMorph = 0;
+  let torusFrom = 0;
+  let torusTo = 0;
+  let torusAnimElapsed = TORUS_DUR;
+  let morphHeight = visHeight;
+  let morphTopRing = Math.max(2, primes[targetK - 1].ring);
+
+  function setZoom(next, snapSmooth) {
+    targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
+    if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function mergeUnlocked(k) {
+    return k >= PRIME_COUNT;
+  }
+
+  function syncMergeButton() {
+    const unlocked = mergeUnlocked(Math.round(targetK));
+    if (!unlocked) {
+      mergeBtn.disabled = true;
+      mergeBtn.classList.add("locked");
+      mergeBtn.classList.remove("ready", "active");
+      mergeBtn.textContent = "Merge (3773)";
+      mergeBtn.setAttribute("aria-pressed", "false");
+      mergeBtn.setAttribute("aria-disabled", "true");
+      return;
+    }
+    mergeBtn.disabled = false;
+    mergeBtn.classList.remove("locked");
+    mergeBtn.classList.add("ready");
+    mergeBtn.removeAttribute("aria-disabled");
+    mergeBtn.textContent = torusClosed ? "Open Ladder" : "Merge";
+    mergeBtn.classList.toggle("active", torusClosed);
+    mergeBtn.setAttribute("aria-pressed", torusClosed ? "true" : "false");
+  }
+
+  function startTorusAnim(toClosed) {
+    if (toClosed && !mergeUnlocked(Math.round(targetK))) return;
+    torusClosed = !!toClosed;
+    torusFrom = torusMorph;
+    torusTo = toClosed ? 1 : 0;
+    torusAnimElapsed = 0;
+    syncMergeButton();
+  }
+
+  function syncStepButtons() {
+    const buttons = stepSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = parseInt(buttons[i].getAttribute("data-step"), 10) === depthStep;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function syncDepthStepper() {
+    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    primeVal.textContent = primeReadoutText(k);
+    depthPrev.disabled = k <= 1;
+    depthNext.disabled = k >= PRIME_COUNT;
+    depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
+    depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
+    syncStepButtons();
+  }
+
+  function applyPrime(k, snap) {
+    targetK = clamp(Math.round(k), 1, PRIME_COUNT);
+    if (snap) smoothK = targetK;
+    if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
+    syncDepthStepper();
+    syncMergeButton();
+  }
+
+  function setDepthStep(step) {
+    depthStep = step === 72 || step === 259 ? step : 1;
+    syncStepButtons();
+  }
+
+  function stepDepth(dir) {
+    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    let next = k + dir * depthStep;
+    if (depthStep === 259 && dir > 0 && k === 1) next = 259;
+    applyPrime(next, false);
+  }
+
+  depthPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthPrev.disabled) return;
+    stepDepth(-1);
+  });
+
+  depthNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthNext.disabled) return;
+    stepDepth(1);
+  });
+
+  stepSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setDepthStep(parseInt(btn.getAttribute("data-step"), 10));
+  });
+
+  setDepthStep(1);
+  syncDepthStepper();
+
+  function roundTwist(val) {
+    return clamp(Math.round(val * 10) / 10, TWIST_MIN, TWIST_MAX);
+  }
+
+  function syncTwistStepper() {
+    twistPrev.disabled = twistDeg <= TWIST_MIN;
+    twistNext.disabled = twistDeg >= TWIST_MAX;
+    twistPrev.setAttribute("aria-disabled", twistPrev.disabled ? "true" : "false");
+    twistNext.setAttribute("aria-disabled", twistNext.disabled ? "true" : "false");
+  }
+
+  function setTwist(val) {
+    twistDeg = roundTwist(Number(val) || 0);
+    twistSlider.value = String(twistDeg);
+    twistVal.textContent = twistDeg.toFixed(1) + "°";
+    syncTwistStepper();
+  }
+
+  function nudgeTwist(dir) {
+    setTwist(Math.round((twistDeg + dir * TWIST_STEP) * 10) / 10);
+  }
+
+  twistSlider.addEventListener("input", (e) => {
+    setTwist(parseFloat(e.target.value));
+  });
+
+  twistPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistPrev.disabled) return;
+    nudgeTwist(-1);
+  });
+
+  twistNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistNext.disabled) return;
+    nudgeTwist(1);
+  });
+
+  setTwist(0);
+
+  function setPoloidal(val) {
+    const parsed = Number(val);
+    let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
+    next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
+    poloidalStep = next;
+    poloidalCount.textContent = poloidalStep + " / 72";
+    poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
+    poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
+    poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
+    poloidalNext.setAttribute("aria-disabled", poloidalNext.disabled ? "true" : "false");
+  }
+
+  poloidalPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalPrev.disabled) return;
+    setPoloidal(poloidalStep - 1);
+  });
+
+  poloidalNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalNext.disabled) return;
+    setPoloidal(poloidalStep + 1);
+  });
+
+  setPoloidal(POLOIDAL_DEFAULT);
+
+  function setRenderMode(mode) {
+    renderMode = mode === "dots" || mode === "lines" ? mode : "both";
+    const buttons = renderSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = buttons[i].getAttribute("data-render") === renderMode;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function setLines(on) {
+    setRenderMode(on ? "both" : "dots");
+  }
+
+  renderSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setRenderMode(btn.getAttribute("data-render"));
+  });
+
+  function setView(mode) {
+    viewMode = mode === "shell" || mode === "interior" ? mode : "both";
+    const buttons = viewSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = buttons[i].getAttribute("data-view") === viewMode;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  viewSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setView(btn.getAttribute("data-view"));
+  });
+
+  mergeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (mergeBtn.disabled || !mergeUnlocked(Math.round(targetK))) return;
+    startTorusAnim(!torusClosed);
+  });
+
+  function showInterior() {
+    return viewMode === "interior" || viewMode === "both";
+  }
+  function showShell() {
+    return viewMode === "shell" || viewMode === "both";
+  }
+
+  if (params.get("view")) setView(params.get("view"));
+  if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
+  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
+  if (params.get("render")) setRenderMode(params.get("render"));
+  else if (params.get("lines") === "0") setLines(false);
+  if (params.get("k")) applyPrime(parseInt(params.get("k"), 10), true);
+  if (params.get("merge") === "1" && mergeUnlocked(targetK)) startTorusAnim(true);
+
+  function isInteractiveControl(target) {
+    return !!(target && target.closest && target.closest("a, button, input, label, .card, .gallery-back"));
+  }
+
+  const pointers = new Map();
+  let lastX = 0, lastY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function pointerDistance() {
+    if (pointers.size < 2) return 0;
+    const pts = Array.from(pointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function applyOrbit(dx, dy) {
+    const qYaw = quatFromAxisAngle(0, 1, 0, dx * DRAG_SENS);
+    const qPitch = quatFromAxisAngle(1, 0, 0, dy * DRAG_SENS);
+    orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
+    targetOrient = orient;
+  }
+
+  function orientStraightDown() {
+    lookX = 0;
+    lookY = 0;
+    lookZ = 0;
+    const q = quatFromEulerYX(0, Math.PI / 2);
+    orient = q;
+    targetOrient = q;
+    cameraDragging = false;
+  }
+
+  tapCenterBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  tapCenterBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    orientStraightDown();
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.target !== canvas || isInteractiveControl(e.target)) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cameraDragging = true;
+    if (pointers.size >= 2) {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    } else {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      const dist = pointerDistance();
+      if (pinchStartDist > 8 && dist > 0) {
+        const ratio = dist / pinchStartDist;
+        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+      }
+      return;
+    }
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (dx === 0 && dy === 0) return;
+    applyOrbit(dx, dy);
+  });
+
+  function releasePointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+      pinchStartDist = 0;
+    } else if (pointers.size === 0) {
+      cameraDragging = false;
+      pinchStartDist = 0;
+    } else {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    }
+  }
+
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+
+  function preventBrowserGesture(e) {
+    if (isInteractiveControl(e.target)) return;
+    e.preventDefault();
+  }
+  canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0018);
+    setZoom(targetZoom * factor, false);
+  }, { passive: false });
+
+  let stageCx = 0, stageCy = 0, stageScale = 1;
+
+  function project3D(x, y, z) {
+    const r = rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
+    const depth = FOV / (FOV + r.z + CAM_DIST);
+    const scale = stageScale * smoothZoom * depth;
+    return {
+      px: stageCx + r.x * scale,
+      py: stageCy - r.y * scale,
+      z: r.z,
+      scale
+    };
+  }
+
+  function twistRingSpan() {
+    return Math.max(1, morphTopRing - 1);
+  }
+
+  function lockedTwistTurns() {
+    return Math.round((twistRingSpan() * twistDeg) / 360);
+  }
+
+  function lockedTwistDeg() {
+    return (lockedTwistTurns() * 360) / twistRingSpan();
+  }
+
+  function effectiveTwistDeg() {
+    return lerp(twistDeg, lockedTwistDeg(), torusMorph);
+  }
+
+  function spokeAngle(spoke, twistRing) {
+    return (spoke * 5 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
+  }
+
+  function helixXYZ(spoke, y, radius, twistRing) {
+    const rad = spokeAngle(spoke, twistRing);
+    return {
+      x: Math.sin(rad) * radius,
+      y,
+      z: Math.cos(rad) * radius
+    };
+  }
+
+  function poloidalTurns() {
+    return poloidalStep * 12 / 72;
+  }
+
+  function torusShape() {
+    const turns = poloidalTurns();
+    const p = clamp((turns - 1) / 11, 0, 1);
+    const rMinor = lerp(46, 58, p);
+    const aspect = lerp(2.55, 1.06, p);
+    const rMajor = rMinor * aspect;
+    return { rMinor, rMajor, turns };
+  }
+
+  function sphericalTorusXYZ(x, y, z, H) {
+    const shape = torusShape();
+    const t = clamp(y / Math.max(H, RING_SPACING), 0, 1);
+    const tubeR = Math.hypot(x, z);
+    const theta = Math.atan2(x, z);
+    const u = t * TWO_PI;
+    const v = theta + t * TWO_PI * shape.turns;
+    const cx = shape.rMajor + tubeR * Math.cos(v);
+    return {
+      x: cx * Math.cos(u),
+      y: tubeR * Math.sin(v),
+      z: cx * Math.sin(u)
+    };
+  }
+
+  function bendXYZ(x, y, z) {
+    const m = torusMorph;
+    if (m <= 1e-5) return { x, y, z };
+    const tor = sphericalTorusXYZ(x, y, z, morphHeight);
+    return {
+      x: lerp(x, tor.x, m),
+      y: lerp(y, tor.y, m),
+      z: lerp(z, tor.z, m)
+    };
+  }
+
+  function pointFromRing(spoke, globalRing, radius) {
+    const y = mappedY(globalRing);
+    const cyl = helixXYZ(spoke, y, radius, globalRing);
+    return bendXYZ(cyl.x, cyl.y, cyl.z);
+  }
+
+  const primeXYZCache = new Array(PRIME_COUNT);
+  const evenXYZCache = new Array(MAX_EVEN_N / 2);
+  let pointCacheReady = false;
+  let cacheMorph = -1;
+  let cacheTwist = NaN;
+  let cacheTopRing = -1;
+  let cacheMorphHeight = -1;
+  const shownEvenBuf = [];
+  const visiblePrimeBuf = [];
+  const visiblePrimePool = [];
+
+  function rebuildPointCaches() {
+    for (let i = 0; i < PRIME_COUNT; i++) {
+      const p = primes[i];
+      primeXYZCache[i] = pointFromRing(p.spoke, p.ring, RADIUS);
+    }
+    for (let i = 0; i < evenNodes.length; i++) {
+      const e = evenNodes[i];
+      evenXYZCache[i] = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    }
+    pointCacheReady = true;
+  }
+
+  function primePoint(p) {
+    if (pointCacheReady && p && p.k) return primeXYZCache[p.k - 1];
+    return pointFromRing(p.spoke, p.ring, RADIUS);
+  }
+
+  function evenPoint(e) {
+    if (pointCacheReady && e && e.n) {
+      const cached = evenXYZCache[(e.n >> 1) - 1];
+      if (cached) return cached;
+    }
+    return pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+  }
+
+  function node0Rim() {
+    return helixXYZ(0, 0, RADIUS, 1);
+  }
+
+  function node0Point() {
+    const rim = node0Rim();
+    if (torusMorph <= 1e-5) return rim;
+    const bent = bendXYZ(rim.x, rim.y, rim.z);
+    const t = easeInOutCubic(torusMorph);
+    return {
+      x: lerp(bent.x, 0, t),
+      y: lerp(bent.y, 0, t),
+      z: lerp(bent.z, 0, t)
+    };
+  }
+
+  function node1Point() {
+    return bendXYZ(helixXYZ(1, 0, RADIUS, 1).x, 0, helixXYZ(1, 0, RADIUS, 1).z);
+  }
+
+  function stemAxis(t) {
+    const a = helixXYZ(t, 0, RADIUS, 1);
+    return bendXYZ(a.x, a.y, a.z);
+  }
+
+  function stemStrandPoint(t, strand) {
+    const c = helixXYZ(t, 0, RADIUS, 1);
+    const a = spokeAngle(t, 1);
+    const rx = Math.sin(a);
+    const rz = Math.cos(a);
+    const phase = strand * Math.PI;
+    const ang = t * STEM_TURNS * TWO_PI + phase;
+    const fade = Math.sin(clamp(t, 0, 1) * Math.PI);
+    const rad = STEM_RAD * fade * (1 - torusMorph * 0.92);
+    const cyl = {
+      x: c.x + rx * Math.cos(ang) * rad,
+      y: c.y + Math.sin(ang) * rad,
+      z: c.z + rz * Math.cos(ang) * rad
+    };
+    const bent = bendXYZ(cyl.x, cyl.y, cyl.z);
+    if (torusMorph <= 1e-5) return bent;
+    const zero = node0Point();
+    const one = node1Point();
+    const axis = {
+      x: lerp(zero.x, one.x, t),
+      y: lerp(zero.y, one.y, t),
+      z: lerp(zero.z, one.z, t)
+    };
+    return {
+      x: lerp(bent.x, axis.x, torusMorph),
+      y: lerp(bent.y, axis.y, torusMorph),
+      z: lerp(bent.z, axis.z, torusMorph)
+    };
+  }
+
+  function pathSteps(spanHint) {
+    if (torusMorph > 0.02) return Math.max(4, Math.min(8, Math.ceil(4 + spanHint)));
+    if (effectiveTwistDeg() > 0.05) return Math.max(2, Math.min(10, Math.ceil(effectiveTwistDeg() / 18)));
+    return Math.max(1, Math.min(4, Math.ceil(spanHint)));
+  }
+
+  function strokeMapped(a, b, steps) {
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const p = project3D(
+        lerp(a.x, b.x, t),
+        lerp(a.y, b.y, t),
+        lerp(a.z, b.z, t)
+      );
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+  }
+
+  function appendHelixRing(spoke, ringA, ringB, radius) {
+    const steps = pathSteps(Math.abs(ringB - ringA));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ring = lerp(ringA, ringB, t);
+      const xyz = pointFromRing(spoke, ring, radius);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+  }
+
+  function strokeHelixRing(spoke, ringA, ringB, radius) {
+    ctx.beginPath();
+    appendHelixRing(spoke, ringA, ringB, radius);
+    ctx.stroke();
+  }
+
+  function drawBaseRing() {
+    if (!showLinework()) return;
+    ctx.beginPath();
+    for (let s = 0; s <= 72; s++) {
+      const a = spokeAngle(s, 1);
+      const bent = bendXYZ(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
+      const p = project3D(bent.x, bent.y, bent.z);
+      if (s === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = `rgba(148, 163, 184, ${0.22 * (1 - torusMorph * 0.75)})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    for (let s = 0; s < MODULUS; s++) {
+      const inner = helixXYZ(s, 0, RADIUS * 0.92, 1);
+      const outer = helixXYZ(s, 0, RADIUS, 1);
+      const ib = bendXYZ(inner.x, inner.y, inner.z);
+      const ob = bendXYZ(outer.x, outer.y, outer.z);
+      const a = project3D(ib.x, ib.y, ib.z);
+      const b = project3D(ob.x, ob.y, ob.z);
+      ctx.beginPath();
+      ctx.moveTo(a.px, a.py);
+      ctx.lineTo(b.px, b.py);
+      ctx.strokeStyle = (s === 0 || PILLARS.includes(s))
+        ? "rgba(148, 163, 184, 0.42)"
+        : "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function drawStem() {
+    const stemAlpha = 1 - torusMorph;
+    if (showLinework() && stemAlpha > 0.02) {
+      const steps = 56;
+      ctx.lineWidth = 2.15;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = stemAlpha;
+      if (showInterior()) {
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const xyz = stemStrandPoint(i / steps, 0);
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          if (i === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.90)";
+        ctx.stroke();
+      }
+      if (showShell()) {
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const xyz = stemStrandPoint(i / steps, 1);
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          if (i === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = "rgba(196, 181, 253, 0.86)";
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const closed = torusMorph > 0.55;
+    const marks = [];
+    if (!closed || true) {
+      marks.push({
+        xyz: node0Point(),
+        label: "0",
+        color: closed ? "#ffffff" : "#e2e8f0",
+        always: closed
+      });
+    }
+    if (showDots() && (showInterior() || showShell())) {
+      marks.push({ xyz: node1Point(), label: "1", color: "#f8fafc", always: false });
+    }
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i];
+      if (!m.always && torusMorph > 0.92 && m.label === "1") {
+        // keep 1 visible as a live strand node
+      }
+      const p = project3D(m.xyz.x, m.xyz.y, m.xyz.z);
+      const r = m.always
+        ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
+        : clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
+      if (m.always) {
+        const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
+        glow.addColorStop(0, "rgba(255,255,255,0.95)");
+        glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
+        ctx.fillStyle = glow;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r, 0, TWO_PI);
+      ctx.fillStyle = m.color;
+      ctx.fill();
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = "#070b14";
+      ctx.stroke();
+      if (torusMorph < 0.45 || m.always) {
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(m.label, p.px, p.py + r + 2);
+      }
+    }
+  }
+
+  function drawPillarGuides(topRing) {
+    if (!showLinework() || !showInterior()) return;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(148, 163, 184, ${0.18 * (1 - torusMorph * 0.55)})`;
+    for (let i = 0; i < PILLARS.length; i++) {
+      strokeHelixRing(PILLARS[i], 1, Math.max(1, topRing), RADIUS);
+    }
+  }
+
+  function evenVisible(e, ceilN) {
+    return e.n <= ceilN;
+  }
+
+  function drawLadderLines(visible) {
+    if (!showLinework() || !showInterior()) return;
+    ctx.lineWidth = torusMorph > 0.35 ? 1.55 : 1.85;
+    for (let i = 0; i < PILLARS.length; i++) {
+      const spoke = PILLARS[i];
+      const strand = [];
+      if (spoke === 1) strand.push({ ring: 1, k: 0 });
+      for (let j = 0; j < visible.length; j++) {
+        if (visible[j].spoke === spoke) strand.push(visible[j]);
+      }
+      if (strand.length < 2 && !(torusMorph > 0.55 && strand.length >= 1)) continue;
+      ctx.strokeStyle = primeSpokeColor(spoke);
+      ctx.globalAlpha = torusMorph > 0.35 ? 0.88 : 1;
+      ctx.beginPath();
+      for (let j = 0; j < strand.length - 1; j++) {
+        appendHelixRing(spoke, strand[j].ring, strand[j + 1].ring, RADIUS);
+      }
+      if (torusMorph > 0.55 && strand.length >= 1) {
+        const last = strand[strand.length - 1];
+        const first = strand[0];
+        appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
+        appendHelixRing(spoke, 1, first.ring, RADIUS);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawEvenShell(ceilN, dense) {
+    const shown = shownEvenBuf;
+    shown.length = 0;
+    for (let i = 0; i < evenNodes.length; i++) {
+      if (evenVisible(evenNodes[i], ceilN)) shown.push(evenNodes[i]);
+    }
+    if (!showShell()) return shown;
+
+    if (showLinework() && shown.length) {
+      const n1 = node1Point();
+      ctx.lineWidth = dense ? 1.0 : 1.28;
+      ctx.strokeStyle = rgba(EVEN_LINE, dense ? 0.46 : 0.62);
+      const first = evenPoint(shown[0]);
+      strokeMapped(n1, first, pathSteps(1));
+      const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < shown.length; i++) {
+        const xyz = evenPoint(shown[i]);
+        if (steps === 1) {
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          if (!started) {
+            ctx.moveTo(p.px, p.py);
+            started = true;
+          } else ctx.lineTo(p.px, p.py);
+        } else if (i === 0) {
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          ctx.moveTo(p.px, p.py);
+        } else {
+          const prev = evenPoint(shown[i - 1]);
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const xyz2 = {
+              x: lerp(prev.x, xyz.x, t),
+              y: lerp(prev.y, xyz.y, t),
+              z: lerp(prev.z, xyz.z, t)
+            };
+            const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+            ctx.lineTo(p.px, p.py);
+          }
+        }
+      }
+      if (torusMorph > 0.55 && shown.length) {
+        const last = evenPoint(shown[shown.length - 1]);
+        const firstPt = evenPoint(shown[0]);
+        const pLast = project3D(last.x, last.y, last.z);
+        if (!started) ctx.moveTo(pLast.px, pLast.py);
+        else ctx.lineTo(pLast.px, pLast.py);
+        const wrapSteps = pathSteps(2);
+        for (let s = 1; s <= wrapSteps; s++) {
+          const t = s / wrapSteps;
+          const xyz2 = {
+            x: lerp(last.x, firstPt.x, t),
+            y: lerp(last.y, firstPt.y, t),
+            z: lerp(last.z, firstPt.z, t)
+          };
+          const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+          ctx.lineTo(p.px, p.py);
+        }
+      }
+      ctx.stroke();
+    }
+    return shown;
+  }
+
+  function drawShellPoints(evens, dense) {
+    if (!showShell() || !showDots()) return;
+    let i = 0;
+    while (i < evens.length) {
+      const s0 = evens[i].spoke === 0;
+      ctx.beginPath();
+      while (i < evens.length && (evens[i].spoke === 0) === s0) {
+        const e = evens[i];
+        const xyz = evenPoint(e);
+        const p = project3D(xyz.x, xyz.y, xyz.z);
+        const base = e.spoke === 0 ? (dense ? 2.15 : 2.85) : (dense ? 1.45 : 1.95);
+        const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
+        ctx.moveTo(p.px + r, p.py);
+        ctx.arc(p.px, p.py, r, 0, TWO_PI);
+        i++;
+      }
+      ctx.fillStyle = s0 ? S0_COLOR : EVEN_LINE;
+      ctx.fill();
+    }
+  }
+
+  function drawSelectedNode(dense) {
+    const prime = primes[clamp(Math.round(targetK), 1, PRIME_COUNT) - 1];
+    const xyz = primePoint(prime);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
+    const r = clamp((baseR + 1.5) * Math.min(p.scale, 1.25), 2.8, 7.4);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = primeSpokeColor(prime.spoke);
+    ctx.fill();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r + 3.0, 0, TWO_PI);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.font = "700 11px sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    const selectedLabel = (torusMorph >= 0.45 && prime.n === CLOSURE_PRIME)
+      ? "Polar Lock (35423)"
+      : String(prime.n);
+    ctx.fillText(selectedLabel, p.px, p.py - r - 5);
+  }
+
+  function primeLineNodes(endK) {
+    const nodes = [];
+    for (let i = 0; i < endK; i++) {
+      const p = primes[i];
+      if (p.n < 5) continue;
+      nodes.push(p);
+    }
+    return nodes;
+  }
+
+  function measureBounds(topRing) {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    const consider = (p) => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    };
+    consider(node0Point());
+    consider(node1Point());
+    const samples = torusMorph > 0.2 ? 28 : 16;
+    const sampleTop = Math.max(topRing, 2);
+    for (let i = 0; i <= samples; i++) {
+      const ring = 1 + (sampleTop - 1) * (i / samples);
+      for (let s = 0; s < MODULUS; s++) {
+        consider(pointFromRing(s, ring, EVEN_RADIUS));
+      }
+    }
+    if (torusMorph > 0.2) consider({ x: 0, y: 0, z: 0 });
+    return {
+      cx: (minX + maxX) * 0.5,
+      cy: (minY + maxY) * 0.5,
+      cz: (minZ + maxZ) * 0.5,
+      ex: Math.max(RADIUS * 2, maxX - minX),
+      ey: Math.max(RADIUS * 2, maxY - minY),
+      ez: Math.max(RADIUS * 2, maxZ - minZ)
+    };
+  }
+
+  window.__UCM = {
+    getState() {
+      const n0 = node0Point();
+      const p0 = project3D(n0.x, n0.y, n0.z);
+      return {
+        k: Math.round(targetK),
+        p: primes[Math.round(targetK) - 1].n,
+        even: evenCeilingForPrime(primes[Math.round(targetK) - 1].n),
+        torusClosed,
+        torusMorph,
+        viewMode,
+        showLines: showLinework(),
+        renderMode,
+        poloidal: poloidalStep,
+        depthStep,
+        twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        lockedTwistDeg: lockedTwistDeg(),
+        ringSpan: twistRingSpan(),
+        morphTopRing,
+        mergeDisabled: mergeBtn.disabled,
+        mergeText: mergeBtn.textContent,
+        node0: { x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
+        selectedPrime: (() => {
+          const prime = primes[Math.round(targetK) - 1];
+          const xyz = primePoint(prime);
+          const pr = project3D(xyz.x, xyz.y, xyz.z);
+          return { n: prime.n, px: pr.px, py: pr.py };
+        })(),
+        form: torusMorph > 0.55 ? "Torus" : "Ladder",
+        primeReadout: primeVal.textContent
+      };
+    },
+    setDepth(k) { applyPrime(k, true); },
+    setDepthStep,
+    setView,
+    setLines,
+    setRenderMode,
+    setPoloidal,
+    setTwist,
+    s0Seam() {
+      const ringA = 1;
+      const ringB = morphTopRing;
+      const evenA = evenNodes.find((e) => e.n === 72) || { n: 72, spoke: 0, ring: ringA };
+      const evenB = evenNodes.find((e) => e.n === 35424) || { n: 35424, spoke: 0, ring: ringB };
+      const a = evenPoint(evenA);
+      const b = evenPoint(evenB);
+      const thetaA = spokeAngle(0, evenA.ring);
+      const thetaB = spokeAngle(0, evenB.ring);
+      const turns = poloidalTurns();
+      const vA = thetaA;
+      const vB = thetaB + TWO_PI * turns;
+      let seamRad = vB - vA;
+      seamRad = ((seamRad % TWO_PI) + TWO_PI) % TWO_PI;
+      if (seamRad > Math.PI) seamRad -= TWO_PI;
+      const xyzDist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      return {
+        evenA: evenA.n,
+        evenB: evenB.n,
+        ringA: evenA.ring,
+        ringB: evenB.ring,
+        thetaA,
+        thetaB,
+        poloidalTurns: turns,
+        poloidalStep: turns,
+        seamDeg: seamRad * 180 / Math.PI,
+        xyzDist,
+        pointA: a,
+        pointB: b,
+        torusMorph,
+        twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        ringSpan: twistRingSpan()
+      };
+    },
+    merge() {
+      if (!mergeUnlocked(Math.round(targetK))) return false;
+      startTorusAnim(!torusClosed);
+      return true;
+    }
+  };
+
+  let lastTime = performance.now();
+
+  function frame(now) {
+    const rawDt = (now - lastTime) * 0.001;
+    lastTime = now;
+    const dt = Math.min(rawDt, 0.05);
+    const lerpK = 1 - Math.exp(-14 * dt);
+
+    smoothK += (targetK - smoothK) * lerpK;
+    if (Math.abs(targetK - smoothK) < 0.001) smoothK = targetK;
+    smoothZoom += (targetZoom - smoothZoom) * lerpK;
+    if (!cameraDragging) {
+      orient = quatSlerp(orient, targetOrient, lerpK);
+    }
+
+    if (torusAnimElapsed < TORUS_DUR) {
+      torusAnimElapsed = Math.min(TORUS_DUR, torusAnimElapsed + dt);
+      const t = easeInOutCubic(torusAnimElapsed / TORUS_DUR);
+      torusMorph = lerp(torusFrom, torusTo, t);
+    } else {
+      torusMorph = torusTo;
+    }
+
+    const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    const current = primes[shownK - 1];
+    const evenCeil = evenCeilingForPrime(current.n);
+    primeVal.textContent = primeReadoutText(shownK);
+
+    if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
+    syncMergeButton();
+
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, width, height);
+
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    stageCx = width * 0.5;
+    stageCy = (stageTop + stageBot) * 0.5;
+    const builtK = clamp(smoothK, 1, PRIME_COUNT);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 1, PRIME_COUNT);
+    const topRing = primes[Math.min(PRIME_COUNT, Math.ceil(builtK)) - 1].ring;
+    const targetVisHeight = Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
+    visHeight += (targetVisHeight - visHeight) * lerpK;
+    morphHeight = Math.max(RING_SPACING, mappedY(topRing) || RING_SPACING);
+    morphTopRing = Math.max(2, topRing);
+
+    const bounds = measureBounds(topRing);
+    lookX += (bounds.cx - lookX) * lerpK;
+    lookY += (bounds.cy - lookY) * lerpK;
+    lookZ += (bounds.cz - lookZ) * lerpK;
+
+    const availW = Math.max(140, width - 24);
+    const availH = Math.max(140, stageBot - stageTop);
+    const depth = FOV / (FOV + CAM_DIST);
+    const fitH = (availH * (torusMorph > 0.2 ? 0.72 : 0.94)) / Math.max(1, bounds.ey * depth);
+    const fitW = (availW * (torusMorph > 0.2 ? 0.72 : 0.78)) / Math.max(1, Math.max(bounds.ex, bounds.ez) * depth);
+    const targetScale = Math.min(fitH, fitW);
+    stageScale += (targetScale - stageScale) * (stageScale ? lerpK : 1);
+    if (!stageScale) stageScale = targetScale;
+
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    const twistNow = effectiveTwistDeg();
+    if (!(pointCacheReady && cacheMorph === torusMorph && cacheTwist === twistNow && cacheTopRing === morphTopRing && cacheMorphHeight === morphHeight)) {
+      rebuildPointCaches();
+      cacheMorph = torusMorph;
+      cacheTwist = twistNow;
+      cacheTopRing = morphTopRing;
+      cacheMorphHeight = morphHeight;
+    }
+
+    const dense = wholeK > 220;
+    drawBaseRing();
+    drawPillarGuides(topRing);
+
+    const evens = drawEvenShell(evenCeil, dense);
+    drawShellPoints(evens, dense);
+    drawStem();
+
+    const visible = visiblePrimeBuf;
+    visible.length = 0;
+    if (showInterior()) {
+      for (let i = 0; i < wholeK; i++) {
+        const p = primes[i];
+        if (p.n < 5) continue;
+        const xyz = primePoint(p);
+        const pr = project3D(xyz.x, xyz.y, xyz.z);
+        let slot = visiblePrimePool[visible.length];
+        if (!slot) {
+          slot = {};
+          visiblePrimePool[visible.length] = slot;
+        }
+        slot.k = p.k;
+        slot.n = p.n;
+        slot.spoke = p.spoke;
+        slot.ring = p.ring;
+        slot.x = xyz.x;
+        slot.y = xyz.y;
+        slot.px = pr.px;
+        slot.py = pr.py;
+        slot.z = pr.z;
+        slot.scale = pr.scale;
+        visible.push(slot);
+      }
+    }
+
+    drawLadderLines(visible);
+
+    const lineNodes = showInterior() ? primeLineNodes(wholeK) : [];
+    if (showLinework() && showInterior() && lineNodes.length) {
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.62)";
+      ctx.lineWidth = 1.4;
+      strokeMapped(node1Point(), primePoint(lineNodes[0]), pathSteps(1));
+    }
+
+    let growTo = null;
+    if (showInterior() && wholeK < PRIME_COUNT && builtK > wholeK) {
+      const next = primes[wholeK];
+      if (next && next.n >= 5) {
+        const prevPrime = lineNodes.length ? lineNodes[lineNodes.length - 1] : null;
+        const a = prevPrime ? primePoint(prevPrime) : node1Point();
+        const b = primePoint(next);
+        const t = builtK - wholeK;
+        growTo = {
+          x: lerp(a.x, b.x, t),
+          y: lerp(a.y, b.y, t),
+          z: lerp(a.z, b.z, t)
+        };
+      }
+    }
+
+    if (showLinework() && showInterior() && (lineNodes.length > 1 || growTo) && torusMorph < 0.92) {
+      ctx.lineWidth = dense ? 1.25 : 1.7;
+      const primeAlpha = dense ? 0.58 : 0.78;
+      ctx.strokeStyle = `rgba(226, 232, 240, ${primeAlpha})`;
+      ctx.beginPath();
+      for (let i = 1; i < lineNodes.length; i++) {
+        const a = primePoint(lineNodes[i - 1]);
+        const b = primePoint(lineNodes[i]);
+        const steps = pathSteps(Math.abs(lineNodes[i].ring - lineNodes[i - 1].ring));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const p = project3D(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
+          if (s === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+      }
+      if (growTo && lineNodes.length) {
+        const a = primePoint(lineNodes[lineNodes.length - 1]);
+        const p0 = project3D(a.x, a.y, a.z);
+        const p1 = project3D(growTo.x, growTo.y, growTo.z);
+        ctx.moveTo(p0.px, p0.py);
+        ctx.lineTo(p1.px, p1.py);
+      }
+      if (torusMorph > 0.55 && lineNodes.length) {
+        const a = primePoint(lineNodes[lineNodes.length - 1]);
+        const b = node1Point();
+        const steps = pathSteps(2);
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const p = project3D(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
+          if (s === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+      }
+      ctx.stroke();
+    }
+
+    if (showDots() && showInterior() && wholeK >= 3 && wholeK <= 8) {
+      const p5 = primes[2];
+      const xyz = primePoint(p5);
+      const pr = project3D(xyz.x, xyz.y, xyz.z);
+      ctx.font = "700 10px sans-serif";
+      ctx.fillStyle = "#f59e0b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("5", pr.px, pr.py - 7);
+    }
+    if (showDots() && showShell() && evenCeil >= 2 && wholeK <= 8) {
+      const e2 = evenNodes[0];
+      const xyz = evenPoint(e2);
+      const pr = project3D(xyz.x, xyz.y, xyz.z);
+      ctx.font = "700 10px sans-serif";
+      ctx.fillStyle = EVEN_LINE;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("2", pr.px, pr.py - 7);
+    }
+
+    if (showDots() && showInterior()) {
+      const sorted = visible.slice().sort((a, b) => b.z - a.z);
+      for (let i = 0; i < sorted.length; i++) {
+        const nd = sorted[i];
+        if (nd.k === shownK) continue;
+        const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
+        const r = clamp(
+          baseR * Math.min(nd.scale, 1.25),
+          1.6,
+          5.2
+        );
+        ctx.beginPath();
+        ctx.arc(nd.px, nd.py, r, 0, TWO_PI);
+        ctx.fillStyle = primeSpokeColor(nd.spoke);
+        ctx.fill();
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = "#070b14";
+        ctx.stroke();
+      }
+    }
+
+    drawSelectedNode(dense);
+
+    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 72) {
+      const lastEven = evenNodes[evenCeil / 2 - 1];
+      if (lastEven && lastEven.spoke === 0) {
+        const xyz = evenPoint(lastEven);
+        const pr = project3D(xyz.x, xyz.y, xyz.z);
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = S0_COLOR;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(String(lastEven.n), pr.px, pr.py + 6);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  syncMergeButton();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
