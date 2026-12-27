@@ -187,21 +187,22 @@ These AI-generated infographics and visualizations are for visual exploration an
 
 ### Interactive HTML demos
 
-There are **11** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
+There are **12** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
 
-Together, the 11 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 fractal prime–even ladder, the Mod-12 Prime–Even Torus, the toroidal standing wave, and the `0 ↔ Limit` strobe, then back to the seed.
+Together, the 12 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 fractal prime–even ladder, the Mod-12 Prime–Even Torus, the toroidal standing wave, and the `0 ↔ Limit` strobe, then back to the seed.
 
 **Audio & Synths** (2)
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
 - [`demos/mod9-polyrhythm-sequencer-v2.html`](demos/mod9-polyrhythm-sequencer-v2.html) — 9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.
 
-**3D Helices & Tori** (6)
+**3D Helices & Tori** (7)
 - [`demos/HelicalPeriodicSpiral_3D_9Octaves.html`](demos/HelicalPeriodicSpiral_3D_9Octaves.html) — 3D helical spiral across 9 octaves and 108 nodes.
 - [`demos/TwistedMod12PrimeHelix_2000Rings.html`](demos/TwistedMod12PrimeHelix_2000Rings.html) — Mod-12 Fractal Prime–Even Ladder from `#1` to `#777` (`5903` / even `5904`), with a `0 → 1` rim stem, outer even shell, 4-spoke prime core, three `11/12` folds at `#144`, `#432`, and `#576`, and a Primes | Evens | Both view.
 - [`demos/PrimeLadder144_RGB.html`](demos/PrimeLadder144_RGB.html) — 12-spoke clock that splits at `1` into blue even, green odd-placeholder, and red prime strands, stacking one ring per lap through the 144th prime, `827`.
 - [`demos/ToroidalPrimeStandingWave_3D.html`](demos/ToroidalPrimeStandingWave_3D.html) — 3D toroidal prime standing-wave visualizer.
 - [`demos/Mod12PrimeEvenTorus_777.html`](demos/Mod12PrimeEvenTorus_777.html) — Mod-12 Prime–Even Torus: straight `#1 → #777` ladder with no fractal fold; Merge closes a seamless torus and sends `0` to dead center as an always-visible white point, with prime stepping (`1 | 12 | 259`), `0.1°` Helical Twist and integer-turn closure lock, a 12-step Poloidal counter, `Shell | Interior | Both`, and `Dots | Lines | Both`.
 - [`demos/StrobeOscillatorStandingWave.html`](demos/StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
+- [`demos/Mod12TorusTrigChords.html`](demos/Mod12TorusTrigChords.html) — Closed 12-spoke torus. Tap two nodes to draw the chord and read the spoke angle, sine, cosine, and chord length.
 
 **Harmonic Wheels & Cymatics** (3)
 - [`demos/HarmonicPeriodicWheel_2D_9Octaves.html`](demos/HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.

@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Torus Trig Chords</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas#scene {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas#scene:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed;
+    top: 36px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .pair-name {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f8fafc;
+  }
+  .trig {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px 12px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+  }
+  .trig span { color: #38bdf8; font-weight: 700; }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-bottom .card {
+    width: min(620px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .pair-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  button.pair-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.pair-btn:hover,
+  button.pair-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.pair-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  canvas#wave {
+    display: block;
+    width: 100%;
+    height: 72px;
+    border-radius: 7px;
+    background: rgba(7, 11, 20, 0.7);
+  }
+
+  .gallery-back {
+    position: fixed;
+    top: 6px;
+    left: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+
+  @media (max-width: 860px) {
+    .hud-top { top: 42px; }
+    .gallery-back { min-height: 36px; padding: 8px 11px; }
+    button.pair-btn { min-height: 44px; }
+    canvas#wave { height: 64px; }
+  }
+</style>
+</head>
+<body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<canvas id="scene"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <div class="title">MOD-12 TORUS TRIG CHORDS</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>S11</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>Even</span>
+    </div>
+    <div class="pair-name" id="pairVal">1 · 7</div>
+    <div class="trig">
+      <div>θ</div><span id="angVal">180°</span>
+      <div>sin</div><span id="sinVal">0.000</span>
+      <div>cos</div><span id="cosVal">-1.000</span>
+      <div>chord</div><span id="chordVal">2.000 R</span>
+    </div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="card">
+    <div class="pair-row">
+      <button type="button" class="pair-btn active" id="oppBtn">1 · 7</button>
+      <button type="button" class="pair-btn" id="nbrBtn">2 · 3</button>
+    </div>
+    <canvas id="wave"></canvas>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRIME_COUNT = 777;
+  const TWO_PI = Math.PI * 2;
+  const RADIUS = 68;
+  const EVEN_RADIUS = 84;
+  const RING_SPACING = 1.18;
+  const FOV = 760;
+  const CAM_DIST = 520;
+  const ZOOM_MIN = 0.45;
+  const ZOOM_MAX = 2.80;
+  const DRAG_SENS = 0.0135;
+  const PINCH_SENS = 1.22;
+  const TAP_SLOP = 10;
+  const VIEW_34 = { rotX: 0.58, rotY: 0.46 };
+  const PILLARS = [1, 5, 7, 11];
+  const SPOKE_COLOR = {
+    0: "#ddd6fe",
+    1: "#38bdf8",
+    2: "#c4b5fd",
+    4: "#c4b5fd",
+    5: "#f59e0b",
+    6: "#c4b5fd",
+    7: "#2dd4bf",
+    8: "#c4b5fd",
+    10: "#c4b5fd",
+    11: "#ec4899"
+  };
+  const EVEN_LINE = "#c4b5fd";
+  const S0_COLOR = "#ddd6fe";
+  const MAX_EVEN_N = 5904;
+  const POLOIDAL_STEP = 9;
+
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+  const wave = document.getElementById("wave");
+  const wctx = wave.getContext("2d");
+  const pairVal = document.getElementById("pairVal");
+  const angVal = document.getElementById("angVal");
+  const sinVal = document.getElementById("sinVal");
+  const cosVal = document.getElementById("cosVal");
+  const chordVal = document.getElementById("chordVal");
+  const oppBtn = document.getElementById("oppBtn");
+  const nbrBtn = document.getElementById("nbrBtn");
+
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wr = wave.getBoundingClientRect();
+    wave.width = Math.floor(Math.max(1, wr.width) * dpr);
+    wave.height = Math.floor(Math.max(1, wr.height) * dpr);
+    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
+  resize();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgba(hex, a) {
+    const c = hexRgb(hex);
+    return `rgba(${c.r},${c.g},${c.b},${a})`;
+  }
+
+  function clean(v) {
+    return Math.abs(v) < 5e-13 ? 0 : v;
+  }
+
+  function quatNormalize(q) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+    return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
+  }
+
+  function quatMul(a, b) {
+    return {
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+    };
+  }
+
+  function quatFromAxisAngle(ax, ay, az, angle) {
+    const half = angle * 0.5;
+    const s = Math.sin(half);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
+  }
+
+  function quatFromEulerYX(rotY, rotX) {
+    const qy = quatFromAxisAngle(0, 1, 0, rotY);
+    const qx = quatFromAxisAngle(1, 0, 0, rotX);
+    return quatNormalize(quatMul(qx, qy));
+  }
+
+  function rotateByQuat(q, x, y, z) {
+    const tx = 2 * (q.y * z - q.z * y);
+    const ty = 2 * (q.z * x - q.x * z);
+    const tz = 2 * (q.x * y - q.y * x);
+    return {
+      x: x + q.w * tx + (q.y * tz - q.z * ty),
+      y: y + q.w * ty + (q.z * tx - q.x * tz),
+      z: z + q.w * tz + (q.x * ty - q.y * tx)
+    };
+  }
+
+  function firstPrimes(count) {
+    const primes = [];
+    let n = 2;
+    while (primes.length < count) {
+      let isPrime = true;
+      for (let i = 0; i < primes.length && primes[i] * primes[i] <= n; i++) {
+        if (n % primes[i] === 0) {
+          isPrime = false;
+          break;
+        }
+      }
+      if (isPrime) primes.push(n);
+      n += 1;
+    }
+    return primes;
+  }
+
+  function ringOf(n) {
+    return Math.floor((n - 1) / 12) + 1;
+  }
+
+  const primeValues = firstPrimes(PRIME_COUNT);
+  const primes = primeValues.map((n, i) => ({
+    k: i + 1,
+    n,
+    spoke: n % 12,
+    ring: ringOf(n),
+    radius: RADIUS,
+    kind: "prime"
+  }));
+
+  const evenNodes = [];
+  for (let n = 2; n <= MAX_EVEN_N; n += 2) {
+    evenNodes.push({
+      n,
+      spoke: n % 12,
+      ring: ringOf(n),
+      radius: EVEN_RADIUS,
+      kind: "even"
+    });
+  }
+
+  const node1 = { n: 1, spoke: 1, ring: 1, radius: RADIUS, kind: "prime" };
+  const topRing = primes[PRIME_COUNT - 1].ring;
+  const morphHeight = Math.max(RING_SPACING, (topRing - 1) * RING_SPACING);
+  const morphTopRing = Math.max(2, topRing);
+
+  const nodes = [node1];
+  for (let i = 0; i < primes.length; i++) nodes.push(primes[i]);
+  for (let i = 0; i < evenNodes.length; i++) nodes.push(evenNodes[i]);
+
+  const nodeByKey = new Map();
+  for (let i = 0; i < nodes.length; i++) {
+    nodeByKey.set(nodes[i].kind + ":" + nodes[i].n, nodes[i]);
+  }
+
+  function mappedY(globalRing) {
+    return (globalRing - 1) * RING_SPACING;
+  }
+
+  function torusShape() {
+    const turns = POLOIDAL_STEP;
+    const p = (POLOIDAL_STEP - 1) / 11;
+    const rMinor = lerp(46, 58, p);
+    const aspect = lerp(2.55, 1.06, p);
+    const rMajor = rMinor * aspect;
+    return { rMinor, rMajor, turns };
+  }
+
+  function spokeAngle(spoke, twistRing) {
+    return (spoke * 30) * Math.PI / 180;
+  }
+
+  function helixXYZ(spoke, y, radius) {
+    const rad = spokeAngle(spoke, 1);
+    return {
+      x: Math.sin(rad) * radius,
+      y,
+      z: Math.cos(rad) * radius
+    };
+  }
+
+  function sphericalTorusXYZ(x, y, z, H) {
+    const shape = torusShape();
+    const t = clamp(y / Math.max(H, RING_SPACING), 0, 1);
+    const tubeR = Math.hypot(x, z);
+    const theta = Math.atan2(x, z);
+    const u = t * TWO_PI;
+    const v = theta + t * TWO_PI * shape.turns;
+    const cx = shape.rMajor + tubeR * Math.cos(v);
+    return {
+      x: cx * Math.cos(u),
+      y: tubeR * Math.sin(v),
+      z: cx * Math.sin(u)
+    };
+  }
+
+  function pointFromRing(spoke, globalRing, radius) {
+    const y = mappedY(globalRing);
+    const cyl = helixXYZ(spoke, y, radius);
+    return sphericalTorusXYZ(cyl.x, cyl.y, cyl.z, morphHeight);
+  }
+
+  function nodeXYZ(node) {
+    return pointFromRing(node.spoke, node.ring, node.radius);
+  }
+
+  function spokeDelta(a, b) {
+    const d = Math.abs(a - b) % 12;
+    return Math.min(d, 12 - d);
+  }
+
+  function pairTrig(a, b) {
+    const steps = spokeDelta(a.spoke, b.spoke);
+    const angleDeg = steps * 30;
+    const angleRad = angleDeg * Math.PI / 180;
+    const pa = nodeXYZ(a);
+    const pb = nodeXYZ(b);
+    const chord = Math.hypot(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z);
+    const sameRing = a.ring === b.ring && a.radius === b.radius;
+    const formula = sameRing ? 2 * a.radius * Math.sin(angleRad / 2) : chord;
+    return {
+      steps,
+      angleDeg,
+      angleRad,
+      sin: clean(Math.sin(angleRad)),
+      cos: clean(Math.cos(angleRad)),
+      chord,
+      formula,
+      sameRing,
+      radius: a.radius,
+      pa,
+      pb
+    };
+  }
+
+  let targetZoom = 1;
+  let smoothZoom = 1;
+  let lookX = 0, lookY = 0, lookZ = 0;
+  let cameraDragging = false;
+  let orient = quatFromEulerYX(VIEW_34.rotY, VIEW_34.rotX);
+  let selectedA = nodeByKey.get("prime:1");
+  let selectedB = nodeByKey.get("prime:7");
+  let pending = null;
+  let stageCx = 0, stageCy = 0, stageScale = 1;
+  let projected = [];
+
+  function setZoom(next, snapSmooth) {
+    targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
+    if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function isInteractiveControl(target) {
+    return !!(target && target.closest && target.closest("a, button, .card, .gallery-back"));
+  }
+
+  const pointers = new Map();
+  let lastX = 0, lastY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let tapStartX = 0, tapStartY = 0;
+  let tapMoved = false;
+  let tapPointer = null;
+
+  function pointerDistance() {
+    if (pointers.size < 2) return 0;
+    const pts = Array.from(pointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function applyOrbit(dx, dy) {
+    const qYaw = quatFromAxisAngle(0, 1, 0, dx * DRAG_SENS);
+    const qPitch = quatFromAxisAngle(1, 0, 0, dy * DRAG_SENS);
+    orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
+  }
+
+  function hitRadius() {
+    return width < 860 ? 28 : 18;
+  }
+
+  function pickNode(x, y) {
+    let best = null;
+    const maxD = hitRadius();
+    for (let i = 0; i < projected.length; i++) {
+      const nd = projected[i];
+      const d = Math.hypot(nd.px - x, nd.py - y);
+      if (d > maxD) continue;
+      if (!best || d < best.d - 0.4 || (Math.abs(d - best.d) <= 0.4 && (nd.z < best.z - 0.01 || (Math.abs(nd.z - best.z) <= 0.01 && nd.node.ring < best.node.ring)))) {
+        best = { node: nd.node, d, z: nd.z };
+      }
+    }
+    return best ? best.node : null;
+  }
+
+  function setPair(a, b) {
+    selectedA = a;
+    selectedB = b;
+    pending = null;
+    syncHud();
+  }
+
+  function selectNode(node) {
+    if (!node) return;
+    if (!pending) {
+      pending = node;
+      selectedA = node;
+      selectedB = null;
+      syncHud();
+      return;
+    }
+    if (pending.kind === node.kind && pending.n === node.n) return;
+    setPair(pending, node);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.target !== canvas || isInteractiveControl(e.target)) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cameraDragging = true;
+    if (pointers.size >= 2) {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+      tapMoved = true;
+      tapPointer = null;
+    } else {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      tapStartX = e.clientX;
+      tapStartY = e.clientY;
+      tapMoved = false;
+      tapPointer = e.pointerId;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      const dist = pointerDistance();
+      if (pinchStartDist > 8 && dist > 0) {
+        const ratio = dist / pinchStartDist;
+        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+      }
+      tapMoved = true;
+      return;
+    }
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY) > TAP_SLOP) tapMoved = true;
+    if (!tapMoved) return;
+    if (dx === 0 && dy === 0) return;
+    applyOrbit(dx, dy);
+  });
+
+  function releasePointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+      pinchStartDist = 0;
+      tapMoved = true;
+    } else if (pointers.size === 0) {
+      cameraDragging = false;
+      pinchStartDist = 0;
+      if (tapPointer === e.pointerId && !tapMoved) {
+        selectNode(pickNode(e.clientX, e.clientY));
+      }
+      tapPointer = null;
+    } else {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    }
+  }
+
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+
+  function preventBrowserGesture(e) {
+    if (isInteractiveControl(e.target)) return;
+    e.preventDefault();
+  }
+  canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0018);
+    setZoom(targetZoom * factor, false);
+  }, { passive: false });
+
+  oppBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPair(nodeByKey.get("prime:1"), nodeByKey.get("prime:7"));
+  });
+  nbrBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPair(nodeByKey.get("prime:2"), nodeByKey.get("prime:3"));
+  });
+
+  function project3D(x, y, z) {
+    const r = rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
+    const depth = FOV / (FOV + r.z + CAM_DIST);
+    const scale = stageScale * smoothZoom * depth;
+    return {
+      px: stageCx + r.x * scale,
+      py: stageCy - r.y * scale,
+      z: r.z,
+      scale
+    };
+  }
+
+  function strokeHelixRing(spoke, ringA, ringB, radius) {
+    const steps = Math.max(4, Math.min(10, Math.ceil(Math.abs(ringB - ringA) + 4)));
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ring = lerp(ringA, ringB, t);
+      const xyz = pointFromRing(spoke, ring, radius);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+  }
+
+  function drawPillarGuides() {
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.10)";
+    for (let i = 0; i < PILLARS.length; i++) {
+      strokeHelixRing(PILLARS[i], 1, morphTopRing, RADIUS);
+    }
+  }
+
+  function drawLadderLines() {
+    ctx.lineWidth = 1.55;
+    ctx.globalAlpha = 0.88;
+    for (let i = 0; i < PILLARS.length; i++) {
+      const spoke = PILLARS[i];
+      const strand = [];
+      if (spoke === 1) strand.push({ ring: 1 });
+      for (let j = 0; j < primes.length; j++) {
+        if (primes[j].spoke === spoke) strand.push(primes[j]);
+      }
+      if (strand.length < 1) continue;
+      ctx.strokeStyle = SPOKE_COLOR[spoke];
+      for (let j = 0; j < strand.length - 1; j++) {
+        strokeHelixRing(spoke, strand[j].ring, strand[j + 1].ring, RADIUS);
+      }
+      const last = strand[strand.length - 1];
+      const first = strand[0];
+      strokeHelixRing(spoke, last.ring, morphTopRing, RADIUS);
+      strokeHelixRing(spoke, 1, first.ring, RADIUS);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawEvenShell() {
+    if (!evenNodes.length) return;
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = rgba(EVEN_LINE, 0.46);
+    ctx.beginPath();
+    for (let i = 0; i < evenNodes.length; i++) {
+      const xyz = nodeXYZ(evenNodes[i]);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    const last = nodeXYZ(evenNodes[evenNodes.length - 1]);
+    const firstPt = nodeXYZ(evenNodes[0]);
+    const pLast = project3D(last.x, last.y, last.z);
+    ctx.lineTo(pLast.px, pLast.py);
+    for (let s = 1; s <= 6; s++) {
+      const t = s / 6;
+      const xyz2 = {
+        x: lerp(last.x, firstPt.x, t),
+        y: lerp(last.y, firstPt.y, t),
+        z: lerp(last.z, firstPt.z, t)
+      };
+      const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+      ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+  }
+
+  function drawNodes() {
+    projected = [];
+    const drawn = [];
+    for (let i = 0; i < evenNodes.length; i++) {
+      const e = evenNodes[i];
+      const xyz = nodeXYZ(e);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      drawn.push({ node: e, ...p, color: e.spoke === 0 ? S0_COLOR : EVEN_LINE, base: e.spoke === 0 ? 2.15 : 1.45 });
+      projected.push({ node: e, px: p.px, py: p.py, z: p.z });
+    }
+    const n1xyz = nodeXYZ(node1);
+    const n1p = project3D(n1xyz.x, n1xyz.y, n1xyz.z);
+    drawn.push({ node: node1, ...n1p, color: SPOKE_COLOR[1], base: 2.4 });
+    projected.push({ node: node1, px: n1p.px, py: n1p.py, z: n1p.z });
+    for (let i = 0; i < primes.length; i++) {
+      const pr = primes[i];
+      const xyz = nodeXYZ(pr);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      drawn.push({ node: pr, ...p, color: SPOKE_COLOR[pr.spoke] || "#e2e8f0", base: 1.95 });
+      projected.push({ node: pr, px: p.px, py: p.py, z: p.z });
+    }
+    drawn.sort((a, b) => b.z - a.z);
+    for (let i = 0; i < drawn.length; i++) {
+      const nd = drawn[i];
+      const r = clamp(nd.base * Math.min(nd.scale, 1.25), 1.15, 5.0);
+      ctx.beginPath();
+      ctx.arc(nd.px, nd.py, r, 0, TWO_PI);
+      ctx.fillStyle = nd.color;
+      ctx.fill();
+    }
+  }
+
+  function drawSelectedMark(node) {
+    if (!node) return;
+    const xyz = nodeXYZ(node);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const r = clamp(4.4 * Math.min(p.scale, 1.25), 3.2, 7.2);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = node.kind === "even" ? (node.spoke === 0 ? S0_COLOR : EVEN_LINE) : (SPOKE_COLOR[node.spoke] || "#e2e8f0");
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r + 3.2, 0, TWO_PI);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.font = "700 11px sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(String(node.n), p.px, p.py - r - 5);
+  }
+
+  function drawChord() {
+    if (!selectedA || !selectedB) return;
+    const a = nodeXYZ(selectedA);
+    const b = nodeXYZ(selectedB);
+    const pa = project3D(a.x, a.y, a.z);
+    const pb = project3D(b.x, b.y, b.z);
+    ctx.beginPath();
+    ctx.moveTo(pa.px, pa.py);
+    ctx.lineTo(pb.px, pb.py);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+  }
+
+  function measureBounds() {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    const consider = (p) => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    };
+    consider({ x: 0, y: 0, z: 0 });
+    for (let i = 0; i <= 28; i++) {
+      const ring = 1 + (morphTopRing - 1) * (i / 28);
+      for (let s = 0; s < 12; s++) {
+        consider(pointFromRing(s, ring, EVEN_RADIUS));
+      }
+    }
+    return {
+      cx: (minX + maxX) * 0.5,
+      cy: (minY + maxY) * 0.5,
+      cz: (minZ + maxZ) * 0.5,
+      ex: Math.max(RADIUS * 2, maxX - minX),
+      ey: Math.max(RADIUS * 2, maxY - minY),
+      ez: Math.max(RADIUS * 2, maxZ - minZ)
+    };
+  }
+
+  function fmt(v) {
+    return clean(v).toFixed(3);
+  }
+
+  function chordText(trig) {
+    if (trig.sameRing) return (trig.chord / trig.radius).toFixed(3) + " R";
+    return trig.chord.toFixed(2);
+  }
+
+  function pairLabel() {
+    if (selectedA && selectedB) return selectedA.n + " · " + selectedB.n;
+    if (selectedA) return String(selectedA.n);
+    return "—";
+  }
+
+  function syncHud() {
+    pairVal.textContent = pairLabel();
+    const oppOn = selectedA && selectedB &&
+      ((selectedA.n === 1 && selectedB.n === 7) || (selectedA.n === 7 && selectedB.n === 1));
+    const nbrOn = selectedA && selectedB &&
+      ((selectedA.n === 2 && selectedB.n === 3) || (selectedA.n === 3 && selectedB.n === 2));
+    oppBtn.classList.toggle("active", !!oppOn);
+    nbrBtn.classList.toggle("active", !!nbrOn);
+    if (!selectedA || !selectedB) {
+      angVal.textContent = "—";
+      sinVal.textContent = "—";
+      cosVal.textContent = "—";
+      chordVal.textContent = "—";
+      return;
+    }
+    const trig = pairTrig(selectedA, selectedB);
+    angVal.textContent = trig.angleDeg + "°";
+    sinVal.textContent = fmt(trig.sin);
+    cosVal.textContent = fmt(trig.cos);
+    chordVal.textContent = chordText(trig);
+  }
+
+  function separationAt(a, b, phi) {
+    const xa = a.radius * Math.sin(a.spoke * Math.PI / 6 + phi);
+    const xb = b.radius * Math.sin(b.spoke * Math.PI / 6 + phi);
+    return xb - xa;
+  }
+
+  function drawWave() {
+    const wr = wave.getBoundingClientRect();
+    const w = Math.max(1, wr.width);
+    const h = Math.max(1, wr.height);
+    wctx.clearRect(0, 0, w, h);
+    wctx.fillStyle = "rgba(7, 11, 20, 0.7)";
+    wctx.fillRect(0, 0, w, h);
+    if (!selectedA || !selectedB) return;
+
+    const samples = 180;
+    const xs = [];
+    let maxAbs = 1e-6;
+    for (let i = 0; i <= samples; i++) {
+      const sep = separationAt(selectedA, selectedB, (i / samples) * TWO_PI);
+      xs.push(sep);
+      if (Math.abs(sep) > maxAbs) maxAbs = Math.abs(sep);
+    }
+
+    const mid = h * 0.5;
+    wctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    wctx.lineWidth = 1;
+    wctx.beginPath();
+    wctx.moveTo(0, mid);
+    wctx.lineTo(w, mid);
+    wctx.stroke();
+
+    wctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const x = (i / samples) * w;
+      const y = mid - (xs[i] / maxAbs) * (h * 0.38);
+      if (i === 0) wctx.moveTo(x, y);
+      else wctx.lineTo(x, y);
+    }
+    wctx.strokeStyle = "#38bdf8";
+    wctx.lineWidth = 1.7;
+    wctx.stroke();
+
+    const mark = separationAt(selectedA, selectedB, 0);
+    const mx = 0;
+    const my = mid - (mark / maxAbs) * (h * 0.38);
+    wctx.beginPath();
+    wctx.arc(mx, my, 3.2, 0, TWO_PI);
+    wctx.fillStyle = "#f8fafc";
+    wctx.fill();
+  }
+
+  function measureStage() {
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    stageCx = width * 0.5;
+    stageCy = (stageTop + stageBot) * 0.5;
+    const bounds = measureBounds();
+    lookX = bounds.cx;
+    lookY = bounds.cy;
+    lookZ = bounds.cz;
+    const availW = Math.max(140, width - 24);
+    const availH = Math.max(140, stageBot - stageTop);
+    const depth = FOV / (FOV + CAM_DIST);
+    const fitH = (availH * 0.78) / Math.max(1, bounds.ey * depth);
+    const fitW = (availW * 0.78) / Math.max(1, Math.max(bounds.ex, bounds.ez) * depth);
+    stageScale = Math.min(fitH, fitW);
+  }
+
+  function frame() {
+    smoothZoom += (targetZoom - smoothZoom) * 0.18;
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, width, height);
+    measureStage();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    drawPillarGuides();
+    drawEvenShell();
+    drawLadderLines();
+    drawNodes();
+    drawChord();
+    drawSelectedMark(selectedA);
+    drawSelectedMark(selectedB);
+    const n0 = { x: 0, y: 0, z: 0 };
+    const p0 = project3D(n0.x, n0.y, n0.z);
+    const r0 = clamp(8.2 * Math.min(p0.scale, 1.4), 6.2, 12.5);
+    const glow = ctx.createRadialGradient(p0.px, p0.py, 0, p0.px, p0.py, r0 * 3.4);
+    glow.addColorStop(0, "rgba(255,255,255,0.95)");
+    glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.beginPath();
+    ctx.arc(p0.px, p0.py, r0 * 3.4, 0, TWO_PI);
+    ctx.fillStyle = glow;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p0.px, p0.py, r0, 0, TWO_PI);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    drawWave();
+    requestAnimationFrame(frame);
+  }
+
+  window.__UCM = {
+    getState() {
+      const trig = selectedA && selectedB ? pairTrig(selectedA, selectedB) : null;
+      const a = selectedA ? nodeXYZ(selectedA) : null;
+      const b = selectedB ? nodeXYZ(selectedB) : null;
+      const pa = a ? project3D(a.x, a.y, a.z) : null;
+      const pb = b ? project3D(b.x, b.y, b.z) : null;
+      return {
+        a: selectedA ? { n: selectedA.n, spoke: selectedA.spoke, ring: selectedA.ring, kind: selectedA.kind, px: pa.px, py: pa.py } : null,
+        b: selectedB ? { n: selectedB.n, spoke: selectedB.spoke, ring: selectedB.ring, kind: selectedB.kind, px: pb.px, py: pb.py } : null,
+        pending: pending ? pending.n : null,
+        angleDeg: trig ? trig.angleDeg : null,
+        sin: trig ? trig.sin : null,
+        cos: trig ? trig.cos : null,
+        chord: trig ? trig.chord : null,
+        formula: trig ? trig.formula : null,
+        chordOverR: trig && trig.sameRing ? trig.chord / trig.radius : null,
+        sameRing: trig ? trig.sameRing : null,
+        pairText: pairVal.textContent,
+        angText: angVal.textContent,
+        sinText: sinVal.textContent,
+        cosText: cosVal.textContent,
+        chordText: chordVal.textContent,
+        nodeCount: nodes.length,
+        radius: RADIUS
+      };
+    },
+    setPair(nA, nB, kindA, kindB) {
+      const a = nodeByKey.get((kindA || "prime") + ":" + nA);
+      const b = nodeByKey.get((kindB || "prime") + ":" + nB);
+      if (a && b) setPair(a, b);
+    },
+    projectNode(n, kind) {
+      const node = nodeByKey.get((kind || "prime") + ":" + n);
+      if (!node) return null;
+      const xyz = nodeXYZ(node);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      return { n: node.n, px: p.px, py: p.py, spoke: node.spoke, ring: node.ring };
+    },
+    waveSample(count) {
+      if (!selectedA || !selectedB) return [];
+      const samples = count || 24;
+      const out = [];
+      for (let i = 0; i <= samples; i++) {
+        out.push(separationAt(selectedA, selectedB, (i / samples) * TWO_PI));
+      }
+      return out;
+    }
+  };
+
+  syncHud();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
