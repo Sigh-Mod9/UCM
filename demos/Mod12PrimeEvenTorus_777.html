@@ -479,11 +479,56 @@
       padding: 8px 11px;
     }
   }
+
+  .odd-comp-toggle {
+    position: fixed;
+    top: 40px;
+    right: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .odd-comp-toggle:hover,
+  .odd-comp-toggle:focus-visible {
+    color: #84cc16;
+    border-color: rgba(132, 204, 22, 0.6);
+    outline: none;
+  }
+  .odd-comp-toggle:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #84cc16;
+  }
+  .odd-comp-toggle.active {
+    background: rgba(132, 204, 22, 0.18);
+    border-color: #84cc16;
+    color: #84cc16;
+  }
+  @media (max-width: 860px) {
+    .odd-comp-toggle {
+      top: 48px;
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+  }
 </style>
 </head>
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
+<button type="button" class="odd-comp-toggle" id="oddCompBtn" aria-pressed="false" aria-label="Show odd composites">Odd composites</button>
 
 <canvas id="scene"></canvas>
 
@@ -572,6 +617,7 @@
   const TWO_PI = Math.PI * 2;
   const RADIUS = 68;
   const EVEN_RADIUS = 84;
+  const ODD_COMPOSITE_RADIUS = 52;
   const RING_SPACING = 1.18;
   const STEM_TURNS = 2.55;
   const STEM_RAD = 3.15;
@@ -597,6 +643,7 @@
   };
   const EVEN_LINE = "#c4b5fd";
   const S0_COLOR = "#ddd6fe";
+  const ODD_COMPOSITE_COLOR = "#84cc16";
   const TORUS_DUR = 1.35;
   const MAX_EVEN_N = 5904;
   const MIN_VIS_RINGS = 6;
@@ -619,6 +666,7 @@
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
   const tapCenterBtn = document.getElementById("tapCenterBtn");
+  const oddCompBtn = document.getElementById("oddCompBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
 
@@ -754,6 +802,21 @@
     evenNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
   }
 
+  function oddCompositeFlags(maxN) {
+    const composite = new Uint8Array(maxN + 1);
+    for (let i = 2; i * i <= maxN; i++) {
+      if (composite[i]) continue;
+      for (let j = i * i; j <= maxN; j += i) composite[j] = 1;
+    }
+    return composite;
+  }
+
+  const oddCompositeMark = oddCompositeFlags(MAX_EVEN_N);
+  const oddCompositeNodes = [];
+  for (let n = 9; n <= MAX_EVEN_N; n += 2) {
+    if (oddCompositeMark[n]) oddCompositeNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
+  }
+
   function evenCeilingForPrime(p) {
     return (p % 2 === 1) ? p + 1 : p;
   }
@@ -788,6 +851,7 @@
   let poloidalStep = POLOIDAL_DEFAULT;
   let renderMode = "both";
   let viewMode = "both";
+  let showOddComposites = false;
   let targetZoom = 1;
   let smoothZoom = 1;
   let visHeight = mappedY(primes[targetK - 1].ring);
@@ -1071,6 +1135,27 @@
     orientStraightDown();
   });
 
+  function syncOddCompButton() {
+    oddCompBtn.classList.toggle("active", showOddComposites);
+    oddCompBtn.setAttribute("aria-pressed", showOddComposites ? "true" : "false");
+    oddCompBtn.setAttribute("aria-label", showOddComposites ? "Hide odd composites" : "Show odd composites");
+  }
+
+  function setOddComposites(on) {
+    showOddComposites = !!on;
+    syncOddCompButton();
+  }
+
+  oddCompBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  oddCompBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOddComposites(!showOddComposites);
+  });
+  syncOddCompButton();
+
   canvas.addEventListener("pointerdown", (e) => {
     if (e.target !== canvas || isInteractiveControl(e.target)) return;
     e.preventDefault();
@@ -1231,6 +1316,10 @@
 
   function evenPoint(e) {
     return pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+  }
+
+  function oddCompositePoint(c) {
+    return pointFromRing(c.spoke, c.ring, ODD_COMPOSITE_RADIUS);
   }
 
   function node0Rim() {
@@ -1539,6 +1628,89 @@
     return shown;
   }
 
+  function oddCompositeVisible(c, ceilN) {
+    return c.n <= ceilN;
+  }
+
+  function drawOddCompositeStrand(ceilN, dense) {
+    if (!showOddComposites) return [];
+    const shown = [];
+    for (let i = 0; i < oddCompositeNodes.length; i++) {
+      if (oddCompositeVisible(oddCompositeNodes[i], ceilN)) shown.push(oddCompositeNodes[i]);
+    }
+
+    if (showLinework() && shown.length) {
+      const n1 = node1Point();
+      ctx.lineWidth = dense ? 1.0 : 1.28;
+      ctx.strokeStyle = rgba(ODD_COMPOSITE_COLOR, dense ? 0.46 : 0.62);
+      const first = oddCompositePoint(shown[0]);
+      strokeMapped(n1, first, pathSteps(1));
+      const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < shown.length; i++) {
+        const xyz = oddCompositePoint(shown[i]);
+        if (steps === 1) {
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          if (!started) {
+            ctx.moveTo(p.px, p.py);
+            started = true;
+          } else ctx.lineTo(p.px, p.py);
+        } else if (i === 0) {
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          ctx.moveTo(p.px, p.py);
+        } else {
+          const prev = oddCompositePoint(shown[i - 1]);
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const xyz2 = {
+              x: lerp(prev.x, xyz.x, t),
+              y: lerp(prev.y, xyz.y, t),
+              z: lerp(prev.z, xyz.z, t)
+            };
+            const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+            ctx.lineTo(p.px, p.py);
+          }
+        }
+      }
+      if (torusMorph > 0.55 && shown.length) {
+        const last = oddCompositePoint(shown[shown.length - 1]);
+        const firstPt = oddCompositePoint(shown[0]);
+        const pLast = project3D(last.x, last.y, last.z);
+        if (!started) ctx.moveTo(pLast.px, pLast.py);
+        else ctx.lineTo(pLast.px, pLast.py);
+        const wrapSteps = pathSteps(2);
+        for (let s = 1; s <= wrapSteps; s++) {
+          const t = s / wrapSteps;
+          const xyz2 = {
+            x: lerp(last.x, firstPt.x, t),
+            y: lerp(last.y, firstPt.y, t),
+            z: lerp(last.z, firstPt.z, t)
+          };
+          const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+          ctx.lineTo(p.px, p.py);
+        }
+      }
+      ctx.stroke();
+    }
+    return shown;
+  }
+
+  function drawOddCompositePoints(composites, dense) {
+    if (!showOddComposites || !showDots()) return;
+    for (let i = 0; i < composites.length; i++) {
+      const c = composites[i];
+      const xyz = oddCompositePoint(c);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      const base = dense ? 1.45 : 1.95;
+      const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r, 0, TWO_PI);
+      ctx.fillStyle = ODD_COMPOSITE_COLOR;
+      ctx.fill();
+    }
+  }
+
   function drawShellPoints(evens, dense) {
     if (!showShell() || !showDots()) return;
     for (let i = 0; i < evens.length; i++) {
@@ -1780,6 +1952,8 @@
 
     const evens = drawEvenShell(evenCeil, dense);
     drawShellPoints(evens, dense);
+    const oddComposites = drawOddCompositeStrand(current.n, dense);
+    drawOddCompositePoints(oddComposites, dense);
     drawStem();
 
     const visible = [];
