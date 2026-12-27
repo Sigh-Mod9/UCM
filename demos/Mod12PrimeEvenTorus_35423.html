@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <link rel="icon" href="data:," />
-<title>Mod-72 Prime–Even Torus · Polar Lock 35423</title>
+<title>UCM Mod-12 · Prime–Even Torus (#3773 Merge)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -490,8 +490,8 @@
 <div class="hud-top">
   <div class="card">
     <div class="title">
-      MOD-72 PRIME–EVEN TORUS
-      <span class="badge" id="stepBadge">POLAR LOCK 35423</span>
+      MOD-12 PRIME–EVEN TORUS
+      <span class="badge" id="stepBadge">#3773 MERGE</span>
     </div>
     <div class="subtitle">Straight #1 → #3773 ladder · Merge closes the torus · 0 to center</div>
     <div class="legend">
@@ -500,7 +500,7 @@
       <span><i class="dot" style="background:#2dd4bf"></i>Interior A·S7</span>
       <span><i class="dot" style="background:#ec4899"></i>Interior C#·S11</span>
       <span><i class="dot" style="background:#c4b5fd"></i>Shell</span>
-      <span><i class="dot" style="background:#ddd6fe"></i>0/72·S0</span>
+      <span><i class="dot" style="background:#ddd6fe"></i>0/12·S0</span>
       <span><i class="dot" style="background:#f8fafc"></i>Center 0</span>
     </div>
   </div>
@@ -514,14 +514,14 @@
         <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Prime node">
           <button type="button" class="step-btn" id="depthPrev" aria-label="Previous prime">‹</button>
           <div class="step-readout" aria-live="polite">
-            <span class="step-count depth-count" id="primeVal">#144 · 827 · R12 · S35</span>
+            <span class="step-count depth-count" id="primeVal">#144 · 827 · R69 · S11</span>
           </div>
           <button type="button" class="step-btn" id="depthNext" aria-label="Next prime">›</button>
         </div>
         <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
           <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
-          <button type="button" class="seg-btn" data-step="72" role="tab" aria-selected="false">72</button>
-          <button type="button" class="seg-btn" data-step="259" role="tab" aria-selected="false">259</button>
+          <button type="button" class="seg-btn" data-step="12" role="tab" aria-selected="false">12</button>
+          <button type="button" class="seg-btn" data-step="1887" role="tab" aria-selected="false">1887</button>
         </div>
       </div>
     </div>
@@ -558,7 +558,7 @@
         <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
         <div class="step-readout" id="poloidalVal" aria-live="polite">
           <span class="step-kicker">Poloidal</span>
-          <span class="step-count" id="poloidalCount">54 / 72</span>
+          <span class="step-count" id="poloidalCount">9 / 12</span>
         </div>
         <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
       </div>
@@ -568,8 +568,10 @@
 
 <script>
 (() => {
-  const PRIME_COUNT = 3773;
-  const MODULUS = 72;
+  // Single scale knob: change CLOSURE_PRIME to retarget the ladder.
+  // 35423 = 246×144 − 1, prime #3773, lands on R2952 · S11; even pair 35424 = 246×144.
+  const CLOSURE_PRIME = 35423;
+  const MODULUS = 12;
   const TWO_PI = Math.PI * 2;
   const RADIUS = 68;
   const EVEN_RADIUS = 84;
@@ -583,7 +585,7 @@
   const DRAG_SENS = 0.0135;
   const PINCH_SENS = 1.22;
   const VIEW_34 = { rotX: 0.58, rotY: 0.46 };
-  const PILLARS = [1, 5, 7, 11, 13, 17, 19, 23, 25, 29, 31, 35, 37, 41, 43, 47, 49, 53, 55, 59, 61, 65, 67, 71];
+  const PILLARS = [1, 5, 7, 11];
   const SPOKE_COLOR = {
     0: "#ddd6fe",
     1: "#38bdf8",
@@ -599,12 +601,12 @@
   const EVEN_LINE = "#c4b5fd";
   const S0_COLOR = "#ddd6fe";
   const TORUS_DUR = 1.35;
-  const MAX_EVEN_N = 35424;
-  const CLOSURE_PRIME = 35423;
+  const MAX_EVEN_N = CLOSURE_PRIME + 1;
   const MIN_VIS_RINGS = 6;
   const TWIST_MIN = 0;
   const TWIST_MAX = 360;
   const TWIST_STEP = 0.1;
+  const DEPTH_MID = 1887;
 
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d");
@@ -625,13 +627,33 @@
   const twistVal = document.getElementById("twistVal");
 
   let width = 0, height = 0, dpr = 1;
+  let canvasLod = 1;
+  let hudStageTop = 8;
+  let hudStageBot = 0;
+  function measureHud() {
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    hudStageTop = Math.max(8, topHud.bottom + 8);
+    hudStageBot = Math.min(height - 8, botHud.top - 8);
+  }
+  function applyCanvasSize() {
+    const scale = dpr * canvasLod;
+    canvas.width = Math.max(1, Math.floor(width * scale));
+    canvas.height = Math.max(1, Math.floor(height * scale));
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+  function setCanvasLod(lod) {
+    if (Math.abs(lod - canvasLod) < 0.001) return;
+    canvasLod = lod;
+    applyCanvasSize();
+  }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const phone = Math.min(window.innerWidth, window.innerHeight) <= 860;
+    dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    applyCanvasSize();
+    measureHud();
   }
   window.addEventListener("resize", resize);
   window.visualViewport?.addEventListener("resize", resize);
@@ -722,42 +744,54 @@
     };
   }
 
-  function firstPrimes(count) {
-    const primes = [];
-    let n = 2;
-    while (primes.length < count) {
-      let isPrime = true;
-      for (let i = 0; i < primes.length && primes[i] * primes[i] <= n; i++) {
-        if (n % primes[i] === 0) {
-          isPrime = false;
-          break;
-        }
+  function sievePrimesUpTo(limit) {
+    const mark = new Uint8Array(limit + 1);
+    const values = [];
+    for (let n = 2; n <= limit; n++) {
+      if (mark[n]) continue;
+      values.push(n);
+      if (n * n <= limit) {
+        for (let m = n * n; m <= limit; m += n) mark[m] = 1;
       }
-      if (isPrime) primes.push(n);
-      n += 1;
     }
-    return primes;
+    return values;
   }
 
   function ringOf(n) {
     return Math.floor((n - 1) / MODULUS) + 1;
   }
 
-  function parentSpoke(spoke) {
-    return spoke % 12;
+  function closurePrimeCandidates(maxEvenN) {
+    const out = [];
+    const cap = Math.max(144, maxEvenN | 0);
+    for (let even = 144; even <= cap; even += 144) {
+      const p = even - 1;
+      let prime = p >= 2;
+      for (let d = 2; prime && d * d <= p; d++) {
+        if (p % d === 0) prime = false;
+      }
+      if (!prime) continue;
+      out.push({
+        multiple: even / 144,
+        prime: p,
+        even,
+        ring: even / MODULUS,
+        spoke: p % MODULUS
+      });
+    }
+    return out;
   }
 
-  function primeSpokeColor(spoke) {
-    return SPOKE_COLOR[parentSpoke(spoke)] || "#e2e8f0";
-  }
-
-  const primeValues = firstPrimes(PRIME_COUNT);
+  const primeValues = sievePrimesUpTo(CLOSURE_PRIME);
+  const PRIME_COUNT = primeValues.length;
   const primes = primeValues.map((n, i) => ({
     k: i + 1,
     n,
     spoke: n % MODULUS,
     ring: ringOf(n)
   }));
+  const DEPTH_MID_SAFE = clamp(DEPTH_MID, 1, PRIME_COUNT);
+  const CLOSURE_CANDIDATES = closurePrimeCandidates(Math.max(MAX_EVEN_N, 100000));
 
   const evenNodes = [];
   for (let n = 2; n <= MAX_EVEN_N; n += 2) {
@@ -787,8 +821,8 @@
   }
 
   const POLOIDAL_MIN = 1;
-  const POLOIDAL_MAX = 72;
-  const POLOIDAL_DEFAULT = 54;
+  const POLOIDAL_MAX = 12;
+  const POLOIDAL_DEFAULT = 9;
 
   const params = new URLSearchParams(location.search);
   let targetK = clamp(parseInt(params.get("k") || "144", 10) || 144, 1, PRIME_COUNT);
@@ -831,7 +865,7 @@
       mergeBtn.disabled = true;
       mergeBtn.classList.add("locked");
       mergeBtn.classList.remove("ready", "active");
-      mergeBtn.textContent = "Merge (3773)";
+      mergeBtn.textContent = "Merge (" + PRIME_COUNT + ")";
       mergeBtn.setAttribute("aria-pressed", "false");
       mergeBtn.setAttribute("aria-disabled", "true");
       return;
@@ -882,14 +916,14 @@
   }
 
   function setDepthStep(step) {
-    depthStep = step === 72 || step === 259 ? step : 1;
+    depthStep = step === 12 || step === DEPTH_MID_SAFE ? step : 1;
     syncStepButtons();
   }
 
   function stepDepth(dir) {
     const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
     let next = k + dir * depthStep;
-    if (depthStep === 259 && dir > 0 && k === 1) next = 259;
+    if (depthStep === DEPTH_MID_SAFE && dir > 0 && k === 1) next = DEPTH_MID_SAFE;
     applyPrime(next, false);
   }
 
@@ -960,7 +994,7 @@
     let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
     next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
     poloidalStep = next;
-    poloidalCount.textContent = poloidalStep + " / 72";
+    poloidalCount.textContent = poloidalStep + " / 12";
     poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
     poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
     poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
@@ -1153,15 +1187,31 @@
 
   let stageCx = 0, stageCy = 0, stageScale = 1;
 
+  let projPx = 0, projPy = 0, projZ = 0, projScale = 1;
+  function projectFast(x, y, z) {
+    const lx = x - lookX;
+    const ly = y - lookY;
+    const lz = z - lookZ;
+    const tx = 2 * (orient.y * lz - orient.z * ly);
+    const ty = 2 * (orient.z * lx - orient.x * lz);
+    const tz = 2 * (orient.x * ly - orient.y * lx);
+    const rx = lx + orient.w * tx + (orient.y * tz - orient.z * ty);
+    const ry = ly + orient.w * ty + (orient.z * tx - orient.x * tz);
+    const rz = lz + orient.w * tz + (orient.x * ty - orient.y * tx);
+    const depth = FOV / (FOV + rz + CAM_DIST);
+    projScale = stageScale * smoothZoom * depth;
+    projPx = stageCx + rx * projScale;
+    projPy = stageCy - ry * projScale;
+    projZ = rz;
+  }
+
   function project3D(x, y, z) {
-    const r = rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
-    const depth = FOV / (FOV + r.z + CAM_DIST);
-    const scale = stageScale * smoothZoom * depth;
+    projectFast(x, y, z);
     return {
-      px: stageCx + r.x * scale,
-      py: stageCy - r.y * scale,
-      z: r.z,
-      scale
+      px: projPx,
+      py: projPy,
+      z: projZ,
+      scale: projScale
     };
   }
 
@@ -1182,7 +1232,7 @@
   }
 
   function spokeAngle(spoke, twistRing) {
-    return (spoke * 5 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
+    return (spoke * 30 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
   }
 
   function helixXYZ(spoke, y, radius, twistRing) {
@@ -1194,13 +1244,9 @@
     };
   }
 
-  function poloidalTurns() {
-    return poloidalStep * 12 / 72;
-  }
-
   function torusShape() {
-    const turns = poloidalTurns();
-    const p = clamp((turns - 1) / 11, 0, 1);
+    const turns = poloidalStep;
+    const p = (poloidalStep - 1) / 11;
     const rMinor = lerp(46, 58, p);
     const aspect = lerp(2.55, 1.06, p);
     const rMajor = rMinor * aspect;
@@ -1240,17 +1286,35 @@
   }
 
   const primeXYZCache = new Array(PRIME_COUNT);
-  const evenXYZCache = new Array(MAX_EVEN_N / 2);
-  let pointCacheReady = false;
+  const evenXYZCache = new Array(evenNodes.length);
+  const primeSX = new Float32Array(PRIME_COUNT);
+  const primeSY = new Float32Array(PRIME_COUNT);
+  const primeSZ = new Float32Array(PRIME_COUNT);
+  const primeSS = new Float32Array(PRIME_COUNT);
+  const evenSX = new Float32Array(evenNodes.length);
+  const evenSY = new Float32Array(evenNodes.length);
+  const evenSZ = new Float32Array(evenNodes.length);
+  const evenSS = new Float32Array(evenNodes.length);
   let cacheMorph = -1;
   let cacheTwist = NaN;
   let cacheTopRing = -1;
   let cacheMorphHeight = -1;
+  let cachePoloidal = -1;
   const shownEvenBuf = [];
   const visiblePrimeBuf = [];
   const visiblePrimePool = [];
 
   function rebuildPointCaches() {
+    const twist = effectiveTwistDeg();
+    if (
+      cacheMorph === torusMorph &&
+      cacheTwist === twist &&
+      cacheTopRing === morphTopRing &&
+      cacheMorphHeight === morphHeight &&
+      cachePoloidal === poloidalStep
+    ) {
+      return;
+    }
     for (let i = 0; i < PRIME_COUNT; i++) {
       const p = primes[i];
       primeXYZCache[i] = pointFromRing(p.spoke, p.ring, RADIUS);
@@ -1259,16 +1323,50 @@
       const e = evenNodes[i];
       evenXYZCache[i] = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
     }
-    pointCacheReady = true;
+    cacheMorph = torusMorph;
+    cacheTwist = twist;
+    cacheTopRing = morphTopRing;
+    cacheMorphHeight = morphHeight;
+    cachePoloidal = poloidalStep;
+  }
+
+  function fillScreenCaches(primeLimit, evenLimit) {
+    const pMax = Math.min(PRIME_COUNT, primeLimit || PRIME_COUNT);
+    const eMax = Math.min(evenNodes.length, evenLimit || evenNodes.length);
+    for (let i = 0; i < pMax; i++) {
+      const xyz = primeXYZCache[i];
+      if (!xyz) continue;
+      projectFast(xyz.x, xyz.y, xyz.z);
+      primeSX[i] = projPx;
+      primeSY[i] = projPy;
+      primeSZ[i] = projZ;
+      primeSS[i] = projScale;
+    }
+    for (let i = 0; i < eMax; i++) {
+      const xyz = evenXYZCache[i];
+      if (!xyz) continue;
+      projectFast(xyz.x, xyz.y, xyz.z);
+      evenSX[i] = projPx;
+      evenSY[i] = projPy;
+      evenSZ[i] = projZ;
+      evenSS[i] = projScale;
+    }
+  }
+
+  function evenScreenIndex(e) {
+    return (e.n >> 1) - 1;
   }
 
   function primePoint(p) {
-    if (pointCacheReady && p && p.k) return primeXYZCache[p.k - 1];
+    if (p && p.k) {
+      const cached = primeXYZCache[p.k - 1];
+      if (cached) return cached;
+    }
     return pointFromRing(p.spoke, p.ring, RADIUS);
   }
 
   function evenPoint(e) {
-    if (pointCacheReady && e && e.n) {
+    if (e && e.n) {
       const cached = evenXYZCache[(e.n >> 1) - 1];
       if (cached) return cached;
     }
@@ -1331,13 +1429,13 @@
   }
 
   function pathSteps(spanHint) {
+    if (PRIME_COUNT > 900 && torusMorph > 0.02) return Math.max(2, Math.min(4, Math.ceil(2 + spanHint * 0.15)));
     if (torusMorph > 0.02) return Math.max(4, Math.min(8, Math.ceil(4 + spanHint)));
     if (effectiveTwistDeg() > 0.05) return Math.max(2, Math.min(10, Math.ceil(effectiveTwistDeg() / 18)));
     return Math.max(1, Math.min(4, Math.ceil(spanHint)));
   }
 
-  function strokeMapped(a, b, steps) {
-    ctx.beginPath();
+  function appendMapped(a, b, steps) {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const p = project3D(
@@ -1348,6 +1446,11 @@
       if (i === 0) ctx.moveTo(p.px, p.py);
       else ctx.lineTo(p.px, p.py);
     }
+  }
+
+  function strokeMapped(a, b, steps) {
+    ctx.beginPath();
+    appendMapped(a, b, steps);
     ctx.stroke();
   }
 
@@ -1369,11 +1472,37 @@
     ctx.stroke();
   }
 
+  function fillDot(px, py, r) {
+    if (r <= 1.35) {
+      ctx.rect(px - r, py - r, r * 2, r * 2);
+      return;
+    }
+    ctx.moveTo(px + r, py);
+    ctx.arc(px, py, r, 0, TWO_PI);
+  }
+
+  function lineToIfFar(px, py, minDist) {
+    const dx = px - lastLineX;
+    const dy = py - lastLineY;
+    if (dx * dx + dy * dy < minDist * minDist) return;
+    ctx.lineTo(px, py);
+    lastLineX = px;
+    lastLineY = py;
+  }
+
+  let lastLineX = 0;
+  let lastLineY = 0;
+  function moveLine(px, py) {
+    ctx.moveTo(px, py);
+    lastLineX = px;
+    lastLineY = py;
+  }
+
   function drawBaseRing() {
     if (!showLinework()) return;
     ctx.beginPath();
     for (let s = 0; s <= 72; s++) {
-      const a = spokeAngle(s, 1);
+      const a = spokeAngle((s / 72) * 12, 1);
       const bent = bendXYZ(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
       const p = project3D(bent.x, bent.y, bent.z);
       if (s === 0) ctx.moveTo(p.px, p.py);
@@ -1383,7 +1512,7 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    for (let s = 0; s < MODULUS; s++) {
+    for (let s = 0; s < 12; s++) {
       const inner = helixXYZ(s, 0, RADIUS * 0.92, 1);
       const outer = helixXYZ(s, 0, RADIUS, 1);
       const ib = bendXYZ(inner.x, inner.y, inner.z);
@@ -1456,13 +1585,13 @@
         ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
         : clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
       if (m.always) {
-        const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
-        glow.addColorStop(0, "rgba(255,255,255,0.95)");
-        glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
-        glow.addColorStop(1, "rgba(255,255,255,0)");
         ctx.beginPath();
         ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
-        ctx.fillStyle = glow;
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, r * 1.8, 0, TWO_PI);
+        ctx.fillStyle = "rgba(255,255,255,0.34)";
         ctx.fill();
       }
       ctx.beginPath();
@@ -1486,16 +1615,18 @@
     if (!showLinework() || !showInterior()) return;
     ctx.lineWidth = 1;
     ctx.strokeStyle = `rgba(148, 163, 184, ${0.18 * (1 - torusMorph * 0.55)})`;
+    ctx.beginPath();
     for (let i = 0; i < PILLARS.length; i++) {
-      strokeHelixRing(PILLARS[i], 1, Math.max(1, topRing), RADIUS);
+      appendHelixRing(PILLARS[i], 1, Math.max(1, topRing), RADIUS);
     }
+    ctx.stroke();
   }
 
   function evenVisible(e, ceilN) {
     return e.n <= ceilN;
   }
 
-  function drawLadderLines(visible) {
+  function drawLadderLines(visible, dense) {
     if (!showLinework() || !showInterior()) return;
     ctx.lineWidth = torusMorph > 0.35 ? 1.55 : 1.85;
     for (let i = 0; i < PILLARS.length; i++) {
@@ -1506,17 +1637,44 @@
         if (visible[j].spoke === spoke) strand.push(visible[j]);
       }
       if (strand.length < 2 && !(torusMorph > 0.55 && strand.length >= 1)) continue;
-      ctx.strokeStyle = primeSpokeColor(spoke);
+      ctx.strokeStyle = SPOKE_COLOR[spoke];
       ctx.globalAlpha = torusMorph > 0.35 ? 0.88 : 1;
       ctx.beginPath();
-      for (let j = 0; j < strand.length - 1; j++) {
-        appendHelixRing(spoke, strand[j].ring, strand[j + 1].ring, RADIUS);
-      }
-      if (torusMorph > 0.55 && strand.length >= 1) {
-        const last = strand[strand.length - 1];
-        const first = strand[0];
-        appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
-        appendHelixRing(spoke, 1, first.ring, RADIUS);
+      if (dense) {
+        for (let j = 0; j < strand.length; j++) {
+          const node = strand[j];
+          let px, py;
+          if (!node.k) {
+            const n1 = node1Point();
+            projectFast(n1.x, n1.y, n1.z);
+            px = projPx;
+            py = projPy;
+          } else {
+            px = primeSX[node.k - 1];
+            py = primeSY[node.k - 1];
+          }
+          if (j === 0) moveLine(px, py);
+          else lineToIfFar(px, py, 0.65);
+        }
+        if (torusMorph > 0.55 && strand.length >= 1) {
+          const last = strand[strand.length - 1];
+          const first = strand[0];
+          if (last.k) ctx.lineTo(primeSX[last.k - 1], primeSY[last.k - 1]);
+          const n1 = node1Point();
+          projectFast(n1.x, n1.y, n1.z);
+          ctx.lineTo(projPx, projPy);
+          if (first.k) ctx.lineTo(primeSX[first.k - 1], primeSY[first.k - 1]);
+        }
+      } else {
+        for (let j = 0; j < strand.length - 1; j++) {
+          appendHelixRing(spoke, strand[j].ring, strand[j + 1].ring, RADIUS);
+        }
+        if (torusMorph > 0.55 && strand.length >= 1) {
+          const last = strand[strand.length - 1];
+          const first = strand[0];
+          appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
+          appendHelixRing(spoke, 1, first.ring, RADIUS);
+        }
       }
       ctx.stroke();
       ctx.globalAlpha = 1;
@@ -1537,41 +1695,36 @@
       ctx.strokeStyle = rgba(EVEN_LINE, dense ? 0.46 : 0.62);
       const first = evenPoint(shown[0]);
       strokeMapped(n1, first, pathSteps(1));
-      const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
+      const steps = dense ? 1 : (torusMorph > 0.15 ? 3 : pathSteps(1));
       ctx.beginPath();
       let started = false;
       for (let i = 0; i < shown.length; i++) {
-        const xyz = evenPoint(shown[i]);
+        const idx = evenScreenIndex(shown[i]);
         if (steps === 1) {
-          const p = project3D(xyz.x, xyz.y, xyz.z);
           if (!started) {
-            ctx.moveTo(p.px, p.py);
+            moveLine(evenSX[idx], evenSY[idx]);
             started = true;
-          } else ctx.lineTo(p.px, p.py);
+          } else lineToIfFar(evenSX[idx], evenSY[idx], 0.7);
         } else if (i === 0) {
-          const p = project3D(xyz.x, xyz.y, xyz.z);
-          ctx.moveTo(p.px, p.py);
+          ctx.moveTo(evenSX[idx], evenSY[idx]);
         } else {
           const prev = evenPoint(shown[i - 1]);
+          const xyz = evenPoint(shown[i]);
           for (let s = 1; s <= steps; s++) {
             const t = s / steps;
-            const xyz2 = {
-              x: lerp(prev.x, xyz.x, t),
-              y: lerp(prev.y, xyz.y, t),
-              z: lerp(prev.z, xyz.z, t)
-            };
-            const p = project3D(xyz2.x, xyz2.y, xyz2.z);
-            ctx.lineTo(p.px, p.py);
+            projectFast(
+              lerp(prev.x, xyz.x, t),
+              lerp(prev.y, xyz.y, t),
+              lerp(prev.z, xyz.z, t)
+            );
+            ctx.lineTo(projPx, projPy);
           }
         }
       }
       if (torusMorph > 0.55 && shown.length) {
         const last = evenPoint(shown[shown.length - 1]);
         const firstPt = evenPoint(shown[0]);
-        const pLast = project3D(last.x, last.y, last.z);
-        if (!started) ctx.moveTo(pLast.px, pLast.py);
-        else ctx.lineTo(pLast.px, pLast.py);
-        const wrapSteps = pathSteps(2);
+        const wrapSteps = dense ? 1 : pathSteps(2);
         for (let s = 1; s <= wrapSteps; s++) {
           const t = s / wrapSteps;
           const xyz2 = {
@@ -1584,29 +1737,92 @@
         }
       }
       ctx.stroke();
+
+      // 0/12 · S0 even-shell strand: ring-to-ring, every node from evenPoint so it follows the shell.
+      ctx.lineWidth = dense ? 1.05 : 1.35;
+      ctx.strokeStyle = rgba(S0_COLOR, dense ? 0.55 : 0.72);
+      ctx.beginPath();
+      let s0Started = false;
+      let prevS0 = null;
+      for (let i = 0; i < shown.length; i++) {
+        const e = shown[i];
+        if (e.spoke !== 0) continue;
+        const idx = evenScreenIndex(e);
+        const xyz = evenPoint(e);
+        if (!s0Started) {
+          moveLine(evenSX[idx], evenSY[idx]);
+          s0Started = true;
+        } else if (dense || torusMorph <= 0.15) {
+          lineToIfFar(evenSX[idx], evenSY[idx], 0.7);
+        } else {
+          const stepsS0 = pathSteps(Math.abs(e.ring - prevS0.ring));
+          for (let s = 1; s <= stepsS0; s++) {
+            const t = s / stepsS0;
+            projectFast(
+              lerp(prevS0.x, xyz.x, t),
+              lerp(prevS0.y, xyz.y, t),
+              lerp(prevS0.z, xyz.z, t)
+            );
+            ctx.lineTo(projPx, projPy);
+          }
+        }
+        prevS0 = { x: xyz.x, y: xyz.y, z: xyz.z, ring: e.ring };
+      }
+      if (torusMorph > 0.55 && prevS0) {
+        let firstS0 = null;
+        for (let i = 0; i < shown.length; i++) {
+          if (shown[i].spoke === 0) {
+            firstS0 = evenPoint(shown[i]);
+            break;
+          }
+        }
+        if (firstS0) {
+          const wrapSteps = dense ? 1 : pathSteps(2);
+          for (let s = 1; s <= wrapSteps; s++) {
+            const t = s / wrapSteps;
+            const q = project3D(
+              lerp(prevS0.x, firstS0.x, t),
+              lerp(prevS0.y, firstS0.y, t),
+              lerp(prevS0.z, firstS0.z, t)
+            );
+            ctx.lineTo(q.px, q.py);
+          }
+        }
+      }
+      if (s0Started) ctx.stroke();
     }
     return shown;
   }
 
   function drawShellPoints(evens, dense) {
     if (!showShell() || !showDots()) return;
-    let i = 0;
-    while (i < evens.length) {
-      const s0 = evens[i].spoke === 0;
-      ctx.beginPath();
-      while (i < evens.length && (evens[i].spoke === 0) === s0) {
-        const e = evens[i];
-        const xyz = evenPoint(e);
-        const p = project3D(xyz.x, xyz.y, xyz.z);
-        const base = e.spoke === 0 ? (dense ? 2.15 : 2.85) : (dense ? 1.45 : 1.95);
-        const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
-        ctx.moveTo(p.px + r, p.py);
-        ctx.arc(p.px, p.py, r, 0, TWO_PI);
-        i++;
-      }
-      ctx.fillStyle = s0 ? S0_COLOR : EVEN_LINE;
-      ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < evens.length; i++) {
+      const e = evens[i];
+      if (e.spoke === 0) continue;
+      const idx = evenScreenIndex(e);
+      const base = dense ? 1.45 : 1.95;
+      const r = clamp(base * Math.min(evenSS[idx], 1.25), 1.15, dense ? 4.2 : 5.0);
+      if (dense && r < 0.95) continue;
+      if (dense && torusMorph > 0.45 && evenSZ[idx] > 18 && r < 1.35) continue;
+      fillDot(evenSX[idx], evenSY[idx], r);
     }
+    ctx.fillStyle = EVEN_LINE;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = 0; i < evens.length; i++) {
+      const e = evens[i];
+      if (e.spoke !== 0) continue;
+      const idx = evenScreenIndex(e);
+      const base = dense ? 2.15 : 2.85;
+      const r = clamp(base * Math.min(evenSS[idx], 1.25), 1.15, dense ? 4.2 : 5.0);
+      if (dense && r < 0.9) continue;
+      if (dense && torusMorph > 0.45 && evenSZ[idx] > 22 && r < 1.4) continue;
+      fillDot(evenSX[idx], evenSY[idx], r);
+    }
+    ctx.fillStyle = S0_COLOR;
+    ctx.fill();
   }
 
   function drawSelectedNode(dense) {
@@ -1617,7 +1833,7 @@
     const r = clamp((baseR + 1.5) * Math.min(p.scale, 1.25), 2.8, 7.4);
     ctx.beginPath();
     ctx.arc(p.px, p.py, r, 0, TWO_PI);
-    ctx.fillStyle = primeSpokeColor(prime.spoke);
+    ctx.fillStyle = SPOKE_COLOR[prime.spoke] || "#e2e8f0";
     ctx.fill();
     ctx.lineWidth = 0.7;
     ctx.strokeStyle = "#070b14";
@@ -1632,7 +1848,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     const selectedLabel = (torusMorph >= 0.45 && prime.n === CLOSURE_PRIME)
-      ? "Polar Lock (35423)"
+      ? "Polar Lock (" + CLOSURE_PRIME + ")"
       : String(prime.n);
     ctx.fillText(selectedLabel, p.px, p.py - r - 5);
   }
@@ -1665,7 +1881,7 @@
     const sampleTop = Math.max(topRing, 2);
     for (let i = 0; i <= samples; i++) {
       const ring = 1 + (sampleTop - 1) * (i / samples);
-      for (let s = 0; s < MODULUS; s++) {
+      for (let s = 0; s < 12; s++) {
         consider(pointFromRing(s, ring, EVEN_RADIUS));
       }
     }
@@ -1711,8 +1927,25 @@
           return { n: prime.n, px: pr.px, py: pr.py };
         })(),
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
-        primeReadout: primeVal.textContent
+        primeReadout: primeVal.textContent,
+        closurePrime: CLOSURE_PRIME,
+        primeCount: PRIME_COUNT,
+        maxEven: MAX_EVEN_N,
+        ring: primes[PRIME_COUNT - 1].ring,
+        spoke: primes[PRIME_COUNT - 1].spoke,
+        candidates: CLOSURE_CANDIDATES
       };
+    },
+    s0Strand() {
+      const nodes = [];
+      for (let i = 0; i < evenNodes.length; i++) {
+        const e = evenNodes[i];
+        if (e.spoke !== 0 || e.n > evenCeilingForPrime(primes[Math.round(targetK) - 1].n)) continue;
+        const xyz = evenPoint(e);
+        const p = project3D(xyz.x, xyz.y, xyz.z);
+        nodes.push({ n: e.n, ring: e.ring, x: xyz.x, y: xyz.y, z: xyz.z, px: p.px, py: p.py });
+      }
+      return nodes;
     },
     setDepth(k) { applyPrime(k, true); },
     setDepthStep,
@@ -1724,13 +1957,13 @@
     s0Seam() {
       const ringA = 1;
       const ringB = morphTopRing;
-      const evenA = evenNodes.find((e) => e.n === 72) || { n: 72, spoke: 0, ring: ringA };
-      const evenB = evenNodes.find((e) => e.n === 35424) || { n: 35424, spoke: 0, ring: ringB };
+      const evenA = evenNodes.find((e) => e.n === 12) || { n: 12, spoke: 0, ring: ringA };
+      const evenB = evenNodes.find((e) => e.n === MAX_EVEN_N) || { n: MAX_EVEN_N, spoke: 0, ring: ringB };
       const a = evenPoint(evenA);
       const b = evenPoint(evenB);
       const thetaA = spokeAngle(0, evenA.ring);
       const thetaB = spokeAngle(0, evenB.ring);
-      const turns = poloidalTurns();
+      const turns = poloidalStep;
       const vA = thetaA;
       const vB = thetaB + TWO_PI * turns;
       let seamRad = vB - vA;
@@ -1795,22 +2028,26 @@
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
 
+    const builtK = clamp(smoothK, 1, PRIME_COUNT);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 1, PRIME_COUNT);
+    const denseEarly = wholeK > 220;
+    const phone = Math.min(width, height) <= 860;
+    const interacting = cameraDragging || torusAnimElapsed < TORUS_DUR;
+    setCanvasLod(denseEarly ? (interacting ? 0.42 : (phone ? 0.55 : 0.64)) : 1);
+
     ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
 
-    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
-    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
-    const stageTop = Math.max(8, topHud.bottom + 8);
-    const stageBot = Math.min(height - 8, botHud.top - 8);
+    const stageTop = hudStageTop;
+    const stageBot = hudStageBot || (height - 8);
     stageCx = width * 0.5;
     stageCy = (stageTop + stageBot) * 0.5;
-    const builtK = clamp(smoothK, 1, PRIME_COUNT);
-    const wholeK = clamp(Math.floor(builtK + 1e-6), 1, PRIME_COUNT);
     const topRing = primes[Math.min(PRIME_COUNT, Math.ceil(builtK)) - 1].ring;
     const targetVisHeight = Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
     visHeight += (targetVisHeight - visHeight) * lerpK;
     morphHeight = Math.max(RING_SPACING, mappedY(topRing) || RING_SPACING);
     morphTopRing = Math.max(2, topRing);
+    rebuildPointCaches();
 
     const bounds = measureBounds(topRing);
     lookX += (bounds.cx - lookX) * lerpK;
@@ -1825,20 +2062,11 @@
     const targetScale = Math.min(fitH, fitW);
     stageScale += (targetScale - stageScale) * (stageScale ? lerpK : 1);
     if (!stageScale) stageScale = targetScale;
+    fillScreenCaches(Math.min(PRIME_COUNT, wholeK + 2), Math.min(evenNodes.length, Math.ceil(evenCeil / 2) + 2));
 
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    const twistNow = effectiveTwistDeg();
-    if (!(pointCacheReady && cacheMorph === torusMorph && cacheTwist === twistNow && cacheTopRing === morphTopRing && cacheMorphHeight === morphHeight)) {
-      rebuildPointCaches();
-      cacheMorph = torusMorph;
-      cacheTwist = twistNow;
-      cacheTopRing = morphTopRing;
-      cacheMorphHeight = morphHeight;
-    }
-
-    const dense = wholeK > 220;
+    const dense = denseEarly;
+    ctx.lineJoin = dense ? "bevel" : "round";
+    ctx.lineCap = dense ? "butt" : "round";
     drawBaseRing();
     drawPillarGuides(topRing);
 
@@ -1853,7 +2081,6 @@
         const p = primes[i];
         if (p.n < 5) continue;
         const xyz = primePoint(p);
-        const pr = project3D(xyz.x, xyz.y, xyz.z);
         let slot = visiblePrimePool[visible.length];
         if (!slot) {
           slot = {};
@@ -1865,15 +2092,15 @@
         slot.ring = p.ring;
         slot.x = xyz.x;
         slot.y = xyz.y;
-        slot.px = pr.px;
-        slot.py = pr.py;
-        slot.z = pr.z;
-        slot.scale = pr.scale;
+        slot.z = primeSZ[p.k - 1];
+        slot.px = primeSX[p.k - 1];
+        slot.py = primeSY[p.k - 1];
+        slot.scale = primeSS[p.k - 1];
         visible.push(slot);
       }
     }
 
-    drawLadderLines(visible);
+    drawLadderLines(visible, dense);
 
     const lineNodes = showInterior() ? primeLineNodes(wholeK) : [];
     if (showLinework() && showInterior() && lineNodes.length) {
@@ -1903,34 +2130,25 @@
       const primeAlpha = dense ? 0.58 : 0.78;
       ctx.strokeStyle = `rgba(226, 232, 240, ${primeAlpha})`;
       ctx.beginPath();
-      for (let i = 1; i < lineNodes.length; i++) {
-        const a = primePoint(lineNodes[i - 1]);
-        const b = primePoint(lineNodes[i]);
-        const steps = pathSteps(Math.abs(lineNodes[i].ring - lineNodes[i - 1].ring));
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          const p = project3D(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
-          if (s === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
+      if (dense) {
+        moveLine(primeSX[lineNodes[0].k - 1], primeSY[lineNodes[0].k - 1]);
+        for (let i = 1; i < lineNodes.length; i++) {
+          lineToIfFar(primeSX[lineNodes[i].k - 1], primeSY[lineNodes[i].k - 1], 0.65);
+        }
+      } else {
+        for (let i = 1; i < lineNodes.length; i++) {
+          appendMapped(
+            primePoint(lineNodes[i - 1]),
+            primePoint(lineNodes[i]),
+            pathSteps(Math.abs(lineNodes[i].ring - lineNodes[i - 1].ring))
+          );
         }
       }
       if (growTo && lineNodes.length) {
-        const a = primePoint(lineNodes[lineNodes.length - 1]);
-        const p0 = project3D(a.x, a.y, a.z);
-        const p1 = project3D(growTo.x, growTo.y, growTo.z);
-        ctx.moveTo(p0.px, p0.py);
-        ctx.lineTo(p1.px, p1.py);
+        appendMapped(primePoint(lineNodes[lineNodes.length - 1]), growTo, 1);
       }
       if (torusMorph > 0.55 && lineNodes.length) {
-        const a = primePoint(lineNodes[lineNodes.length - 1]);
-        const b = node1Point();
-        const steps = pathSteps(2);
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          const p = project3D(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
-          if (s === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
-        }
+        appendMapped(primePoint(lineNodes[lineNodes.length - 1]), node1Point(), dense ? 1 : pathSteps(2));
       }
       ctx.stroke();
     }
@@ -1957,29 +2175,38 @@
     }
 
     if (showDots() && showInterior()) {
-      const sorted = visible.slice().sort((a, b) => b.z - a.z);
-      for (let i = 0; i < sorted.length; i++) {
-        const nd = sorted[i];
+      const buckets = { 1: [], 5: [], 7: [], 11: [] };
+      for (let i = 0; i < visible.length; i++) {
+        const nd = visible[i];
         if (nd.k === shownK) continue;
         const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
-        const r = clamp(
-          baseR * Math.min(nd.scale, 1.25),
-          1.6,
-          5.2
-        );
+        const r = clamp(baseR * Math.min(nd.scale, 1.25), 1.6, 5.2);
+        if (dense && r < 1.05) continue;
+        if (dense && torusMorph > 0.45 && nd.z > 18 && r < 1.45) continue;
+        const bucket = buckets[nd.spoke];
+        if (bucket) bucket.push(nd.px, nd.py, r);
+      }
+      for (let i = 0; i < PILLARS.length; i++) {
+        const spoke = PILLARS[i];
+        const bucket = buckets[spoke];
+        if (!bucket.length) continue;
         ctx.beginPath();
-        ctx.arc(nd.px, nd.py, r, 0, TWO_PI);
-        ctx.fillStyle = primeSpokeColor(nd.spoke);
+        for (let j = 0; j < bucket.length; j += 3) {
+          fillDot(bucket[j], bucket[j + 1], bucket[j + 2]);
+        }
+        ctx.fillStyle = SPOKE_COLOR[spoke];
         ctx.fill();
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = "#070b14";
-        ctx.stroke();
+        if (!dense) {
+          ctx.lineWidth = 0.7;
+          ctx.strokeStyle = "#070b14";
+          ctx.stroke();
+        }
       }
     }
 
     drawSelectedNode(dense);
 
-    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 72) {
+    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
       const lastEven = evenNodes[evenCeil / 2 - 1];
       if (lastEven && lastEven.spoke === 0) {
         const xyz = evenPoint(lastEven);
@@ -1993,6 +2220,12 @@
     }
 
     requestAnimationFrame(frame);
+  }
+
+  const midBtn = stepSeg.querySelector('.seg-btn[data-step="1887"]');
+  if (midBtn) {
+    midBtn.setAttribute("data-step", String(DEPTH_MID_SAFE));
+    midBtn.textContent = String(DEPTH_MID_SAFE);
   }
 
   syncMergeButton();
