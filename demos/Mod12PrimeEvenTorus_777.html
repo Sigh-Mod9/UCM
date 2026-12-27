@@ -482,8 +482,8 @@
 
   .odd-comp-toggle {
     position: fixed;
-    top: 40px;
-    right: 8px;
+    top: 6px;
+    right: 118px;
     z-index: 1000;
     display: inline-flex;
     align-items: center;
@@ -518,7 +518,8 @@
   }
   @media (max-width: 860px) {
     .odd-comp-toggle {
-      top: 48px;
+      top: 6px;
+      right: 128px;
       min-height: 36px;
       padding: 8px 11px;
     }
@@ -617,7 +618,7 @@
   const TWO_PI = Math.PI * 2;
   const RADIUS = 68;
   const EVEN_RADIUS = 84;
-  const ODD_COMPOSITE_RADIUS = 52;
+  const ODD_COMPOSITE_RADIUS = 100;
   const RING_SPACING = 1.18;
   const STEM_TURNS = 2.55;
   const STEM_RAD = 3.15;
@@ -1783,7 +1784,7 @@
     for (let i = 0; i <= samples; i++) {
       const ring = 1 + (sampleTop - 1) * (i / samples);
       for (let s = 0; s < 12; s++) {
-        consider(pointFromRing(s, ring, EVEN_RADIUS));
+        consider(pointFromRing(s, ring, showOddComposites ? ODD_COMPOSITE_RADIUS : EVEN_RADIUS));
       }
     }
     if (torusMorph > 0.2) consider({ x: 0, y: 0, z: 0 });
