@@ -187,9 +187,9 @@ These AI-generated infographics and visualizations are for visual exploration an
 
 ### Interactive HTML demos
 
-There are **11** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
+There are **12** interactive HTML demos, **20** hand-drawn diagrams, and **10** AI-generated diagrams. Open the live gallery at **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**, or launch a demo directly. The same hub also hosts the **Hand-Drawn Diagrams** viewer for `docs/Images/` and `docs/RadialPtable.jpg`, plus the **AI-Generated Diagrams** viewer for `docs/ai-diagrams/`:
 
-Together, the 11 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 fractal prime–even ladder, the Mod-12 Prime–Even Torus, the toroidal standing wave, and the `0 ↔ Limit` strobe, then back to the seed.
+Together, the 12 demos trace one loop from the `1 × 1` seed and `9 → 8` fencepost closure through the Mod-12 fractal prime–even ladder, the Mod-12 Prime–Even Torus, the toroidal standing wave, and the `0 ↔ Limit` strobe, then back to the seed.
 
 **Audio & Synths** (2)
 - [`demos/Geoctave.html`](demos/Geoctave.html) — 12-spoke D-centered 3-octave geometric harmony wheel.
@@ -203,10 +203,11 @@ Together, the 11 demos trace one loop from the `1 × 1` seed and `9 → 8` fence
 - [`demos/Mod12PrimeEvenTorus_777.html`](demos/Mod12PrimeEvenTorus_777.html) — Mod-12 Prime–Even Torus: straight `#1 → #777` ladder with no fractal fold; Merge closes a seamless torus and sends `0` to dead center as an always-visible white point, with prime stepping (`1 | 12 | 259`), `0.1°` Helical Twist and integer-turn closure lock, a 12-step Poloidal counter, `Shell | Interior | Both`, and `Dots | Lines | Both`.
 - [`demos/StrobeOscillatorStandingWave.html`](demos/StrobeOscillatorStandingWave.html) — Mod-12 `0 ↔ Limit` strobe oscillator and standing-wave torus.
 
-**Harmonic Wheels & Cymatics** (3)
+**Harmonic Wheels & Cymatics** (4)
 - [`demos/HarmonicPeriodicWheel_2D_9Octaves.html`](demos/HarmonicPeriodicWheel_2D_9Octaves.html) — 2D 12-spoke harmonic periodic wheel, 9 octaves / 108 nodes.
 - [`demos/Cube.html`](demos/Cube.html) — Mod-9 perfect cymatic cube with X/Y/Z frequency controls.
 - [`demos/Sacred9.html`](demos/Sacred9.html) — Mod-9 sacred geometry and phyllotaxis generator.
+- [`demos/FractalCubeSeed.html`](demos/FractalCubeSeed.html) — Nine-step cube seed that keeps the residue pyramid, fractals across 7 cycles, and pulses the residue on step 64.
 
 ---
 
