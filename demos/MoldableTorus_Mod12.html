@@ -495,6 +495,13 @@
     grid-template-columns: 1fr 1fr;
     min-width: 118px;
   }
+  .shape-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  button.shape-btn {
+    width: 100%;
+  }
   @media (max-width: 860px) {
     .tap-center {
       min-height: 36px;
@@ -586,6 +593,9 @@
         <input type="range" id="areaSlider" min="0" max="100" step="1" value="10" />
       </div>
     </div>
+    <div class="shape-row">
+      <button type="button" class="hud-btn shape-btn" id="shapeBtn" aria-label="Shape" disabled>Perfect Torus</button>
+    </div>
     <div class="btn-row">
       <button type="button" class="hud-btn merge-btn locked" id="mergeBtn" aria-pressed="false" disabled>Merge (777)</button>
       <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
@@ -632,6 +642,15 @@
   const EVEN_LINE = "#c4b5fd";
   const S0_COLOR = "#ddd6fe";
   const TORUS_DUR = 1.35;
+  const SHAPE_DUR = 1.75;
+  const SHAPE_NAMES = [
+    "Perfect Torus",
+    "Red Blood Cell",
+    "Benzene Ring",
+    "Hex Crystal Ring",
+    "Circular DNA Plasmid",
+    "Trefoil Knot"
+  ];
   const MAX_EVEN_N = 5904;
   const MIN_VIS_RINGS = 6;
   const TWIST_MIN = 0;
@@ -663,6 +682,7 @@
   const mergeBtn = document.getElementById("mergeBtn");
   const tapCenterBtn = document.getElementById("tapCenterBtn");
   const lockViewBtn = document.getElementById("lockViewBtn");
+  const shapeBtn = document.getElementById("shapeBtn");
   const moldSeg = document.getElementById("moldSeg");
   const areaSlider = document.getElementById("areaSlider");
   const areaVal = document.getElementById("areaVal");
@@ -850,6 +870,14 @@
   let torusFrom = 0;
   let torusTo = 0;
   let torusAnimElapsed = TORUS_DUR;
+  let shapeIndex = 0;
+  let shapeFrom = 0;
+  let shapeTo = 0;
+  let shapeMorph = 1;
+  let shapeAnimElapsed = SHAPE_DUR;
+  let shapeCacheKey = "";
+  let shapeFrames = null;
+  let shapeCenter = null;
   let morphHeight = visHeight;
   let morphTopRing = Math.max(2, primes[targetK - 1].ring);
 
@@ -1068,7 +1096,46 @@
     e.stopPropagation();
     if (mergeBtn.disabled || !mergeUnlocked(Math.round(targetK))) return;
     startTorusAnim(!torusClosed);
+    if (!torusClosed) resetShapeToTorus();
   });
+
+  function syncShapeButton() {
+    const ready = torusClosed && torusMorph >= 0.98;
+    shapeBtn.disabled = !ready || shapeAnimElapsed < SHAPE_DUR;
+    shapeBtn.textContent = SHAPE_NAMES[shapeIndex];
+    shapeBtn.setAttribute("aria-label", "Shape " + SHAPE_NAMES[shapeIndex]);
+  }
+
+  function resetShapeToTorus() {
+    shapeIndex = 0;
+    shapeFrom = 0;
+    shapeTo = 0;
+    shapeMorph = 1;
+    shapeAnimElapsed = SHAPE_DUR;
+    shapeCacheKey = "";
+    syncShapeButton();
+  }
+
+  function startShapeMorph() {
+    if (!torusClosed || torusMorph < 0.98 || shapeAnimElapsed < SHAPE_DUR) return;
+    shapeFrom = shapeIndex;
+    shapeTo = (shapeIndex + 1) % SHAPE_NAMES.length;
+    shapeIndex = shapeTo;
+    shapeMorph = 0;
+    shapeAnimElapsed = 0;
+    shapeCacheKey = "";
+    syncShapeButton();
+  }
+
+  shapeBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  shapeBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    startShapeMorph();
+  });
+  syncShapeButton();
 
   function showInterior() {
     return viewMode === "interior" || viewMode === "both";
@@ -1297,20 +1364,79 @@
     return t * t;
   }
 
+  function shapeIsPerfectTorus() {
+    if (shapeFrom === shapeTo) return shapeTo === 0;
+    const geom = shapeGeom();
+    if (geom <= 1e-6) return shapeFrom === 0;
+    if (geom >= 1 - 1e-6) return shapeTo === 0;
+    return false;
+  }
+
+  function nearestShapeSample(x, y, z) {
+    ensureShapeCache();
+    const samples = 96;
+    let bestU = 0;
+    let bestD = Infinity;
+    let bestC = null;
+    for (let i = 0; i < samples; i++) {
+      const u = (i / samples) * TWO_PI;
+      let c;
+      if (shapeFrames) c = frameAtShape(shapeFrames, u).C;
+      else if (shapeIsPerfectTorus() || shapeTo === 1) {
+        const m = shapeMetrics();
+        c = { x: m.rMajor * Math.cos(u), y: 0, z: m.rMajor * Math.sin(u) };
+      } else {
+        c = stockCenter(shapeTo, u);
+      }
+      const d = Math.hypot(x - c.x, y - c.y, z - c.z);
+      if (d < bestD) {
+        bestD = d;
+        bestU = u;
+        bestC = c;
+      }
+    }
+    return { u: bestU, c: bestC, d: bestD };
+  }
+
+  function shapeSurfaceNormal(x, y, z) {
+    const hit = nearestShapeSample(x, y, z);
+    const eps = 0.012;
+    const pU = embedCurrent(hit.u + eps, 0.2, RADIUS);
+    const pV = embedCurrent(hit.u, 0.2 + eps, RADIUS);
+    const p0 = embedCurrent(hit.u, 0.2, RADIUS);
+    const tu = vSub(pU, p0);
+    const tv = vSub(pV, p0);
+    let n = vNorm(vCross(tu, tv));
+    const outward = vSub({ x, y, z }, hit.c || p0);
+    if (vDot(n, outward) < 0) n = vMul(n, -1);
+    if (hit.c) {
+      const radial = vNorm(vSub({ x, y, z }, hit.c));
+      if (Math.hypot(radial.x, radial.y, radial.z) > 0.2) return radial;
+    }
+    return n;
+  }
+
   function tubeMinorRadius() {
-    if (torusMorph > 0.2) return Math.max(torusShape().rMinor, RADIUS);
+    if (torusMorph > 0.2) {
+      if (!shapeIsPerfectTorus()) return Math.max(10, shapeMetrics().thinRad * 4);
+      return Math.max(torusShape().rMinor, RADIUS);
+    }
     return RADIUS;
   }
 
-  function tubeCenterAt(x, z) {
+  function tubeCenterAt(x, y, z) {
     if (torusMorph <= 0.2) return { x: 0, y: 0, z: 0 };
+    if (!shapeIsPerfectTorus()) {
+      const hit = nearestShapeSample(x, y == null ? 0 : y, z);
+      return hit.c || { x: 0, y: 0, z: 0 };
+    }
     const shape = torusShape();
     const rho = Math.hypot(x, z) || 1;
     return { x: shape.rMajor * (x / rho), y: 0, z: shape.rMajor * (z / rho) };
   }
 
   function localTubeRadius(x, y, z) {
-    const c = tubeCenterAt(x, z);
+    const c = tubeCenterAt(x, y, z);
     return Math.max(8, Math.hypot(x - c.x, y - c.y, z - c.z));
   }
 
@@ -1318,11 +1444,17 @@
     const rad = Math.hypot(x, z);
     const nLad = rad > 1e-6 ? { x: x / rad, y: 0, z: z / rad } : { x: 0, y: 0, z: 1 };
     if (torusMorph <= 1e-5) return nLad;
-    const shape = torusShape();
-    const rho = Math.hypot(x, z) || 1;
-    const tcx = shape.rMajor * (x / rho);
-    const tcz = shape.rMajor * (z / rho);
-    const nTor = normalize3(x - tcx, y, z - tcz);
+    let nTor;
+    if (torusMorph >= 1 - 1e-5 && !shapeIsPerfectTorus()) {
+      nTor = shapeSurfaceNormal(x, y, z);
+    } else {
+      const shape = torusShape();
+      const rho = Math.hypot(x, z) || 1;
+      const tcx = shape.rMajor * (x / rho);
+      const tcz = shape.rMajor * (z / rho);
+      nTor = normalize3(x - tcx, y, z - tcz);
+      if (!shapeIsPerfectTorus() && torusMorph >= 1 - 1e-5) nTor = shapeSurfaceNormal(x, y, z);
+    }
     if (torusMorph >= 1 - 1e-5) return nTor;
     return normalize3(
       lerp(nLad.x, nTor.x, torusMorph),
@@ -1409,7 +1541,7 @@
       const n = surfaceNormalAt(x, y, z);
       let s = stepS;
       if (s < 0) {
-        const core = tubeCenterAt(x, z);
+        const core = tubeCenterAt(x, y, z);
         const tubeR = localTubeRadius(x, y, z);
         const distCore = Math.hypot(x - core.x, y - core.y, z - core.z);
         const minKeep = tubeR * (1 - PUSH_CORE_FRAC);
@@ -1453,13 +1585,292 @@
     }
   }
 
-  function applyMoldXYZ(x, y, z) {
+  function applyMoldRawXYZ(x, y, z) {
     if (!moldEval.length) return { x, y, z };
     let p = { x, y, z };
     for (let i = 0; i < moldEval.length; i++) {
       p = applyStampSteps(p.x, p.y, p.z, moldEval[i], moldEval[i].center);
     }
     return p;
+  }
+
+  const CONTACT_EPS = 0.48;
+  const RELEASE_EPS = 1.15;
+  let coalesceActive = false;
+  let coalesceDirty = true;
+  let coalesceContacts = 0;
+  let coalesceDeltas = [];
+  let coalesceHash = new Map();
+  let coalesceLinks = [];
+  let coalesceAnchors = [];
+
+  function untouchedPerfectTorus() {
+    return torusMorph > 0.55 && shapeIsPerfectTorus() && moldStamps.length === 0 && !moldPress;
+  }
+
+  function coalesceCellKey(x, y, z, cell) {
+    return (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + (Math.floor(z / cell) + 512);
+  }
+
+  function segClosest(a0, a1, b0, b1) {
+    const ux = a1.x - a0.x, uy = a1.y - a0.y, uz = a1.z - a0.z;
+    const vx = b1.x - b0.x, vy = b1.y - b0.y, vz = b1.z - b0.z;
+    const wx = a0.x - b0.x, wy = a0.y - b0.y, wz = a0.z - b0.z;
+    const A = ux * ux + uy * uy + uz * uz;
+    const B = ux * vx + uy * vy + uz * vz;
+    const C = vx * vx + vy * vy + vz * vz;
+    const D = ux * wx + uy * wy + uz * wz;
+    const E = vx * wx + vy * wy + vz * wz;
+    const den = A * C - B * B;
+    let sc, tc;
+    if (den < 1e-14) { sc = 0; tc = C > 1e-14 ? E / C : 0; }
+    else { sc = (B * E - C * D) / den; tc = (A * E - B * D) / den; }
+    sc = clamp(sc, 0, 1); tc = clamp(tc, 0, 1);
+    let px = a0.x + ux * sc, py = a0.y + uy * sc, pz = a0.z + uz * sc;
+    if (C > 1e-14) tc = clamp((vx * (px - b0.x) + vy * (py - b0.y) + vz * (pz - b0.z)) / C, 0, 1);
+    const qx = b0.x + vx * tc, qy = b0.y + vy * tc, qz = b0.z + vz * tc;
+    if (A > 1e-14) sc = clamp((ux * (qx - a0.x) + uy * (qy - a0.y) + uz * (qz - a0.z)) / A, 0, 1);
+    px = a0.x + ux * sc; py = a0.y + uy * sc; pz = a0.z + uz * sc;
+    return { d: Math.hypot(px - qx, py - qy, pz - qz), sc, tc, px, py, pz, qx, qy, qz };
+  }
+
+  function collectCoalescePolylines() {
+    const lines = [];
+    const top = Math.max(2, morphTopRing);
+    const steps = width < 700 ? 28 : 40;
+    const pushSpoke = (spoke, radius) => {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const ring = 1 + (top - 1) * (i / steps);
+        const raw = pointFromRingRaw(spoke, ring, radius);
+        pts.push(applyMoldRawXYZ(raw.x, raw.y, raw.z));
+      }
+      lines.push(pts);
+    };
+    if (showInterior()) {
+      for (let s = 0; s < 12; s++) pushSpoke(s, RADIUS);
+    }
+    if (showShell()) {
+      for (let s = 0; s < 12; s++) pushSpoke(s, EVEN_RADIUS);
+      const chain = [];
+      const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
+      const evenCeil = evenCeilingForPrime(primes[shownK - 1].n);
+      let prev = null;
+      let kept = 0;
+      const stride = width < 700 ? 4 : 3;
+      for (let i = 0; i < evenNodes.length; i++) {
+        const e = evenNodes[i];
+        if (e.n > evenCeil) break;
+        if (i % stride !== 0 && e.n < evenCeil) continue;
+        if (prev) {
+          const raw = evenChainRaw(prev, e, 0.5);
+          chain.push(applyMoldRawXYZ(raw.x, raw.y, raw.z));
+        }
+        const raw = pointFromRingRaw(e.spoke, e.ring, EVEN_RADIUS);
+        chain.push(applyMoldRawXYZ(raw.x, raw.y, raw.z));
+        prev = e;
+        kept++;
+        if (kept > 420) break;
+      }
+      if (chain.length) lines.push(chain);
+    }
+    return lines;
+  }
+
+  function rebuildCoalesce() {
+    coalesceDirty = false;
+    coalesceContacts = 0;
+    coalesceDeltas = [];
+    coalesceAnchors = [];
+    coalesceHash = new Map();
+    if (torusMorph <= 0.55 || untouchedPerfectTorus()) {
+      coalesceActive = false;
+      coalesceLinks = [];
+      return;
+    }
+    coalesceActive = true;
+    const lines = collectCoalescePolylines();
+    const verts = [];
+    const segs = [];
+    for (let p = 0; p < lines.length; p++) {
+      for (let i = 0; i < lines[p].length; i++) {
+        verts.push({ p, i, raw: lines[p][i], x: lines[p][i].x, y: lines[p][i].y, z: lines[p][i].z });
+      }
+      const base = verts.length - lines[p].length;
+      for (let i = 0; i < lines[p].length - 1; i++) {
+        segs.push({ p, i, a: base + i, b: base + i + 1 });
+      }
+    }
+    const cell = CONTACT_EPS * 3;
+    const buckets = new Map();
+    const segBuckets = [];
+    for (let s = 0; s < segs.length; s++) {
+      const A = verts[segs[s].a].raw, B = verts[segs[s].b].raw;
+      const minX = Math.min(A.x, B.x), maxX = Math.max(A.x, B.x);
+      const minY = Math.min(A.y, B.y), maxY = Math.max(A.y, B.y);
+      const minZ = Math.min(A.z, B.z), maxZ = Math.max(A.z, B.z);
+      const keys = [];
+      const marks = [
+        [A.x, A.y, A.z],
+        [B.x, B.y, B.z],
+        [(A.x + B.x) * 0.5, (A.y + B.y) * 0.5, (A.z + B.z) * 0.5]
+      ];
+      const seenKey = new Set();
+      for (let m = 0; m < marks.length; m++) {
+        const key = coalesceCellKey(marks[m][0], marks[m][1], marks[m][2], cell);
+        if (seenKey.has(key)) continue;
+        seenKey.add(key);
+        keys.push(key);
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(s);
+      }
+      void minX; void maxX; void minY; void maxY; void minZ; void maxZ;
+      segBuckets.push(keys);
+    }
+    const parent = verts.map((_, i) => i);
+    const find = (i) => {
+      while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+      return i;
+    };
+    const unite = (a, b) => {
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) parent[rb] = ra;
+    };
+    const seen = new Set();
+    for (let s = 0; s < segs.length; s++) {
+      const cand = new Set();
+      const A0 = verts[segs[s].a].raw, B0 = verts[segs[s].b].raw;
+      const mx = (A0.x + B0.x) * 0.5, my = (A0.y + B0.y) * 0.5, mz = (A0.z + B0.z) * 0.5;
+      const cix = Math.floor(mx / cell), ciy = Math.floor(my / cell), ciz = Math.floor(mz / cell);
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let oz = -1; oz <= 1; oz++) {
+            const list = buckets.get((cix + ox + 512) * 1048576 + (ciy + oy + 512) * 1024 + (ciz + oz + 512));
+            if (!list) continue;
+            for (let n = 0; n < list.length; n++) cand.add(list[n]);
+          }
+        }
+      }
+      for (const t of cand) {
+        if (t <= s) continue;
+        const A = segs[s], B = segs[t];
+        if (A.p === B.p && Math.abs(A.i - B.i) <= 1) continue;
+        const pair = s + ":" + t;
+        if (seen.has(pair)) continue;
+        seen.add(pair);
+        const hit = segClosest(verts[A.a].raw, verts[A.b].raw, verts[B.a].raw, verts[B.b].raw);
+        if (hit.d >= CONTACT_EPS) continue;
+        const ia = hit.sc < 0.5 ? A.a : A.b;
+        const ib = hit.tc < 0.5 ? B.a : B.b;
+        unite(ia, ib);
+        coalesceAnchors.push({
+          x: (hit.px + hit.qx) * 0.5,
+          y: (hit.py + hit.qy) * 0.5,
+          z: (hit.pz + hit.qz) * 0.5
+        });
+        coalesceContacts++;
+      }
+    }
+    const live = [];
+    for (let i = 0; i < coalesceLinks.length; i++) {
+      const link = coalesceLinks[i];
+      if (link.ap >= lines.length || link.bp >= lines.length) continue;
+      if (link.ai >= lines[link.ap].length || link.bi >= lines[link.bp].length) continue;
+      const a = lines[link.ap][link.ai], b = lines[link.bp][link.bi];
+      if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > RELEASE_EPS) continue;
+      let ia = -1, ib = -1;
+      for (let v = 0; v < verts.length; v++) {
+        if (verts[v].p === link.ap && verts[v].i === link.ai) ia = v;
+        if (verts[v].p === link.bp && verts[v].i === link.bi) ib = v;
+      }
+      if (ia >= 0 && ib >= 0) {
+        unite(ia, ib);
+        live.push(link);
+      }
+    }
+    for (let s = 0; s < segs.length; s++) {
+      // links recorded below from unions is enough; store current contacts as vertex pairs
+    }
+    const groups = new Map();
+    for (let v = 0; v < verts.length; v++) {
+      const r = find(v);
+      if (!groups.has(r)) groups.set(r, []);
+      groups.get(r).push(v);
+    }
+    const nextLinks = [];
+    for (const members of groups.values()) {
+      if (members.length < 2) continue;
+      let x = 0, y = 0, z = 0;
+      for (let i = 0; i < members.length; i++) {
+        x += verts[members[i]].raw.x;
+        y += verts[members[i]].raw.y;
+        z += verts[members[i]].raw.z;
+      }
+      x /= members.length; y /= members.length; z /= members.length;
+      for (let i = 0; i < members.length; i++) {
+        const vt = verts[members[i]];
+        vt.x = x; vt.y = y; vt.z = z;
+        coalesceDeltas.push({
+          rx: vt.raw.x, ry: vt.raw.y, rz: vt.raw.z,
+          dx: x - vt.raw.x, dy: y - vt.raw.y, dz: z - vt.raw.z
+        });
+      }
+      for (let i = 1; i < members.length; i++) {
+        nextLinks.push({
+          ap: verts[members[0]].p, ai: verts[members[0]].i,
+          bp: verts[members[i]].p, bi: verts[members[i]].i
+        });
+      }
+    }
+    coalesceLinks = nextLinks.length ? nextLinks : live;
+    const dcell = 2.4;
+    for (let i = 0; i < coalesceDeltas.length; i++) {
+      const d = coalesceDeltas[i];
+      const key = coalesceCellKey(d.rx, d.ry, d.rz, dcell);
+      if (!coalesceHash.has(key)) coalesceHash.set(key, []);
+      coalesceHash.get(key).push(d);
+    }
+  }
+
+  function applyCoalesceXYZ(x, y, z) {
+    if (!coalesceActive || !coalesceDeltas.length) return { x, y, z };
+    const cell = 2.4;
+    const ix = Math.floor(x / cell), iy = Math.floor(y / cell), iz = Math.floor(z / cell);
+    let best = null, bestD = 2.2;
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const list = coalesceHash.get((ix + ox + 512) * 1048576 + (iy + oy + 512) * 1024 + (iz + oz + 512));
+          if (!list) continue;
+          for (let i = 0; i < list.length; i++) {
+            const d = list[i];
+            const dist = Math.hypot(x - d.rx, y - d.ry, z - d.rz);
+            if (dist < bestD) { bestD = dist; best = d; }
+          }
+        }
+      }
+    }
+    if (best) {
+      const w = bestD < 0.08 ? 1 : falloff(bestD / 2.2);
+      x += best.dx * w; y += best.dy * w; z += best.dz * w;
+    }
+    for (let i = 0; i < coalesceAnchors.length; i++) {
+      const a = coalesceAnchors[i];
+      const d = Math.hypot(x - a.x, y - a.y, z - a.z);
+      if (d < CONTACT_EPS) {
+        const w = d < 0.05 ? 1 : falloff(d / CONTACT_EPS);
+        x = lerp(x, a.x, w);
+        y = lerp(y, a.y, w);
+        z = lerp(z, a.z, w);
+      }
+    }
+    return { x, y, z };
+  }
+
+  function applyMoldXYZ(x, y, z) {
+    const p = applyMoldRawXYZ(x, y, z);
+    if (coalesceDirty) rebuildCoalesce();
+    return applyCoalesceXYZ(p.x, p.y, p.z);
   }
 
   function collectPickNodes() {
@@ -1701,19 +2112,507 @@
     return { rMinor, rMajor, turns };
   }
 
+  function v3(x, y, z) { return { x, y, z }; }
+  function vAdd(a, b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
+  function vSub(a, b) { return v3(a.x - b.x, a.y - b.y, a.z - b.z); }
+  function vMul(a, s) { return v3(a.x * s, a.y * s, a.z * s); }
+  function vDot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+  function vCross(a, b) {
+    return v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  }
+  function vNorm(a) {
+    const n = Math.hypot(a.x, a.y, a.z) || 1;
+    return v3(a.x / n, a.y / n, a.z / n);
+  }
+  function vDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); }
+  function rotateVec3(v, from, to) {
+    const axis = vCross(from, to);
+    const axn = Math.hypot(axis.x, axis.y, axis.z);
+    const c = clamp(vDot(from, to), -1, 1);
+    if (axn < 1e-10) return c > 0 ? v3(v.x, v.y, v.z) : vMul(v, -1);
+    const k = vMul(axis, 1 / axn);
+    const kx = vCross(k, v);
+    const kv = vDot(k, v);
+    return vAdd(vAdd(vMul(v, c), vMul(kx, axn)), vMul(k, kv * (1 - c)));
+  }
+
+  function evansFungHalf(rho) {
+    const r = clamp(rho, 0, 1);
+    return 0.5 * Math.sqrt(Math.max(0, 1 - r * r)) * (0.207161 + 2.002558 * r * r - 1.122762 * r * r * r * r);
+  }
+
+  let rbcLoopCache = null;
+  let rbcLoopKey = "";
+  function rbcLoop() {
+    const shape = torusShape();
+    const R = shape.rMajor + RADIUS * 0.92;
+    const key = R.toFixed(4);
+    if (rbcLoopCache && rbcLoopKey === key) return rbcLoopCache;
+    const hole = 0.068;
+    const rIn = Math.max(R * hole, 1.6);
+    const loop = [];
+    const N = 72;
+    for (let i = 0; i <= N; i++) {
+      const rho = lerp(1, hole, i / N);
+      loop.push({ r: Math.max(R * rho, rIn), y: R * evansFungHalf(Math.min(rho, 1)) });
+    }
+    const yIn = Math.max(R * evansFungHalf(hole), R * 0.02);
+    for (let i = 1; i < 18; i++) {
+      const a = Math.PI * 0.5 - (Math.PI * i) / 18;
+      loop.push({ r: Math.max(rIn - yIn * 0.55 * Math.cos(a), R * 0.035), y: yIn * Math.sin(a) });
+    }
+    for (let i = 0; i <= N; i++) {
+      const rho = lerp(hole, 1, i / N);
+      loop.push({ r: Math.max(R * rho, rIn), y: -R * evansFungHalf(Math.min(rho, 1)) });
+    }
+    const rim = Math.max(R * 0.025, 0.8);
+    for (let i = 1; i < 14; i++) {
+      const a = -Math.PI * 0.5 + (Math.PI * i) / 14;
+      loop.push({ r: R + rim * Math.cos(a), y: rim * Math.sin(a) });
+    }
+    let best = 0, bestR = -Infinity;
+    for (let i = 0; i < loop.length; i++) {
+      if (loop[i].r > bestR) { bestR = loop[i].r; best = i; }
+    }
+    const rotated = loop.slice(best).concat(loop.slice(0, best));
+    const n = rotated.length;
+    const seg = [];
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+      const a = rotated[i], b = rotated[(i + 1) % n];
+      const len = Math.hypot(b.r - a.r, b.y - a.y);
+      seg.push(len);
+      total += len;
+    }
+    const samples = 256;
+    const out = [];
+    for (let s = 0; s < samples; s++) {
+      let d = (s / samples) * total;
+      let i = 0;
+      while (i < n && d > seg[i]) { d -= seg[i]; i++; }
+      const a = rotated[i % n], b = rotated[(i + 1) % n];
+      const t = seg[i % n] > 1e-9 ? d / seg[i % n] : 0;
+      out.push({ r: lerp(a.r, b.r, t), y: lerp(a.y, b.y, t) });
+    }
+    rbcLoopCache = out;
+    rbcLoopKey = key;
+    return out;
+  }
+
+  function sampleRbc(v) {
+    const loop = rbcLoop();
+    const n = loop.length;
+    let t = (((v % TWO_PI) + TWO_PI) % TWO_PI) / TWO_PI * n;
+    const i = Math.floor(t) % n;
+    const f = t - Math.floor(t);
+    const a = loop[i], b = loop[(i + 1) % n];
+    return { r: lerp(a.r, b.r, f), y: lerp(a.y, b.y, f) };
+  }
+
+  function hexPolar(ang, radius, round) {
+    const sector = TWO_PI / 6;
+    const a = ((ang % TWO_PI) + TWO_PI) % TWO_PI;
+    const local = (a % sector) - sector / 2;
+    const rHex = (radius * Math.cos(Math.PI / 6)) / Math.max(1e-6, Math.cos(local));
+    return lerp(rHex, radius, round);
+  }
+
+  function guideTorusPoint(U, V, R, r) {
+    const cx = R + r * Math.cos(V);
+    return v3(cx * Math.cos(U), r * Math.sin(V), cx * Math.sin(U));
+  }
+
+  function shapeMetrics() {
+    const shape = torusShape();
+    return {
+      rMajor: shape.rMajor,
+      rMinor: shape.rMinor,
+      guideR: Math.min(shape.rMinor * 0.78, shape.rMajor - 14),
+      hexRound: 0.26,
+      crystalRound: 0.18,
+      plasmidAmp: shape.rMinor * 0.30,
+      plasmidTurns: 4,
+      thinRad: 1.15,
+      trefoilRad: 4.6
+    };
+  }
+
+  function stockCenter(id, u) {
+    const m = shapeMetrics();
+    if (id === 2) {
+      const r = hexPolar(u, m.rMajor, m.hexRound);
+      return v3(r * Math.cos(u), 0, r * Math.sin(u));
+    }
+    if (id === 3) {
+      const r = hexPolar(u, m.rMajor, m.crystalRound);
+      return v3(r * Math.cos(u), 0, r * Math.sin(u));
+    }
+    if (id === 4) {
+      const radial = m.rMajor + m.plasmidAmp * Math.cos(m.plasmidTurns * u);
+      return v3(radial * Math.cos(u), m.plasmidAmp * Math.sin(m.plasmidTurns * u), radial * Math.sin(u));
+    }
+    if (id === 5) return guideTorusPoint(2 * u, 3 * u, m.rMajor, m.guideR);
+    return v3(m.rMajor * Math.cos(u), 0, m.rMajor * Math.sin(u));
+  }
+
+  function stockSection(id, v, tubeR) {
+    const scale = tubeR / RADIUS;
+    if (id === 0) return { x: tubeR * Math.cos(v), y: tubeR * Math.sin(v) };
+    if (id === 1) {
+      const p = sampleRbc(v);
+      const torus = torusShape();
+      const lift = (tubeR - RADIUS) * 0.55;
+      const rbcScale = 1 + (tubeR - RADIUS) / RADIUS * 0.18;
+      return { x: p.r * rbcScale + lift - torus.rMajor, y: p.y * rbcScale };
+    }
+    if (id === 2) {
+      const rad = 20 + (tubeR - RADIUS) * 0.22;
+      return { x: rad * Math.cos(v), y: rad * Math.sin(v) };
+    }
+    if (id === 3) {
+      const rad = hexPolar(v, 15 + (tubeR - RADIUS) * 0.18, 0.18);
+      return { x: rad * Math.cos(v), y: rad * Math.sin(v) };
+    }
+    if (id === 4) {
+      const rad = 9.5 + (tubeR - RADIUS) * 0.16;
+      return { x: rad * Math.cos(v), y: rad * Math.sin(v) };
+    }
+    const rad = 4.2 + (tubeR - RADIUS) * 0.12;
+    return { x: rad * Math.cos(v), y: rad * Math.sin(v) };
+  }
+
+  function perfectTorusPoint(u, v, tubeR) {
+    const shape = torusShape();
+    const cx = shape.rMajor + tubeR * Math.cos(v);
+    return v3(cx * Math.cos(u), tubeR * Math.sin(v), cx * Math.sin(u));
+  }
+
+  function buildShapeRMF(centerFn, samples) {
+    const pts = [];
+    for (let i = 0; i <= samples; i++) pts.push(centerFn((i / samples) * TWO_PI));
+    pts[samples] = v3(pts[0].x, pts[0].y, pts[0].z);
+    const T = [];
+    for (let i = 0; i <= samples; i++) {
+      const p0 = pts[(i - 1 + samples) % samples];
+      const p1 = pts[(i + 1) % samples];
+      T.push(vNorm(vSub(p1, p0)));
+    }
+    let N = v3(0, 1, 0);
+    let d = vDot(N, T[0]);
+    N = vSub(N, vMul(T[0], d));
+    if (Math.hypot(N.x, N.y, N.z) < 1e-6) {
+      N = v3(1, 0, 0);
+      d = vDot(N, T[0]);
+      N = vSub(N, vMul(T[0], d));
+    }
+    N = vNorm(N);
+    const frames = [{ C: pts[0], T: T[0], N, B: vCross(T[0], N) }];
+    for (let i = 1; i <= samples; i++) {
+      const prev = frames[i - 1];
+      let nrm = rotateVec3(prev.N, prev.T, T[i]);
+      nrm = vNorm(vSub(nrm, vMul(T[i], vDot(nrm, T[i]))));
+      frames.push({ C: pts[i], T: T[i], N: nrm, B: vCross(T[i], nrm) });
+    }
+    const last = frames[samples], first = frames[0];
+    const holonomy = Math.atan2(vDot(last.N, first.B), vDot(last.N, first.N));
+    for (let i = 0; i <= samples; i++) {
+      const ang = -holonomy * (i / samples);
+      const f = frames[i];
+      const N2 = vAdd(vMul(f.N, Math.cos(ang)), vMul(f.B, Math.sin(ang)));
+      frames[i] = { C: f.C, T: f.T, N: N2, B: vCross(f.T, N2) };
+    }
+    return frames;
+  }
+
+  function frameAtShape(frames, u) {
+    const samples = frames.length - 1;
+    let t = (((u % TWO_PI) + TWO_PI) % TWO_PI) / TWO_PI * samples;
+    const i = Math.floor(t) % samples;
+    const f = t - Math.floor(t);
+    const a = frames[i], b = frames[i + 1];
+    const C = v3(lerp(a.C.x, b.C.x, f), lerp(a.C.y, b.C.y, f), lerp(a.C.z, b.C.z, f));
+    const T = vNorm(v3(lerp(a.T.x, b.T.x, f), lerp(a.T.y, b.T.y, f), lerp(a.T.z, b.T.z, f)));
+    let N = vNorm(v3(lerp(a.N.x, b.N.x, f), lerp(a.N.y, b.N.y, f), lerp(a.N.z, b.N.z, f)));
+    N = vNorm(vSub(N, vMul(T, vDot(N, T))));
+    return { C, T, N, B: vCross(T, N) };
+  }
+
+  function tubeFromFrame(frames, u, sx, sy) {
+    const F = frameAtShape(frames, u);
+    return v3(
+      F.C.x + sx * F.N.x + sy * F.B.x,
+      F.C.y + sx * F.N.y + sy * F.B.y,
+      F.C.z + sx * F.N.z + sy * F.B.z
+    );
+  }
+
+  function resampleArc3(pts, n) {
+    const m = pts.length - 1;
+    const seg = [0];
+    let total = 0;
+    for (let i = 0; i < m; i++) {
+      total += vDist(pts[i], pts[i + 1]);
+      seg.push(total);
+    }
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const target = (i / n) * total;
+      let k = 0;
+      while (k < m && seg[k + 1] < target) k++;
+      const span = seg[k + 1] - seg[k] || 1;
+      const f = (target - seg[k]) / span;
+      const a = pts[k], b = pts[Math.min(k + 1, m)];
+      out.push(v3(lerp(a.x, b.x, f), lerp(a.y, b.y, f), lerp(a.z, b.z, f)));
+    }
+    out[n] = v3(out[0].x, out[0].y, out[0].z);
+    return out;
+  }
+
+  function smoothClosed3(pts, passes) {
+    const n = pts.length - 1;
+    let cur = pts.map((p) => v3(p.x, p.y, p.z));
+    for (let p = 0; p < passes; p++) {
+      const next = cur.map((q) => v3(q.x, q.y, q.z));
+      for (let i = 0; i < n; i++) {
+        const a = cur[(i - 1 + n) % n], b = cur[i], c = cur[(i + 1) % n];
+        next[i] = v3((a.x + 2 * b.x + c.x) / 4, (a.y + 2 * b.y + c.y) / 4, (a.z + 2 * b.z + c.z) / 4);
+      }
+      next[n] = v3(next[0].x, next[0].y, next[0].z);
+      cur = next;
+    }
+    return cur;
+  }
+
+  function separateClosed3(pts, minGap, iters) {
+    const n = pts.length - 1;
+    let cur = pts.map((p) => v3(p.x, p.y, p.z));
+    for (let it = 0; it < iters; it++) {
+      const next = cur.map((p) => v3(p.x, p.y, p.z));
+      for (let i = 0; i < n; i++) {
+        let px = 0, py = 0, pz = 0, hits = 0;
+        for (let j = 0; j < n; j++) {
+          const dj = Math.min(Math.abs(i - j), n - Math.abs(i - j));
+          if (dj < 8) continue;
+          const d = vDist(cur[i], cur[j]);
+          if (d < minGap && d > 1e-8) {
+            const push = (minGap - d) * 0.55;
+            px += (cur[i].x - cur[j].x) / d * push;
+            py += (cur[i].y - cur[j].y) / d * push;
+            pz += (cur[i].z - cur[j].z) / d * push;
+            hits++;
+          } else if (d <= 1e-8) {
+            px += Math.cos(i) * minGap * 0.2;
+            py += Math.sin(i) * minGap * 0.2;
+            hits++;
+          }
+        }
+        if (hits) next[i] = v3(cur[i].x + px / hits, cur[i].y + py / hits, cur[i].z + pz / hits);
+      }
+      next[n] = v3(next[0].x, next[0].y, next[0].z);
+      cur = next;
+    }
+    return cur;
+  }
+
+  function closedCenterlineOnGuide(w) {
+    const m = shapeMetrics();
+    const n = 180;
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const s = (i / n) * TWO_PI;
+      const a = guideTorusPoint(s, 0, m.rMajor, m.guideR);
+      const b = guideTorusPoint(2 * s, 3 * s, m.rMajor, m.guideR);
+      const p = v3(lerp(a.x, b.x, w), lerp(a.y, b.y, w), lerp(a.z, b.z, w));
+      const U = Math.atan2(p.z, p.x);
+      const rho = Math.hypot(p.x, p.z);
+      const V = Math.atan2(p.y, rho - m.rMajor);
+      pts.push(guideTorusPoint(U, V, m.rMajor, m.guideR));
+    }
+    pts[n] = v3(pts[0].x, pts[0].y, pts[0].z);
+    let gap = Infinity;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 8; j < n; j++) {
+        if (n - (j - i) < 8) continue;
+        gap = Math.min(gap, vDist(pts[i], pts[j]));
+      }
+    }
+    let out = pts;
+    if (gap < 11) {
+      out = separateClosed3(out, 12, 18);
+      out = smoothClosed3(out, 8);
+      out = separateClosed3(out, 10, 8);
+    }
+    return resampleArc3(out, 220);
+  }
+
+  function shapeStateKey() {
+    return [
+      shapeFrom, shapeTo, shapeMorph.toFixed(4),
+      poloidalStep, torusShape().rMajor.toFixed(3)
+    ].join("|");
+  }
+
+  let trefoilPhase = "";
+  let trefoilWind = 0;
+
+  function ensureShapeCache() {
+    const key = shapeStateKey();
+    if (shapeCacheKey === key && (shapeFrames || trefoilPhase === "shrink" || ((shapeTo === 0 || shapeTo === 1) && shapeMorph >= 1 - 1e-6))) return;
+    shapeCacheKey = key;
+    trefoilPhase = "";
+    const geom = shapeGeom();
+    const settled = geom >= 1 - 1e-6 || shapeFrom === shapeTo;
+    const id = settled ? shapeTo : -1;
+    if (settled && (id === 0 || id === 1)) {
+      shapeFrames = null;
+      shapeCenter = null;
+      return;
+    }
+    if (settled) {
+      shapeCenter = (u) => stockCenter(id, u);
+      shapeFrames = buildShapeRMF(shapeCenter, id === 5 ? 240 : 180);
+      return;
+    }
+    if (shapeFrom !== 5 && shapeTo !== 5) {
+      const e = easeInOutCubic(geom);
+      shapeCenter = (u) => {
+        const a = stockCenter(shapeFrom, u);
+        const b = stockCenter(shapeTo, u);
+        return v3(lerp(a.x, b.x, e), lerp(a.y, b.y, e), lerp(a.z, b.z, e));
+      };
+      shapeFrames = buildShapeRMF(shapeCenter, 180);
+      return;
+    }
+    const goingTo = shapeTo === 5;
+    const p = easeInOutCubic(geom);
+    const e = goingTo ? p : 1 - p;
+    if (e < 0.30) {
+      trefoilPhase = "shrink";
+      shapeFrames = null;
+      return;
+    }
+    if (e < 0.84) {
+      trefoilPhase = "wind";
+      trefoilWind = (e - 0.30) / 0.54;
+      const pts = closedCenterlineOnGuide(trefoilWind);
+      shapeFrames = buildShapeRMF((uu) => {
+        const n = pts.length - 1;
+        let t = (((uu % TWO_PI) + TWO_PI) % TWO_PI) / TWO_PI * n;
+        const i = Math.floor(t) % n;
+        const f = t - Math.floor(t);
+        const a = pts[i], b = pts[i + 1];
+        return v3(lerp(a.x, b.x, f), lerp(a.y, b.y, f), lerp(a.z, b.z, f));
+      }, pts.length - 1);
+      return;
+    }
+    trefoilPhase = "restore";
+    shapeCenter = (u) => stockCenter(5, u);
+    shapeFrames = buildShapeRMF(shapeCenter, 240);
+  }
+
+  const stockFrameCache = {};
+  function stockFramesFor(id) {
+    const key = id + "|" + poloidalStep + "|" + torusShape().rMajor.toFixed(3);
+    if (!stockFrameCache[key]) {
+      stockFrameCache[key] = buildShapeRMF((u) => stockCenter(id, u), id === 5 ? 240 : 180);
+    }
+    return stockFrameCache[key];
+  }
+
+  function sorPointFor(id, u, v, tubeR) {
+    if (id === 0) return perfectTorusPoint(u, v, tubeR);
+    const p = sampleRbc(v);
+    const lift = (tubeR - RADIUS) * 0.55;
+    const scale = 1 + (tubeR - RADIUS) / RADIUS * 0.18;
+    const rr = p.r * scale + lift;
+    return v3(rr * Math.cos(u), p.y * scale, rr * Math.sin(u));
+  }
+
+  function embedStock(id, u, v, tubeR) {
+    if (id === 0 || id === 1) return sorPointFor(id, u, v, tubeR);
+    const sec = stockSection(id, v, tubeR);
+    return tubeFromFrame(stockFramesFor(id), u, sec.x, sec.y);
+  }
+
+  function thinTorusPoint(u, v, tubeR) {
+    return perfectTorusPoint(u, v, shapeMetrics().thinRad * (tubeR / RADIUS));
+  }
+
+  function embedTrefoilMorph(u, v, tubeR) {
+    ensureShapeCache();
+    const goingTo = shapeTo === 5;
+    const p = easeInOutCubic(shapeGeom());
+    const thin = shapeMetrics().thinRad * (tubeR / RADIUS);
+    const other = goingTo ? shapeFrom : shapeTo;
+    // Progress measured from the non-trefoil shape toward the trefoil.
+    const e = goingTo ? p : 1 - p;
+    if (e <= 0.30) {
+      const s = clamp(e / 0.30, 0, 1);
+      if (other === 0) return perfectTorusPoint(u, v, lerp(tubeR, thin, s));
+      const a = embedStock(other, u, v, tubeR);
+      const b = thinTorusPoint(u, v, tubeR);
+      return v3(lerp(a.x, b.x, s), lerp(a.y, b.y, s), lerp(a.z, b.z, s));
+    }
+    if (e < 0.84) {
+      return tubeFromFrame(shapeFrames, u, thin * Math.cos(v), thin * Math.sin(v));
+    }
+    const s = clamp((e - 0.84) / 0.16, 0, 1);
+    const wound = tubeFromFrame(shapeFrames, u, thin * Math.cos(v), thin * Math.sin(v));
+    const settled = embedStock(5, u, v, tubeR);
+    return v3(lerp(wound.x, settled.x, s), lerp(wound.y, settled.y, s), lerp(wound.z, settled.z, s));
+  }
+
+  function shapeGeom() {
+    if (shapeFrom === shapeTo) return shapeMorph;
+    if (shapeMorph <= 0.08) return 0;
+    if (shapeMorph >= 0.92) return 1;
+    return (shapeMorph - 0.08) / 0.84;
+  }
+
+  function embedCurrent(u, v, tubeR) {
+    const geom = shapeGeom();
+    if (geom <= 1e-6 && shapeFrom !== shapeTo) return embedStock(shapeFrom, u, v, tubeR);
+    const settled = geom >= 1 - 1e-6 || shapeFrom === shapeTo;
+    if (settled) return embedStock(shapeTo, u, v, tubeR);
+    if (shapeFrom === 5 || shapeTo === 5) return embedTrefoilMorph(u, v, tubeR);
+    if ((shapeFrom === 0 && shapeTo === 1) || (shapeFrom === 1 && shapeTo === 0)) {
+      const e = easeInOutCubic(geom);
+      const a = sorPointFor(shapeFrom, u, v, tubeR);
+      const b = sorPointFor(shapeTo, u, v, tubeR);
+      return v3(lerp(a.x, b.x, e), lerp(a.y, b.y, e), lerp(a.z, b.z, e));
+    }
+    ensureShapeCache();
+    const e = easeInOutCubic(geom);
+    const a = stockSection(shapeFrom, v, tubeR);
+    const b = stockSection(shapeTo, v, tubeR);
+    return tubeFromFrame(shapeFrames, u, lerp(a.x, b.x, e), lerp(a.y, b.y, e));
+  }
+
   function sphericalTorusXYZ(x, y, z, H) {
     const shape = torusShape();
     const t = clamp(y / Math.max(H, RING_SPACING), 0, 1);
-    const tubeR = Math.hypot(x, z);
+    let tubeR = Math.hypot(x, z);
+    const morphing = shapeFrom !== shapeTo && shapeMorph > 1e-6 && shapeMorph < 1 - 1e-6;
+    if (morphing && tubeR > RADIUS + 0.01) {
+      const safe = Math.min(tubeR, shape.rMajor - 5);
+      const shrink = shapeMorph < 0.06 ? easeInOutCubic(shapeMorph / 0.06)
+        : shapeMorph > 0.94 ? easeInOutCubic((1 - shapeMorph) / 0.06)
+        : 1;
+      tubeR = lerp(tubeR, safe, shrink);
+    }
     const theta = Math.atan2(x, z);
     const u = t * TWO_PI;
     const v = theta + t * TWO_PI * shape.turns;
-    const cx = shape.rMajor + tubeR * Math.cos(v);
-    return {
-      x: cx * Math.cos(u),
-      y: tubeR * Math.sin(v),
-      z: cx * Math.sin(u)
-    };
+    if (shapeMorph >= 1 - 1e-6 && shapeTo === 0) {
+      const cx = shape.rMajor + tubeR * Math.cos(v);
+      return {
+        x: cx * Math.cos(u),
+        y: tubeR * Math.sin(v),
+        z: cx * Math.sin(u)
+      };
+    }
+    const p = embedCurrent(u, v, tubeR);
+    return { x: p.x, y: p.y, z: p.z };
   }
 
   function bendXYZ(x, y, z) {
@@ -1739,6 +2638,21 @@
 
   function evenPoint(e) {
     return pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+  }
+
+  function evenChainRaw(a, b, t) {
+    let spokeB = b.spoke;
+    if (spokeB < a.spoke) spokeB += 12;
+    const spoke = lerp(a.spoke, spokeB, t);
+    const ring = lerp(a.ring, b.ring, t);
+    const y = mappedY(ring);
+    const rad = spokeAngle(spoke, ring);
+    const cyl = {
+      x: Math.sin(rad) * EVEN_RADIUS,
+      y,
+      z: Math.cos(rad) * EVEN_RADIUS
+    };
+    return bendXYZ(cyl.x, cyl.y, cyl.z);
   }
 
   function node0Rim() {
@@ -1996,7 +2910,7 @@
       ctx.strokeStyle = rgba(EVEN_LINE, dense ? 0.46 : 0.62);
       const first = evenPoint(shown[0]);
       strokeMapped(n1, first, pathSteps(1));
-      const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
+      const steps = torusMorph > 0.15 ? (shapeIsPerfectTorus() ? 3 : 5) : (dense ? 1 : pathSteps(1));
       ctx.beginPath();
       let started = false;
       for (let i = 0; i < shown.length; i++) {
@@ -2011,14 +2925,16 @@
           const p = project3D(xyz.x, xyz.y, xyz.z);
           ctx.moveTo(p.px, p.py);
         } else {
-          const prev = evenPoint(shown[i - 1]);
+          const prevEven = shown[i - 1];
           for (let s = 1; s <= steps; s++) {
             const t = s / steps;
-            const xyz2 = {
-              x: lerp(prev.x, xyz.x, t),
-              y: lerp(prev.y, xyz.y, t),
-              z: lerp(prev.z, xyz.z, t)
-            };
+            const xyz2 = shapeIsPerfectTorus()
+              ? {
+                  x: lerp(evenPoint(prevEven).x, xyz.x, t),
+                  y: lerp(evenPoint(prevEven).y, xyz.y, t),
+                  z: lerp(evenPoint(prevEven).z, xyz.z, t)
+                }
+              : evenChainRaw(prevEven, shown[i], t);
             const p = project3D(xyz2.x, xyz2.y, xyz2.z);
             ctx.lineTo(p.px, p.py);
           }
@@ -2033,11 +2949,13 @@
         const wrapSteps = pathSteps(2);
         for (let s = 1; s <= wrapSteps; s++) {
           const t = s / wrapSteps;
-          const xyz2 = {
-            x: lerp(last.x, firstPt.x, t),
-            y: lerp(last.y, firstPt.y, t),
-            z: lerp(last.z, firstPt.z, t)
-          };
+          const xyz2 = shapeIsPerfectTorus()
+            ? {
+                x: lerp(last.x, firstPt.x, t),
+                y: lerp(last.y, firstPt.y, t),
+                z: lerp(last.z, firstPt.z, t)
+              }
+            : evenChainRaw(shown[shown.length - 1], shown[0], t);
           const p = project3D(xyz2.x, xyz2.y, xyz2.z);
           ctx.lineTo(p.px, p.py);
         }
@@ -2165,6 +3083,11 @@
           return { n: prime.n, px: pr.px, py: pr.py };
         })(),
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
+        shapeIndex,
+        shapeName: SHAPE_NAMES[shapeIndex],
+        shapeMorph,
+        shapeFrom,
+        shapeTo,
         primeReadout: primeVal.textContent,
         lockView,
         moldMode,
@@ -2230,11 +3153,28 @@
     merge() {
       if (!mergeUnlocked(Math.round(targetK))) return false;
       startTorusAnim(!torusClosed);
+      if (!torusClosed) resetShapeToTorus();
       return true;
     },
     setLockView,
     setMoldMode,
     setArea,
+    cycleShape() { startShapeMorph(); return shapeIndex; },
+    setShapeProgress(t) {
+      shapeMorph = clamp(t, 0, 1);
+      shapeAnimElapsed = shapeMorph * SHAPE_DUR;
+      shapeCacheKey = "";
+    },
+    jumpShape(index) {
+      const next = clamp(index | 0, 0, SHAPE_NAMES.length - 1);
+      shapeIndex = next;
+      shapeFrom = next;
+      shapeTo = next;
+      shapeMorph = 1;
+      shapeAnimElapsed = SHAPE_DUR;
+      shapeCacheKey = "";
+      syncShapeButton();
+    },
     camera() {
       return {
         ox: orient.x, oy: orient.y, oz: orient.z, ow: orient.w,
@@ -2308,11 +3248,19 @@
       }
       if (showLinework() && showShell()) {
         const pts = [];
+        let prevEven = null;
         for (let i = 0; i < evenNodes.length; i++) {
           const e = evenNodes[i];
           if (e.n > evenCeil) break;
+          if (prevEven && !shapeIsPerfectTorus()) {
+            for (let s = 1; s < 4; s++) {
+              const raw = evenChainRaw(prevEven, e, s / 4);
+              pts.push(applyMoldXYZ(raw.x, raw.y, raw.z));
+            }
+          }
           const raw = pointFromRingRaw(e.spoke, e.ring, EVEN_RADIUS);
           pts.push(applyMoldXYZ(raw.x, raw.y, raw.z));
+          prevEven = e;
         }
         pushPoly(pts);
       }
@@ -2327,6 +3275,150 @@
       }
       void topRing;
       return lines;
+    },
+    checkCrossings(eps) {
+      const limit = Number.isFinite(eps) ? eps : 0.02;
+      prepareMoldEval();
+      coalesceDirty = true;
+      rebuildCoalesce();
+      const lines = [];
+      const top = Math.max(2, morphTopRing);
+      const steps = 48;
+      const pushSpoke = (spoke, radius) => {
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const ring = 1 + (top - 1) * (i / steps);
+          const raw = pointFromRingRaw(spoke, ring, radius);
+          pts.push(applyMoldXYZ(raw.x, raw.y, raw.z));
+        }
+        lines.push(pts);
+      };
+      if (torusMorph > 0.55) {
+        for (let s = 0; s < 12; s++) pushSpoke(s, RADIUS);
+        for (let s = 0; s < 12; s++) pushSpoke(s, EVEN_RADIUS);
+      } else {
+        return { hits: 0, segments: 0, polylines: 0, eps: limit, skipped: true };
+      }
+      const drawn = this.sampleLines();
+      const shellRaw = drawn.length ? drawn[drawn.length - 2] : null;
+      let shellChain = null;
+      if (shellRaw && shellRaw.length) {
+        shellChain = [];
+        const stride = Math.max(1, Math.ceil(shellRaw.length / 480));
+        for (let i = 0; i < shellRaw.length; i += stride) shellChain.push(shellRaw[i]);
+        if (shellChain[shellChain.length - 1] !== shellRaw[shellRaw.length - 1]) shellChain.push(shellRaw[shellRaw.length - 1]);
+      }
+      if (shellChain) lines.push(shellChain);
+      const shellChainIndex = shellChain ? lines.length - 1 : -1;
+      const segs = [];
+      for (let p = 0; p < lines.length; p++) {
+        for (let i = 0; i < lines[p].length - 1; i++) {
+          segs.push({ p, i, a: lines[p][i], b: lines[p][i + 1] });
+        }
+      }
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      const segDist = (a0, a1, b0, b1) => {
+        const ux = a1.x - a0.x, uy = a1.y - a0.y, uz = a1.z - a0.z;
+        const vx = b1.x - b0.x, vy = b1.y - b0.y, vz = b1.z - b0.z;
+        const wx = a0.x - b0.x, wy = a0.y - b0.y, wz = a0.z - b0.z;
+        const A = ux * ux + uy * uy + uz * uz;
+        const B = ux * vx + uy * vy + uz * vz;
+        const C = vx * vx + vy * vy + vz * vz;
+        const D = ux * wx + uy * wy + uz * wz;
+        const E = vx * wx + vy * wy + vz * wz;
+        const den = A * C - B * B;
+        let sc, tc;
+        if (den < 1e-14) { sc = 0; tc = C > 1e-14 ? E / C : 0; }
+        else { sc = (B * E - C * D) / den; tc = (A * E - B * D) / den; }
+        sc = clamp(sc, 0, 1); tc = clamp(tc, 0, 1);
+        let px = a0.x + ux * sc, py = a0.y + uy * sc, pz = a0.z + uz * sc;
+        if (C > 1e-14) tc = clamp((vx * (px - b0.x) + vy * (py - b0.y) + vz * (pz - b0.z)) / C, 0, 1);
+        const qx = b0.x + vx * tc, qy = b0.y + vy * tc, qz = b0.z + vz * tc;
+        if (A > 1e-14) sc = clamp((ux * (qx - a0.x) + uy * (qy - a0.y) + uz * (qz - a0.z)) / A, 0, 1);
+        px = a0.x + ux * sc; py = a0.y + uy * sc; pz = a0.z + uz * sc;
+        return { d: Math.hypot(px - qx, py - qy, pz - qz), sc, tc };
+      };
+      let passThrough = 0;
+      const examples = [];
+      const cell = 3.2;
+      const buckets = new Map();
+      for (let s = 0; s < segs.length; s++) {
+        const A = segs[s];
+        const minX = Math.min(A.a.x, A.b.x), maxX = Math.max(A.a.x, A.b.x);
+        const minY = Math.min(A.a.y, A.b.y), maxY = Math.max(A.a.y, A.b.y);
+        const minZ = Math.min(A.a.z, A.b.z), maxZ = Math.max(A.a.z, A.b.z);
+        for (let ix = Math.floor(minX / cell); ix <= Math.floor(maxX / cell); ix++) {
+          for (let iy = Math.floor(minY / cell); iy <= Math.floor(maxY / cell); iy++) {
+            for (let iz = Math.floor(minZ / cell); iz <= Math.floor(maxZ / cell); iz++) {
+              const key = (ix + 512) * 1048576 + (iy + 512) * 1024 + (iz + 512);
+              if (!buckets.has(key)) buckets.set(key, []);
+              buckets.get(key).push(s);
+            }
+          }
+        }
+      }
+      const seen = new Set();
+      for (let s = 0; s < segs.length; s++) {
+        const A = segs[s];
+        const cand = new Set();
+        const minX = Math.min(A.a.x, A.b.x), maxX = Math.max(A.a.x, A.b.x);
+        const minY = Math.min(A.a.y, A.b.y), maxY = Math.max(A.a.y, A.b.y);
+        const minZ = Math.min(A.a.z, A.b.z), maxZ = Math.max(A.a.z, A.b.z);
+        for (let ix = Math.floor(minX / cell) - 1; ix <= Math.floor(maxX / cell) + 1; ix++) {
+          for (let iy = Math.floor(minY / cell) - 1; iy <= Math.floor(maxY / cell) + 1; iy++) {
+            for (let iz = Math.floor(minZ / cell) - 1; iz <= Math.floor(maxZ / cell) + 1; iz++) {
+              const list = buckets.get((ix + 512) * 1048576 + (iy + 512) * 1024 + (iz + 512));
+              if (!list) continue;
+              for (let n = 0; n < list.length; n++) cand.add(list[n]);
+            }
+          }
+        }
+        for (const t of cand) {
+          if (t <= s) continue;
+          const pair = s + ":" + t;
+          if (seen.has(pair)) continue;
+          seen.add(pair);
+          const B = segs[t];
+          if (A.p === B.p && Math.abs(A.i - B.i) <= 1) continue;
+          const last = lines[A.p].length - 2;
+          if (A.p === B.p && ((A.i === 0 && B.i === last) || (B.i === 0 && A.i === last))) continue;
+          if (dist(A.a, B.a) < 1e-4 || dist(A.a, B.b) < 1e-4 || dist(A.b, B.a) < 1e-4 || dist(A.b, B.b) < 1e-4) continue;
+          const hit = segDist(A.a, A.b, B.a, B.b);
+          if (hit.d >= limit) continue;
+          const adx = A.b.x - A.a.x, ady = A.b.y - A.a.y, adz = A.b.z - A.a.z;
+          const bdx = B.b.x - B.a.x, bdy = B.b.y - B.a.y, bdz = B.b.z - B.a.z;
+          const al = Math.hypot(adx, ady, adz) || 1;
+          const bl = Math.hypot(bdx, bdy, bdz) || 1;
+          if (Math.abs((adx * bdx + ady * bdy + adz * bdz) / (al * bl)) > 0.92) continue;
+          if (hit.sc < 0.04 || hit.sc > 0.96 || hit.tc < 0.04 || hit.tc > 0.96) continue;
+          const shellSpoke = (idx) => idx >= 12 && idx <= 23;
+          if (shellChainIndex >= 0 && (A.p === shellChainIndex || B.p === shellChainIndex) && (shellSpoke(A.p) || shellSpoke(B.p))) continue;
+          const hx = A.a.x + adx * hit.sc, hy = A.a.y + ady * hit.sc, hz = A.a.z + adz * hit.sc;
+          let mergedTouch = false;
+          if (coalesceActive) {
+            for (let c = 0; c < coalesceDeltas.length; c++) {
+              const d = coalesceDeltas[c];
+              if (Math.hypot(hx - (d.rx + d.dx), hy - (d.ry + d.dy), hz - (d.rz + d.dz)) < 0.35) {
+                mergedTouch = true;
+                break;
+              }
+            }
+          }
+          if (mergedTouch) continue;
+          passThrough++;
+          if (examples.length < 6) examples.push({ d: hit.d, pa: A.p, pb: B.p, ia: A.i, ib: B.i });
+        }
+      }
+      return {
+        hits: passThrough,
+        passThrough,
+        coalescedContacts: coalesceContacts,
+        untouchedTorus: untouchedPerfectTorus(),
+        segments: segs.length,
+        polylines: lines.length,
+        eps: limit,
+        examples
+      };
     }
   };
 
@@ -2361,6 +3453,20 @@
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
 
+    if (shapeAnimElapsed < SHAPE_DUR) {
+      shapeAnimElapsed = Math.min(SHAPE_DUR, shapeAnimElapsed + dt);
+      shapeMorph = shapeAnimElapsed / SHAPE_DUR;
+      if (shapeAnimElapsed >= SHAPE_DUR) {
+        shapeMorph = 1;
+        shapeFrom = shapeTo;
+        shapeCacheKey = "";
+      }
+    } else {
+      shapeMorph = 1;
+    }
+    if (!torusClosed && shapeIndex !== 0) resetShapeToTorus();
+    syncShapeButton();
+
     ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
 
@@ -2379,6 +3485,8 @@
     morphTopRing = Math.max(2, topRing);
     tickMoldHold(now);
     prepareMoldEval();
+    coalesceDirty = true;
+    rebuildCoalesce();
 
     const bounds = measureBounds(topRing);
     if (!lockView) {
