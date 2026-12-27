@@ -128,11 +128,11 @@
     position: fixed;
     left: max(8px, env(safe-area-inset-left));
     right: max(8px, env(safe-area-inset-right));
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(8px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     pointer-events: none;
     z-index: 10;
   }
@@ -143,7 +143,7 @@
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-radius: 999px;
-    padding: 8px 14px;
+    padding: 7px 14px;
     font-size: 13px;
     font-weight: 650;
     letter-spacing: 0.02em;
@@ -152,23 +152,45 @@
     min-width: min(340px, 100%);
   }
   .readout .muted { color: #94a3b8; font-weight: 600; }
-  .replay {
-    display: none;
+  .controls {
     pointer-events: auto;
-    min-height: 36px;
-    padding: 8px 16px;
+    width: min(520px, 100%);
+    background: rgba(11, 17, 32, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 8px 10px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .controls input[type="range"] {
+    width: 100%;
+    height: 22px;
+    accent-color: #38bdf8;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    flex: 1 1 0;
+    min-height: 34px;
+    padding: 7px 8px;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.45);
     background: rgba(8, 18, 36, 0.9);
     color: #e0f2fe;
     font: 700 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     cursor: pointer;
     touch-action: manipulation;
   }
-  .replay.show { display: inline-flex; align-items: center; justify-content: center; }
-  .replay:hover,
-  .replay:focus-visible {
+  .ctrl-btn:hover,
+  .ctrl-btn:focus-visible {
     color: #38bdf8;
     border-color: #38bdf8;
     outline: none;
@@ -178,8 +200,9 @@
     .title { font-size: 11px; }
     .subtitle { font-size: 10.5px; }
     .legend { font-size: 10px; gap: 6px; }
-    .readout { font-size: 12px; padding: 8px 12px; }
+    .readout { font-size: 12px; padding: 7px 12px; }
     .gallery-back { min-height: 32px; padding: 7px 11px; }
+    .ctrl-btn { min-height: 36px; font-size: 11.5px; }
   }
 </style>
 </head>
@@ -205,7 +228,14 @@
 
 <div class="hud-bottom">
   <div class="readout" id="readout">0 · ring 0 · spoke 0 · #0</div>
-  <button type="button" class="replay" id="replayBtn">Replay</button>
+  <div class="controls">
+    <input id="nSlider" type="range" min="0" max="827" step="1" value="0" aria-label="Integer 0 to 827" />
+    <div class="btn-row">
+      <button type="button" class="ctrl-btn" id="playBtn">Play</button>
+      <button type="button" class="ctrl-btn" id="resetBtn">Reset</button>
+      <button type="button" class="ctrl-btn" id="topBtn">Top-down</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -217,6 +247,7 @@
   const RADIUS = 1;
   const DZ = 0.132;
   const FOV = 2.55;
+  const TOP_PITCH = Math.PI / 2;
   const COLORS = {
     origin: "#e2e8f0",
     white: "#f8fafc",
@@ -224,11 +255,19 @@
     green: "#22c55e",
     red: "#ef4444"
   };
+  const HANDS = {
+    red: { len: 0.50, width: 4.4 },
+    green: { len: 0.70, width: 2.8 },
+    blue: { len: 0.92, width: 1.55 }
+  };
 
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d", { alpha: false });
   const readoutEl = document.getElementById("readout");
-  const replayBtn = document.getElementById("replayBtn");
+  const sliderEl = document.getElementById("nSlider");
+  const playBtn = document.getElementById("playBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const topBtn = document.getElementById("topBtn");
 
   function sieve(limit) {
     const mark = new Uint8Array(limit + 1);
@@ -266,6 +305,9 @@
   const edgesBy = { white: [], blue: [], green: [], red: [] };
   const nodesBy = { origin: [0], white: [1], blue: [], green: [], red: [] };
   const lastOf = { blue: 1, green: 1, red: 1 };
+  const lastBlue = new Int16Array(END_N + 1);
+  const lastGreen = new Int16Array(END_N + 1);
+  const lastRed = new Int16Array(END_N + 1);
   const counts = { blue: 0, green: 0, red: 0, white: 0, oddComposite: 0 };
 
   nodes[0] = { n: 0, ring: 0, spoke: 0, strand: "origin", k: 0 };
@@ -285,6 +327,9 @@
       counts[strand] += 1;
       if (strand === "green" && n !== 3) counts.oddComposite += 1;
     }
+    lastBlue[n] = lastOf.blue > 1 ? lastOf.blue : 0;
+    lastGreen[n] = lastOf.green > 1 ? lastOf.green : 0;
+    lastRed[n] = lastOf.red > 1 ? lastOf.red : 0;
   }
 
   console.log(
@@ -313,8 +358,8 @@
   const projY = new Float32Array(END_N + 1);
 
   let width = 0, height = 0, dpr = 1;
-  let yaw = 0.18;
-  let pitch = 1.02;
+  let yaw = 0;
+  let pitch = TOP_PITCH;
   let zoom = 1;
   let lookY = 0;
   let camDist = 4.2;
@@ -326,15 +371,16 @@
   let camCy = 1, camSy = 0, camCp = 1, camSp = 0, camScale = 1;
   let camCyPx = 0, camCyPy = 0;
 
-  let startMs = 0;
-  let currentN = 0;
   let drawnN = 0;
-  let finished = false;
+  let playing = false;
+  let playOriginN = 0;
+  let playStartMs = 0;
   let primeCount = 0;
   let fps = 60;
   let fpsFrames = 0;
   let fpsStamp = 0;
   let raf = 0;
+  let syncingSlider = false;
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -355,7 +401,7 @@
     camCp = Math.cos(pitch);
     camSp = Math.sin(pitch);
     const topPad = Math.min(108, height * 0.14);
-    const botPad = Math.min(96, height * 0.13);
+    const botPad = Math.min(148, height * 0.20);
     camScale = Math.min(width * 0.92, height - topPad - botPad) * 0.50 * zoom;
     camCyPx = width * 0.5;
     camCyPy = topPad + (height - topPad - botPad) * 0.50;
@@ -366,7 +412,7 @@
     const z1 = -x * camSy + z * camCy;
     const yy = y - lookY;
     const y2 = yy * camCp - z1 * camSp;
-    const z2 = yy * camSp + z1 * camCp;
+    const z2 = -yy * camSp + z1 * camCp;
     const depth = FOV / (FOV + z2 + camDist);
     const scale = camScale * depth;
     return {
@@ -384,17 +430,31 @@
     }
   }
 
+  function frameClockZoom() {
+    zoom = 1;
+    camDist = 3.55;
+  }
+
+  function setTopDown() {
+    yaw = 0;
+    pitch = TOP_PITCH;
+    userOrbit = false;
+    lookY = nodes[drawnN].ring * DZ;
+    frameClockZoom();
+  }
+
   function targetCamera(n) {
     const ring = Math.floor(Math.max(0, n) / MOD);
     const tower = ring * DZ;
+    if (!userOrbit && Math.abs(pitch - TOP_PITCH) < 0.02) {
+      lookY += ((ring * DZ) - lookY) * 0.12;
+      camDist += (3.55 - camDist) * 0.08;
+      return;
+    }
     lookY += ((tower * 0.50) - lookY) * 0.07;
     const span = Math.max(2.35, tower + 1.85);
     const want = span * 0.92;
     camDist += (want - camDist) * 0.06;
-    if (!userOrbit) {
-      const face = n < 12 ? 1.02 : 0.72;
-      pitch += (face - pitch) * 0.03;
-    }
   }
 
   function setReadout(n) {
@@ -404,7 +464,7 @@
       if (primeList[i] <= n) primeCount = i + 1;
       else break;
     }
-    if (finished || n >= END_N) {
+    if (n >= END_N) {
       readoutEl.textContent = "#" + END_K + " · " + END_N;
     } else {
       readoutEl.innerHTML =
@@ -415,33 +475,42 @@
     }
   }
 
-  function reset() {
-    startMs = performance.now();
-    currentN = 0;
-    drawnN = 0;
-    finished = false;
-    primeCount = 0;
-    lookY = 0;
-    camDist = 4.2;
-    yaw = 0.18;
-    pitch = 1.02;
-    zoom = 1;
-    userOrbit = false;
-    replayBtn.classList.remove("show");
-    setReadout(0);
+  function syncSlider(n) {
+    syncingSlider = true;
+    sliderEl.value = String(n);
+    syncingSlider = false;
   }
 
-  function arriveThrough(n) {
-    drawnN = n;
-    setReadout(n);
-    if (n >= END_N && !finished) {
-      finished = true;
-      replayBtn.classList.add("show");
-      setReadout(END_N);
-    }
+  function setPlayUi() {
+    playBtn.textContent = playing ? "Stop" : "Play";
   }
 
-  function drawClockRing(ring, alpha, labels) {
+  function stopPlayback() {
+    playing = false;
+    setPlayUi();
+  }
+
+  function setN(n) {
+    drawnN = clamp(n | 0, 0, END_N);
+    syncSlider(drawnN);
+    setReadout(drawnN);
+  }
+
+  function startPlayback() {
+    if (drawnN >= END_N) return;
+    playing = true;
+    playOriginN = drawnN;
+    playStartMs = performance.now();
+    setPlayUi();
+  }
+
+  function resetAll() {
+    stopPlayback();
+    setN(0);
+    setTopDown();
+  }
+
+  function drawClockRing(ring, alpha) {
     const y = ring * DZ;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -467,45 +536,52 @@
     }
     ctx.stroke();
 
-    if (labels) {
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "600 11px ui-sans-serif, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let s = 0; s < MOD; s++) {
-        const label = s === 0 ? "12" : String(s);
-        const ang = s * Math.PI / 6;
-        const p = project(Math.sin(ang) * 1.18, y, -Math.cos(ang) * 1.18);
-        ctx.fillText(label, p.px, p.py);
-      }
+    ctx.restore();
+  }
+
+  function drawClockLabels(ring) {
+    const y = ring * DZ;
+    ctx.save();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let s = 0; s < MOD; s++) {
+      const label = s === 0 ? "12" : String(s);
+      const ang = s * Math.PI / 6;
+      const p = project(Math.sin(ang) * 1.18, y, -Math.cos(ang) * 1.18);
+      ctx.fillText(label, p.px, p.py);
     }
     ctx.restore();
   }
 
-  function drawHand(nFloat) {
-    const clamped = Math.max(0, Math.min(END_N, nFloat));
-    const n0 = Math.floor(clamped);
-    const n1 = Math.min(END_N, n0 + 1);
-    const t = clamped - n0;
-    const a0 = (nodes[n0].spoke) * Math.PI / 6;
-    let a1 = (nodes[n1].spoke) * Math.PI / 6;
-    if (n1 !== n0 && nodes[n1].spoke === 0) a1 = Math.PI * 2;
-    const ang = a0 + (a1 - a0) * (n1 === n0 ? 0 : t);
-    const ring = nodes[Math.min(END_N, Math.round(clamped))].ring;
-    const y = ring * DZ;
+  function drawHands(n) {
+    const y = nodes[n].ring * DZ;
     const c = project(0, y, 0);
-    const tip = project(Math.sin(ang) * 0.92, y, -Math.cos(ang) * 0.92);
+    const specs = [
+      { strand: "blue", last: lastBlue[n], minN: 2 },
+      { strand: "green", last: lastGreen[n], minN: 3 },
+      { strand: "red", last: lastRed[n], minN: 5 }
+    ];
     ctx.save();
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
-    ctx.lineWidth = 2;
     ctx.lineCap = "round";
+    for (let i = 0; i < specs.length; i++) {
+      const spec = specs[i];
+      if (n < spec.minN || !spec.last) continue;
+      const spoke = nodes[spec.last].spoke;
+      const ang = spoke * Math.PI / 6;
+      const hand = HANDS[spec.strand];
+      const tip = project(Math.sin(ang) * hand.len, y, -Math.cos(ang) * hand.len);
+      ctx.strokeStyle = COLORS[spec.strand];
+      ctx.lineWidth = hand.width;
+      ctx.beginPath();
+      ctx.moveTo(c.px, c.py);
+      ctx.lineTo(tip.px, tip.py);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#e2e8f0";
     ctx.beginPath();
-    ctx.moveTo(c.px, c.py);
-    ctx.lineTo(tip.px, tip.py);
-    ctx.stroke();
-    ctx.fillStyle = "#f8fafc";
-    ctx.beginPath();
-    ctx.arc(c.px, c.py, 3.2, 0, Math.PI * 2);
+    ctx.arc(c.px, c.py, 3.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -535,17 +611,21 @@
     ctx.fill();
   }
 
-  function drawScene(nFloat) {
+  function drawScene() {
     ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
     cacheCamera();
 
-    const shown = Math.min(END_N, Math.max(0, drawnN, Math.floor(nFloat)));
-    const ringNow = nodes[shown].ring;
-    drawClockRing(0, ringNow === 0 ? 0.95 : 0.28, ringNow === 0);
-    if (ringNow > 0) drawClockRing(ringNow, 0.9, true);
+    const ringNow = nodes[drawnN].ring;
+    drawClockRing(0, ringNow === 0 ? 0.95 : 0.28);
+    if (ringNow > 0) drawClockRing(ringNow, 0.9);
 
-    projectVisible(drawnN);
+    if (drawnN >= 1) projectVisible(drawnN);
+    else {
+      const q = project(points[0].x, points[0].y, points[0].z);
+      projX[0] = q.px;
+      projY[0] = q.py;
+    }
 
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -582,19 +662,13 @@
       ctx.arc(projX[1], projY[1], 4.2, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (drawnN >= 0) {
-      ctx.fillStyle = COLORS[nodes[drawnN].strand] || COLORS.origin;
-      ctx.beginPath();
-      ctx.arc(projX[drawnN], projY[drawnN], 4.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
-    if (!finished) drawHand(nFloat);
+    drawHands(drawnN);
+    drawClockLabels(ringNow);
   }
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (!startMs) startMs = now;
     if (!fpsStamp) fpsStamp = now;
     fpsFrames += 1;
     if (now - fpsStamp >= 500) {
@@ -603,24 +677,19 @@
       fpsStamp = now;
     }
 
-    let nFloat = currentN;
-    if (!finished) {
-      nFloat = Math.max(0, Math.min(END_N, (now - startMs) / 1000 * PACE));
-      const arrived = Math.min(END_N, Math.floor(nFloat));
-      if (arrived > drawnN) arriveThrough(arrived);
-      currentN = nFloat;
-      if (nFloat >= END_N) arriveThrough(END_N);
-    } else {
-      nFloat = END_N;
+    if (playing) {
+      const next = Math.min(END_N, playOriginN + Math.floor((now - playStartMs) / 1000 * PACE));
+      if (next !== drawnN) setN(next);
+      if (next >= END_N) stopPlayback();
     }
 
     targetCamera(drawnN);
     cacheCamera();
-    drawScene(nFloat);
+    drawScene();
   }
 
   function isUi(target) {
-    return !!(target && target.closest && target.closest("a, button"));
+    return !!(target && target.closest && target.closest("a, button, input, .controls"));
   }
 
   canvas.addEventListener("pointerdown", (e) => {
@@ -654,7 +723,7 @@
     lastX = e.clientX;
     lastY = e.clientY;
     yaw += dx * 0.008;
-    pitch = clamp(pitch + dy * 0.008, 0.12, 1.45);
+    pitch = clamp(pitch + dy * 0.008, 0.08, TOP_PITCH);
   });
   function endPointer(e) {
     pointers.delete(e.pointerId);
@@ -670,7 +739,17 @@
   canvas.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
   canvas.addEventListener("touchmove", (e) => { e.preventDefault(); }, { passive: false });
 
-  replayBtn.addEventListener("click", reset);
+  sliderEl.addEventListener("input", () => {
+    if (syncingSlider) return;
+    stopPlayback();
+    setN(Number(sliderEl.value));
+  });
+  playBtn.addEventListener("click", () => {
+    if (playing) stopPlayback();
+    else startPlayback();
+  });
+  resetBtn.addEventListener("click", resetAll);
+  topBtn.addEventListener("click", setTopDown);
   window.addEventListener("resize", resize);
 
   window.__primeLadder = {
@@ -683,15 +762,27 @@
         ring: nodes[drawnN].ring,
         spoke: nodes[drawnN].spoke,
         primeCount,
-        finished,
+        playing,
+        yaw,
+        pitch,
         fps,
-        counts
+        counts,
+        lastBlue: lastBlue[drawnN],
+        lastGreen: lastGreen[drawnN],
+        lastRed: lastRed[drawnN]
       };
+    },
+    setN,
+    setTopDown,
+    orbit(nextYaw, nextPitch) {
+      yaw = nextYaw;
+      pitch = clamp(nextPitch, 0.08, TOP_PITCH);
+      userOrbit = true;
     }
   };
 
   resize();
-  reset();
+  resetAll();
   raf = requestAnimationFrame(frame);
 })();
 </script>
