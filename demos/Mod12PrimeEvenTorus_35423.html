@@ -879,7 +879,8 @@
     { id: "lines", label: "Lines" },
     { id: "both", label: "Both" },
     { id: "rungs", label: "Rungs" },
-    { id: "seam", label: "Seam" }
+    { id: "seam", label: "Seam" },
+    { id: "dipole", label: "Dipole" }
   ];
   const COLOR_MODES = [
     { id: "spoke", label: "Spoke" },
@@ -925,6 +926,10 @@
 
   function showSeam() {
     return renderMode === "seam";
+  }
+
+  function showDipole() {
+    return renderMode === "dipole";
   }
 
   function modeIndex(list, id, fallback) {
@@ -1582,6 +1587,11 @@
   function flowedEvenXYZ(e) {
     if (!flowActive()) return evenPoint(e);
     return pointFromRing(e.spoke, wrapRing(e.ring - flow), EVEN_RADIUS);
+  }
+
+  function dipoleEndpoint(spoke, ring) {
+    const drawnRing = flowActive() ? wrapRing(ring - flow) : ring;
+    return pointFromRing(spoke, drawnRing, RADIUS);
   }
 
   function spokeAngle(spoke, twistRing, twistOverride) {
@@ -2396,6 +2406,23 @@
     return nodes;
   }
 
+  function drawDipoleChords(topRing, dense) {
+    if (!showDipole()) return;
+    const lastRing = Math.max(1, Math.round(topRing));
+    ctx.lineWidth = dense ? 0.7 : 0.95;
+    ctx.strokeStyle = dense ? "rgba(226, 232, 240, 0.22)" : "rgba(226, 232, 240, 0.34)";
+    ctx.beginPath();
+    for (let ring = 1; ring <= lastRing; ring++) {
+      const a = dipoleEndpoint(3, ring);
+      const b = dipoleEndpoint(9, ring);
+      const pa = project3D(a.x, a.y, a.z);
+      const pb = project3D(b.x, b.y, b.z);
+      ctx.moveTo(pa.px, pa.py);
+      ctx.lineTo(pb.px, pb.py);
+    }
+    ctx.stroke();
+  }
+
   function drawRungs(visible, dense) {
     if (!showRungs()) return;
     ctx.lineWidth = dense ? 1.05 : 1.35;
@@ -2570,6 +2597,21 @@
       requestMergeClose();
       return true;
     },
+    dipoleStats() {
+      const topRing = Math.max(1, Math.round(morphTopRing));
+      let minLen = Infinity;
+      let maxLen = 0;
+      let count = 0;
+      for (let ring = 1; ring <= topRing; ring++) {
+        const a = dipoleEndpoint(3, ring);
+        const b = dipoleEndpoint(9, ring);
+        const len = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        if (len < minLen) minLen = len;
+        if (len > maxLen) maxLen = len;
+        count++;
+      }
+      return { count, minLen, maxLen, spread: maxLen - minLen, flow, twistDeg, topRing };
+    },
     rungStats() {
       const kMax = clamp(Math.round(targetK), 1, PRIME_COUNT);
       let maxLen = 0;
@@ -2710,6 +2752,7 @@
 
     drawLadderLines(visible, dense);
     drawRungs(visible, dense);
+    drawDipoleChords(topRing, dense);
 
     const lineNodes = (showInterior() || showSeam()) ? primeLineNodes(wholeK) : [];
     if ((showLinework() || showSeam()) && (showInterior() || showSeam()) && lineNodes.length) {
