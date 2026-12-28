@@ -167,6 +167,18 @@ Companion files in [`lean/`](lean/) remain Mod-9 modules. Zero-Ring indexing and
 
 ---
 
+## Python / Blender
+
+[`python/`](python/) holds the canonical Blender/Python build of the closed Mod-12 Prime–Even Torus (`#777`). [`python/build_torus_777.py`](python/build_torus_777.py) matches [`demos/Mod12PrimeEvenTorus_777.html`](demos/Mod12PrimeEvenTorus_777.html) in the closed state: Zero-Ring indexing, Ring 492 closure at `5,903` / `5,904`, shared tube radius `68`, clockwise evens, counter-clockwise odds, periodic 492-ring twist, and the `0 ↔ 5904` Polar Lock swap.
+
+```bash
+blender -b -P python/build_torus_777.py -- [--twist 0.0] [--poloidal 9] [--out PNG] [--blend FILE]
+```
+
+See [`python/README.md`](python/README.md) for requirements, CLI flags, and the Blender collection layout.
+
+---
+
 ## Empirical & Numerical Analysis
 
 These figures are measured on the discrete Mod-12 embedding. They are theory-neutral: they report what the coordinates do, and they do not claim a physical lock. Full methodology and the same verified numbers are in [`data/triangulation_zero_twist_summary.md`](data/triangulation_zero_twist_summary.md).
@@ -199,6 +211,7 @@ These figures are measured on the discrete Mod-12 embedding. They are theory-neu
 `README.md` and `index.html` stay at the repository root so GitHub and GitHub Pages keep working.
 
 - [`lean/`](lean/) — Lean 4 formalizations
+- [`python/`](python/) — Blender/Python canonical `#777` torus build
 - [`demos/`](demos/) — interactive HTML demos
 - [`data/`](data/) — numerical notes, including the triangulation summary
 - [`docs/`](docs/) — diagrams, preview images, and the sketch gallery
