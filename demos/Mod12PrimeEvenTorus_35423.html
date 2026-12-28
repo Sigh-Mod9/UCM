@@ -1581,7 +1581,9 @@
 
   function flowedPrimeXYZ(p) {
     if (!flowActive()) return primePoint(p);
-    return pointFromRing(p.spoke, wrapRing(p.ring - flow), RADIUS);
+    const xyz = pointFromRing(p.spoke, wrapRing(p.ring - flow), RADIUS);
+    if (p && p.n === CLOSURE_PRIME) return clipPrimeTipToCenter(xyz);
+    return xyz;
   }
 
   function flowedEvenXYZ(e) {
@@ -1693,7 +1695,8 @@
     }
     for (let i = 0; i < PRIME_COUNT; i++) {
       const p = primes[i];
-      primeXYZCache[i] = pointFromRing(p.spoke, p.ring, RADIUS);
+      const xyz = pointFromRing(p.spoke, p.ring, RADIUS);
+      primeXYZCache[i] = p.n === CLOSURE_PRIME ? clipPrimeTipToCenter(xyz) : xyz;
     }
     for (let i = 0; i < evenNodes.length; i++) {
       const e = evenNodes[i];
@@ -1766,12 +1769,24 @@
     return (e.n >> 1) - 1;
   }
 
+  function clipPrimeTipToCenter(xyz) {
+    if (torusMorph <= 1e-5) return xyz;
+    const t = easeInOutCubic(torusMorph);
+    return {
+      x: lerp(xyz.x, 0, t),
+      y: lerp(xyz.y, 0, t),
+      z: lerp(xyz.z, 0, t)
+    };
+  }
+
   function primePoint(p) {
     if (p && p.k) {
       const cached = primeXYZCache[p.k - 1];
       if (cached) return cached;
     }
-    return pointFromRing(p.spoke, p.ring, RADIUS);
+    const xyz = pointFromRing(p.spoke, p.ring, RADIUS);
+    if (p && p.n === CLOSURE_PRIME) return clipPrimeTipToCenter(xyz);
+    return xyz;
   }
 
   function evenPoint(e) {
@@ -1977,7 +1992,7 @@
     if (!closed || true) {
       marks.push({
         xyz: node0Point(),
-        label: "0",
+        label: (torusMorph >= 0.45) ? "Polar Lock (0)" : "0",
         color: closed ? "#ffffff" : "#e2e8f0",
         always: closed
       });
@@ -2079,12 +2094,23 @@
           }
         } else {
           for (let j = 0; j < strand.length - 1; j++) {
-            appendHelixRing(spoke, strand[j].ring, strand[j + 1].ring, RADIUS);
+            const a = strand[j];
+            const b = strand[j + 1];
+            if (spoke === 11 && b.n === CLOSURE_PRIME && torusMorph > 1e-5) {
+              const aXYZ = a.k ? primePoint(a) : node1Point();
+              appendMapped(aXYZ, primePoint(b), pathSteps(Math.abs(b.ring - a.ring)));
+            } else {
+              appendHelixRing(spoke, a.ring, b.ring, RADIUS);
+            }
           }
           if (torusMorph > 0.55 && strand.length >= 1) {
             const last = strand[strand.length - 1];
             const first = strand[0];
-            appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
+            if (spoke === 11 && last.n === CLOSURE_PRIME) {
+              appendMapped(primePoint(last), node1Point(), pathSteps(2));
+            } else {
+              appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
+            }
             appendHelixRing(spoke, 1, first.ring, RADIUS);
           }
         }
@@ -2389,10 +2415,7 @@
     ctx.fillStyle = "#f8fafc";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    const selectedLabel = (torusMorph >= 0.45 && prime.n === CLOSURE_PRIME)
-      ? "Polar Lock (" + CLOSURE_PRIME + ")"
-      : String(prime.n);
-    ctx.fillText(selectedLabel, p.px, p.py - r - 5);
+    ctx.fillText(String(prime.n), p.px, p.py - r - 5);
   }
 
   function primeLineNodes(endK) {
