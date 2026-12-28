@@ -190,7 +190,7 @@
     top: 168px;
     right: 8px;
     z-index: 20;
-    width: min(268px, calc(100vw - 16px));
+    width: min(292px, calc(100vw - 16px));
     max-height: calc(100dvh - 248px);
     overflow-x: hidden;
     overflow-y: auto;
@@ -230,6 +230,54 @@
     margin-top: 8px;
   }
   .toggle-grid .toggle-btn { width: 100%; }
+  .layer-block {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .layer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+  .style-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .style-row .toggle-btn { width: 100%; padding: 6px 4px; }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  input[type="color"] {
+    width: 42px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .play-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
   .scrubber {
     position: fixed;
     left: 8px;
@@ -434,6 +482,73 @@
     <button type="button" class="toggle-btn active" id="s11Btn" aria-pressed="true">S11</button>
     <button type="button" class="toggle-btn active" id="twinBtn" aria-pressed="true">Twin Rungs</button>
     <button type="button" class="toggle-btn active" id="dropBtn" aria-pressed="true">Drop Closing Prime to Center</button>
+    <button type="button" class="toggle-btn active" id="dotsBtn" aria-pressed="true">Dots</button>
+    <button type="button" class="toggle-btn active" id="ladderBtn" aria-pressed="true">Prime Ladder</button>
+    <button type="button" class="toggle-btn active" id="strandBtn" aria-pressed="true">Spoke Strands</button>
+  </div>
+  <div class="layer-block">
+    <div class="play-row">
+      <button type="button" class="hud-btn" id="playBtn" aria-pressed="false">Play</button>
+      <div class="ctrl">
+        <label>Build Progress <span id="buildVal">100%</span></label>
+        <input type="range" id="buildSlider" min="0" max="100" step="0.1" value="100" />
+      </div>
+    </div>
+    <div class="ctrl">
+      <label>Build Speed <span id="speedVal">24</span></label>
+      <input type="range" id="speedSlider" min="1" max="100" step="1" value="24" />
+    </div>
+  </div>
+  <div class="layer-block" id="ladderLayer">
+    <div class="layer-head"><span>Prime Ladder</span></div>
+    <div class="ctrl">
+      <label>Width <span id="ladderWidthVal">1.6</span></label>
+      <input type="range" id="ladderWidth" min="0.5" max="12" step="0.1" value="1.6" />
+    </div>
+    <div class="ctrl">
+      <label>Opacity <span id="ladderOpacityVal">0.78</span></label>
+      <input type="range" id="ladderOpacity" min="0.05" max="1" step="0.01" value="0.78" />
+    </div>
+    <div class="color-row"><span>Color</span><input type="color" id="ladderColor" value="#e2e8f0" /></div>
+    <div class="style-row" id="ladderStyle">
+      <button type="button" class="toggle-btn active" data-style="solid">Solid</button>
+      <button type="button" class="toggle-btn" data-style="dashed">Dashed</button>
+      <button type="button" class="toggle-btn" data-style="glow">Glow</button>
+    </div>
+  </div>
+  <div class="layer-block" id="strandLayer">
+    <div class="layer-head"><span>Spoke Strands</span></div>
+    <div class="ctrl">
+      <label>Width <span id="strandWidthVal">1.8</span></label>
+      <input type="range" id="strandWidth" min="0.5" max="12" step="0.1" value="1.8" />
+    </div>
+    <div class="ctrl">
+      <label>Opacity <span id="strandOpacityVal">0.88</span></label>
+      <input type="range" id="strandOpacity" min="0.05" max="1" step="0.01" value="0.88" />
+    </div>
+    <div class="color-row"><span>Color</span><input type="color" id="strandColor" value="#38bdf8" /></div>
+    <div class="style-row" id="strandStyle">
+      <button type="button" class="toggle-btn active" data-style="solid">Solid</button>
+      <button type="button" class="toggle-btn" data-style="dashed">Dashed</button>
+      <button type="button" class="toggle-btn" data-style="glow">Glow</button>
+    </div>
+  </div>
+  <div class="layer-block" id="twinLayer">
+    <div class="layer-head"><span>Twin Rungs</span></div>
+    <div class="ctrl">
+      <label>Width <span id="twinWidthVal">1.5</span></label>
+      <input type="range" id="twinWidth" min="0.5" max="12" step="0.1" value="1.5" />
+    </div>
+    <div class="ctrl">
+      <label>Opacity <span id="twinOpacityVal">0.78</span></label>
+      <input type="range" id="twinOpacity" min="0.05" max="1" step="0.01" value="0.78" />
+    </div>
+    <div class="color-row"><span>Color</span><input type="color" id="twinColor" value="#fbbf24" /></div>
+    <div class="style-row" id="twinStyle">
+      <button type="button" class="toggle-btn active" data-style="solid">Solid</button>
+      <button type="button" class="toggle-btn" data-style="dashed">Dashed</button>
+      <button type="button" class="toggle-btn" data-style="glow">Glow</button>
+    </div>
   </div>
 </aside>
 <div class="export-bar card" id="exportBar"></div>
@@ -441,6 +556,9 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 const TWO_PI = Math.PI * 2;
 const RING_SPACING = 1.18;
@@ -473,7 +591,16 @@ const state = {
   showS11: true,
   twinRungs: true,
   dropClosing: true,
-  userSized: false
+  userSized: false,
+  showDots: true,
+  showLadder: true,
+  showStrands: true,
+  buildProgress: 1,
+  buildSpeed: 24,
+  buildPlaying: false,
+  ladder: { width: 1.6, opacity: 0.78, color: "#e2e8f0", style: "solid" },
+  strand: { width: 1.8, opacity: 0.88, color: "#38bdf8", style: "solid", spokeColors: true },
+  twin: { width: 1.5, opacity: 0.78, color: "#fbbf24", style: "solid" }
 };
 
 let nodesN = new Int32Array(0);
@@ -519,11 +646,6 @@ const pointsMat = new THREE.PointsMaterial({
   sizeAttenuation: true,
   alphaTest: 0.12
 });
-const twinMat = new THREE.LineBasicMaterial({
-  color: TWIN_HEX,
-  transparent: true,
-  opacity: 0.78
-});
 const markMat = new THREE.PointsMaterial({
   size: 4.2,
   map: dotTex,
@@ -534,9 +656,12 @@ const markMat = new THREE.PointsMaterial({
   alphaTest: 0.12
 });
 let pointsObj = null;
+let ladderObj = null;
+let strandObj = null;
 let twinObj = null;
 let zeroObj = null;
 let closeObj = null;
+let lastFrameMs = 0;
 
 const seedInput = document.getElementById("seedInput");
 const prevBtn = document.getElementById("prevBtn");
@@ -757,27 +882,149 @@ function disposeObj(obj) {
   if (!obj) return;
   scene.remove(obj);
   if (obj.geometry) obj.geometry.dispose();
+  if (obj.material && obj.material !== pointsMat && obj.material !== markMat) obj.material.dispose();
+}
+
+function builtPrimeCount() {
+  return Math.max(0, Math.min(primeCount, Math.round(state.buildProgress * primeCount)));
+}
+
+function nodeBuilt(i) {
+  if (i === 0) return true;
+  return nodesK[i] <= builtPrimeCount();
+}
+
+function lineResolution() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  return { w, h };
+}
+
+function applyLineLook(mat, layer) {
+  mat.linewidth = layer.width;
+  mat.opacity = layer.opacity;
+  mat.transparent = true;
+  mat.dashed = layer.style === "dashed";
+  mat.dashSize = 2.4;
+  mat.gapSize = 1.5;
+  mat.blending = layer.style === "glow" ? THREE.AdditiveBlending : THREE.NormalBlending;
+  mat.depthWrite = false;
+  const res = lineResolution();
+  mat.resolution.set(res.w, res.h);
+  mat.needsUpdate = true;
+}
+
+function makeFatLines(positions, colors, layer, useVertexColors) {
+  const geo = new LineSegmentsGeometry();
+  if (positions.length) geo.setPositions(positions);
+  else geo.setPositions([0, 0, 0, 0, 0, 0]);
+  if (useVertexColors && colors && colors.length) geo.setColors(colors);
+  const mat = new LineMaterial({
+    color: useVertexColors ? 0xffffff : layer.color,
+    linewidth: layer.width,
+    vertexColors: !!useVertexColors,
+    transparent: true,
+    opacity: layer.opacity,
+    dashed: layer.style === "dashed",
+    dashScale: 1,
+    dashSize: 2.4,
+    gapSize: 1.5
+  });
+  applyLineLook(mat, layer);
+  const obj = new LineSegments2(geo, mat);
+  obj.computeLineDistances();
+  obj.frustumCulled = false;
+  obj.visible = positions.length > 0;
+  scene.add(obj);
+  return obj;
+}
+
+function pushSeg(pos, col, ia, ib, rgbA, rgbB) {
+  pos.push(
+    xyz[ia * 3], xyz[ia * 3 + 1], xyz[ia * 3 + 2],
+    xyz[ib * 3], xyz[ib * 3 + 1], xyz[ib * 3 + 2]
+  );
+  if (col) {
+    col.push(rgbA.r, rgbA.g, rgbA.b, rgbB.r, rgbB.g, rgbB.b);
+  }
+}
+
+function collectLadderSegs() {
+  const pos = [];
+  const built = builtPrimeCount();
+  let prev = 0;
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesK[i] > built) break;
+    if (!spokeVisible(nodesSpoke[i])) continue;
+    pushSeg(pos, null, prev, i);
+    prev = i;
+  }
+  return pos;
+}
+
+function collectStrandSegs() {
+  const pos = [];
+  const col = [];
+  const lastBySpoke = { 1: -1, 5: -1, 7: -1, 11: -1 };
+  const built = builtPrimeCount();
+  const override = !state.strand.spokeColors;
+  const overrideRgb = hexToRgb(parseInt(state.strand.color.slice(1), 16));
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesK[i] > built) break;
+    const spoke = nodesSpoke[i];
+    if (lastBySpoke[spoke] === undefined) continue;
+    if (!spokeVisible(spoke)) continue;
+    const prev = lastBySpoke[spoke];
+    if (prev >= 0) {
+      const rgb = override ? overrideRgb : hexToRgb(SPOKE_HEX[spoke]);
+      pushSeg(pos, col, prev, i, rgb, rgb);
+    }
+    lastBySpoke[spoke] = i;
+  }
+  return { pos, col };
+}
+
+function collectTwinSegs() {
+  const pos = [];
+  const built = builtPrimeCount();
+  for (let i = 0; i < twinCount; i++) {
+    const ia = twinA[i];
+    const ib = twinB[i];
+    if (!nodeBuilt(ia) || !nodeBuilt(ib)) continue;
+    if (nodesK[ia] > built || nodesK[ib] > built) continue;
+    if (!spokeVisible(nodesSpoke[ia]) || !spokeVisible(nodesSpoke[ib])) continue;
+    pushSeg(pos, null, ia, ib);
+  }
+  return pos;
 }
 
 function rebuildGraphics() {
   disposeObj(pointsObj);
+  disposeObj(ladderObj);
+  disposeObj(strandObj);
   disposeObj(twinObj);
   disposeObj(zeroObj);
   disposeObj(closeObj);
   pointsObj = null;
+  ladderObj = null;
+  strandObj = null;
   twinObj = null;
   zeroObj = null;
   closeObj = null;
 
+  const built = builtPrimeCount();
   const vis = [];
-  for (let i = 1; i < nodesN.length; i++) {
-    if (nodesN[i] === state.p) continue;
-    if (!spokeVisible(nodesSpoke[i])) continue;
-    vis.push(i);
+  if (state.showDots) {
+    for (let i = 1; i < nodesN.length; i++) {
+      if (nodesK[i] > built) break;
+      if (nodesN[i] === state.p) continue;
+      if (!spokeVisible(nodesSpoke[i])) continue;
+      vis.push(i);
+    }
   }
   const pCount = vis.length;
-  const pPos = new Float32Array(pCount * 3);
-  const pCol = new Float32Array(pCount * 3);
+  const pPos = new Float32Array(Math.max(1, pCount) * 3);
+  const pCol = new Float32Array(Math.max(1, pCount) * 3);
   for (let i = 0; i < pCount; i++) {
     const idx = vis[i];
     pPos[i * 3] = xyz[idx * 3];
@@ -791,8 +1038,10 @@ function rebuildGraphics() {
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
   pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+  pGeo.setDrawRange(0, pCount);
   pointsObj = new THREE.Points(pGeo, pointsMat);
   pointsObj.frustumCulled = false;
+  pointsObj.visible = state.showDots && pCount > 0;
   scene.add(pointsObj);
 
   const zGeo = new THREE.BufferGeometry();
@@ -801,9 +1050,10 @@ function rebuildGraphics() {
   zGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([zCol.r, zCol.g, zCol.b]), 3));
   zeroObj = new THREE.Points(zGeo, markMat);
   zeroObj.frustumCulled = false;
+  zeroObj.visible = state.showDots;
   scene.add(zeroObj);
 
-  if (spokeVisible(11)) {
+  if (state.showDots && spokeVisible(11) && built >= primeCount) {
     const cGeo = new THREE.BufferGeometry();
     const closeIndex = nodesN.length - 1;
     cGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([
@@ -816,26 +1066,18 @@ function rebuildGraphics() {
     scene.add(closeObj);
   }
 
-  if (state.twinRungs && twinCount) {
-    const segs = [];
-    for (let i = 0; i < twinCount; i++) {
-      const ia = twinA[i];
-      const ib = twinB[i];
-      if (!spokeVisible(nodesSpoke[ia]) || !spokeVisible(nodesSpoke[ib])) continue;
-      segs.push(ia, ib);
-    }
-    const tPos = new Float32Array(segs.length * 3);
-    for (let i = 0; i < segs.length; i++) {
-      const idx = segs[i];
-      tPos[i * 3] = xyz[idx * 3];
-      tPos[i * 3 + 1] = xyz[idx * 3 + 1];
-      tPos[i * 3 + 2] = xyz[idx * 3 + 2];
-    }
-    const tGeo = new THREE.BufferGeometry();
-    tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
-    twinObj = new THREE.LineSegments(tGeo, twinMat);
-    twinObj.frustumCulled = false;
-    scene.add(twinObj);
+  if (state.showLadder) {
+    const layer = Object.assign({}, state.ladder);
+    ladderObj = makeFatLines(collectLadderSegs(), null, layer, false);
+    ladderObj.material.color.set(state.ladder.color);
+  }
+  if (state.showStrands) {
+    const strand = collectStrandSegs();
+    strandObj = makeFatLines(strand.pos, strand.col, state.strand, true);
+  }
+  if (state.twinRungs) {
+    twinObj = makeFatLines(collectTwinSegs(), null, state.twin, false);
+    twinObj.material.color.set(state.twin.color);
   }
 
   pointsMat.size = Math.max(0.8, state.nodeSize * 1.55);
@@ -846,48 +1088,7 @@ function rebuildGraphics() {
 
 function updateGraphicsPositions() {
   computePositions();
-  if (!pointsObj) {
-    rebuildGraphics();
-    return;
-  }
-  const pos = pointsObj.geometry.getAttribute("position");
-  let w = 0;
-  for (let i = 1; i < nodesN.length; i++) {
-    if (nodesN[i] === state.p) continue;
-    if (!spokeVisible(nodesSpoke[i])) continue;
-    pos.array[w * 3] = xyz[i * 3];
-    pos.array[w * 3 + 1] = xyz[i * 3 + 1];
-    pos.array[w * 3 + 2] = xyz[i * 3 + 2];
-    w += 1;
-  }
-  pos.needsUpdate = true;
-  if (closeObj) {
-    const cpos = closeObj.geometry.getAttribute("position");
-    const closeIndex = nodesN.length - 1;
-    cpos.array[0] = xyz[closeIndex * 3];
-    cpos.array[1] = xyz[closeIndex * 3 + 1];
-    cpos.array[2] = xyz[closeIndex * 3 + 2];
-    cpos.needsUpdate = true;
-  }
-  if (twinObj) {
-    const tpos = twinObj.geometry.getAttribute("position");
-    let s = 0;
-    for (let i = 0; i < twinCount; i++) {
-      const ia = twinA[i];
-      const ib = twinB[i];
-      if (!spokeVisible(nodesSpoke[ia]) || !spokeVisible(nodesSpoke[ib])) continue;
-      tpos.array[s * 3] = xyz[ia * 3];
-      tpos.array[s * 3 + 1] = xyz[ia * 3 + 1];
-      tpos.array[s * 3 + 2] = xyz[ia * 3 + 2];
-      tpos.array[s * 3 + 3] = xyz[ib * 3];
-      tpos.array[s * 3 + 4] = xyz[ib * 3 + 1];
-      tpos.array[s * 3 + 5] = xyz[ib * 3 + 2];
-      s += 2;
-    }
-    tpos.needsUpdate = true;
-  }
-  pointsMat.size = Math.max(0.8, state.nodeSize * 1.55);
-  markMat.size = Math.max(2.4, state.nodeSize * 2.4);
+  rebuildGraphics();
 }
 
 function sceneBounds() {
@@ -972,6 +1173,23 @@ function syncHud() {
   setToggle(s11Btn, state.showS11);
   setToggle(twinBtn, state.twinRungs);
   setToggle(dropBtn, state.dropClosing);
+  setToggle(document.getElementById("dotsBtn"), state.showDots);
+  setToggle(document.getElementById("ladderBtn"), state.showLadder);
+  setToggle(document.getElementById("strandBtn"), state.showStrands);
+  document.getElementById("buildVal").textContent = Math.round(state.buildProgress * 100) + "%";
+  document.getElementById("buildSlider").value = String(state.buildProgress * 100);
+  document.getElementById("speedVal").textContent = String(state.buildSpeed);
+  document.getElementById("speedSlider").value = String(state.buildSpeed);
+  const playBtn = document.getElementById("playBtn");
+  playBtn.textContent = state.buildPlaying ? "Pause" : "Play";
+  playBtn.classList.toggle("active", state.buildPlaying);
+  playBtn.setAttribute("aria-pressed", String(state.buildPlaying));
+  document.getElementById("ladderWidthVal").textContent = state.ladder.width.toFixed(1);
+  document.getElementById("ladderOpacityVal").textContent = state.ladder.opacity.toFixed(2);
+  document.getElementById("strandWidthVal").textContent = state.strand.width.toFixed(1);
+  document.getElementById("strandOpacityVal").textContent = state.strand.opacity.toFixed(2);
+  document.getElementById("twinWidthVal").textContent = state.twin.width.toFixed(1);
+  document.getElementById("twinOpacityVal").textContent = state.twin.opacity.toFixed(2);
 }
 
 function applySeed(raw, fit) {
@@ -1012,7 +1230,17 @@ function exportJson() {
     showS7: state.showS7,
     showS11: state.showS11,
     twinRungs: state.twinRungs,
-    dropClosingPrimeToCenter: state.dropClosing
+    dropClosingPrimeToCenter: state.dropClosing,
+    showDots: state.showDots,
+    showLadder: state.showLadder,
+    showStrands: state.showStrands,
+    buildProgress: state.buildProgress,
+    buildSpeed: state.buildSpeed,
+    buildPlaying: state.buildPlaying,
+    builtPrimeCount: builtPrimeCount(),
+    ladder: state.ladder,
+    strand: state.strand,
+    twin: state.twin
   };
   downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "Spoke11SeedTorus_" + state.p + ".json");
 }
@@ -1123,6 +1351,60 @@ bindToggle(s7Btn, "showS7");
 bindToggle(s11Btn, "showS11");
 bindToggle(twinBtn, "twinRungs");
 bindToggle(dropBtn, "dropClosing");
+bindToggle(document.getElementById("dotsBtn"), "showDots");
+bindToggle(document.getElementById("ladderBtn"), "showLadder");
+bindToggle(document.getElementById("strandBtn"), "showStrands");
+document.getElementById("playBtn").addEventListener("click", () => {
+  if (state.buildPlaying) {
+    state.buildPlaying = false;
+  } else {
+    if (state.buildProgress >= 0.999) state.buildProgress = 0;
+    state.buildPlaying = true;
+  }
+  rebuildGraphics();
+  syncHud();
+});
+document.getElementById("buildSlider").addEventListener("input", () => {
+  state.buildProgress = Number(document.getElementById("buildSlider").value) / 100;
+  state.buildPlaying = false;
+  rebuildGraphics();
+  syncHud();
+});
+document.getElementById("speedSlider").addEventListener("input", () => {
+  state.buildSpeed = Number(document.getElementById("speedSlider").value);
+  syncHud();
+});
+function bindLayer(prefix, layerKey) {
+  document.getElementById(prefix + "Width").addEventListener("input", (event) => {
+    state[layerKey].width = Number(event.target.value);
+    rebuildGraphics();
+    syncHud();
+  });
+  document.getElementById(prefix + "Opacity").addEventListener("input", (event) => {
+    state[layerKey].opacity = Number(event.target.value);
+    rebuildGraphics();
+    syncHud();
+  });
+  document.getElementById(prefix + "Color").addEventListener("input", (event) => {
+    state[layerKey].color = event.target.value;
+    if (layerKey === "strand") state.strand.spokeColors = false;
+    rebuildGraphics();
+    syncHud();
+  });
+  document.getElementById(prefix + "Style").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-style]");
+    if (!btn) return;
+    state[layerKey].style = btn.dataset.style;
+    document.querySelectorAll("#" + prefix + "Style .toggle-btn").forEach((el) => {
+      el.classList.toggle("active", el === btn);
+    });
+    rebuildGraphics();
+    syncHud();
+  });
+}
+bindLayer("ladder", "ladder");
+bindLayer("strand", "strand");
+bindLayer("twin", "twin");
 document.getElementById("resetBtn").addEventListener("click", resetView);
 document.getElementById("pngBtn").addEventListener("click", exportPng);
 document.getElementById("jsonBtn").addEventListener("click", exportJson);
@@ -1130,6 +1412,7 @@ document.getElementById("jsonBtn").addEventListener("click", exportJson);
 window.addEventListener("resize", () => {
   placeChrome();
   resizeRenderer();
+  rebuildGraphics();
 });
 
 function getPosition(n) {
@@ -1158,9 +1441,19 @@ window.Spoke11SeedTorus = {
       showS5: state.showS5,
       showS7: state.showS7,
       showS11: state.showS11,
-      twinRungs: state.twinRungs,
-      dropClosingPrimeToCenter: state.dropClosing,
-      maxSpoke11,
+    twinRungs: state.twinRungs,
+    dropClosingPrimeToCenter: state.dropClosing,
+    showDots: state.showDots,
+    showLadder: state.showLadder,
+    showStrands: state.showStrands,
+    buildProgress: state.buildProgress,
+    buildSpeed: state.buildSpeed,
+    buildPlaying: state.buildPlaying,
+    builtPrimeCount: builtPrimeCount(),
+    ladder: state.ladder,
+    strand: state.strand,
+    twin: state.twin,
+    maxSpoke11,
       polarLock: getPosition(0),
       closingPrime: getPosition(state.p)
     };
@@ -1175,7 +1468,16 @@ rebuildSeed(DEFAULT_P);
 resetView();
 window.Spoke11SeedTorus.ready = true;
 
-function frame() {
+function frame(now) {
+  const t = now || 0;
+  const dt = lastFrameMs ? Math.min(0.05, (t - lastFrameMs) / 1000) : 0;
+  lastFrameMs = t;
+  if (state.buildPlaying) {
+    state.buildProgress = Math.min(1, state.buildProgress + (state.buildSpeed / 100) * dt);
+    if (state.buildProgress >= 1) state.buildPlaying = false;
+    rebuildGraphics();
+    syncHud();
+  }
   controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
