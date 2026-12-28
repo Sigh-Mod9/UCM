@@ -3,22 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UCM Hub — Under Maintenance</title>
-  <meta name="description" content="The Universal Constant Model hub is under maintenance. Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
+  <title>Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)</title>
+  <meta name="description" content="The Universal Constant Model hub is live with the Mod-12 Prime–Even Torus (#777). Start from 0 on Ring 0, interlace Primes, Evens, and counter-rotating Odds on the 12 clock spoke tips, and close at Prime #777 (5903) with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
   <link rel="canonical" href="https://sigh-mod9.github.io/UCM/">
-  <meta property="og:title" content="UCM Hub — Under Maintenance">
-  <meta property="og:description" content="Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
+  <meta property="og:title" content="Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)">
+  <meta property="og:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777): Ring 0 seed, interlaced Primes, Evens, and counter-rotating Odds, closing at 5903 with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sigh-mod9.github.io/UCM/">
   <meta property="og:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Universal Constant Model hub, currently under maintenance.">
+  <meta property="og:image:alt" content="Universal Constant Model hub featuring the Mod-12 Prime–Even Torus (#777).">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="UCM Hub — Under Maintenance">
-  <meta name="twitter:description" content="Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
+  <meta name="twitter:title" content="Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)">
+  <meta name="twitter:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777): Ring 0 seed, interlaced Primes, Evens, and counter-rotating Odds, closing at 5903 with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
   <meta name="twitter:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
-  <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050811'/%3E%3Ccircle cx='16' cy='16' r='11.2' fill='none' stroke='%2338bdf8' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2.1' fill='%23f5b041'/%3E%3Cg fill='%2338bdf8'%3E%3Ccircle cx='16' cy='5.4' r='1.35'/%3E%3Ccircle cx='24.7' cy='10.2' r='1.35'/%3E%3Ccircle cx='24.7' cy='21.8' r='1.35'/%3E%3Ccircle cx='16' cy='26.6' r='1.35'/%3E%3Ccircle cx='7.3' cy='21.8' r='1.35'/%3E%3Ccircle cx='7.3' cy='10.2' r='1.35'/%3E%3C/g%3E%3Cg fill='%23f5b041'%3E%3Ccircle cx='21.5' cy='6.9' r='1.15'/%3E%3Ccircle cx='26.6' cy='16' r='1.15'/%3E%3Ccircle cx='10.5' cy='25.1' r='1.15'/%3E%3C/g%3E%3C/svg%3E">
   <style>
     :root {
@@ -30,79 +29,89 @@
       --muted: #94a3b8;
       --cyan: #38bdf8;
       --gold: #f5b041;
-      --stripe: #f59e0b;
+      --max: 980px;
     }
     * { box-sizing: border-box; }
     html, body { min-height: 100%; }
     body {
       margin: 0;
       min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 28px 16px;
       background:
-        radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.12), transparent 42%),
-        radial-gradient(circle at 80% 88%, rgba(245, 176, 65, 0.08), transparent 36%),
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 92%, rgba(245, 176, 65, 0.08), transparent 34%),
         var(--bg);
       color: var(--text);
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       line-height: 1.5;
     }
-    .sign {
-      width: min(560px, 100%);
-      background: linear-gradient(180deg, #10192b 0%, var(--panel) 100%);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      box-shadow: 0 24px 60px rgba(2, 6, 16, 0.55);
-      overflow: hidden;
-      text-align: center;
+    a { color: var(--cyan); }
+    a:hover { color: #7dd3fc; }
+    .wrap {
+      width: min(var(--max), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 36px;
     }
-    .tape {
-      height: 14px;
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--stripe) 0 12px,
-        #111827 12px 24px
-      );
-    }
-    .inner { padding: 28px 28px 30px; }
     .kicker {
-      margin: 0 0 18px;
+      margin: 0 0 8px;
       color: var(--gold);
       font-size: 0.76rem;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       font-weight: 700;
     }
-    .badge {
-      position: relative;
-      width: 168px;
-      height: 168px;
-      margin: 0 auto 20px;
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.7rem, 4.4vw, 2.35rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
     }
-    .clock {
+    .lede {
+      margin: 0 0 22px;
+      max-width: 46ch;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+    .featured {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.9fr);
+      overflow: hidden;
+      background: linear-gradient(180deg, #10192b 0%, var(--panel) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(2, 6, 16, 0.55);
+    }
+    .preview {
+      display: block;
+      min-height: 100%;
+      background: #070b14;
+      border-right: 1px solid var(--border);
+    }
+    .preview img {
+      display: block;
       width: 100%;
       height: 100%;
-      display: block;
+      object-fit: cover;
+      aspect-ratio: 16 / 9;
     }
-    .cone {
-      position: absolute;
-      right: -6px;
-      bottom: 4px;
-      width: 46px;
-      height: 52px;
+    .body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px 22px 26px;
     }
-    .status {
+    .live {
       display: inline-flex;
       align-items: center;
+      align-self: flex-start;
       gap: 8px;
-      margin: 0 0 14px;
-      padding: 7px 12px;
+      margin: 0;
+      padding: 6px 11px;
       border-radius: 999px;
-      border: 1px solid rgba(245, 176, 65, 0.45);
-      background: rgba(245, 176, 65, 0.12);
-      color: #fde68a;
-      font-size: 0.78rem;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -111,26 +120,73 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 0 0 rgba(245, 176, 65, 0.7);
+      background: var(--cyan);
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
       animation: pulse 1.8s ease-out infinite;
     }
-    h1 {
-      margin: 0 0 12px;
-      font-size: clamp(1.7rem, 5vw, 2.25rem);
-      letter-spacing: -0.03em;
-      line-height: 1.15;
+    h2 {
+      margin: 0;
+      font-size: clamp(1.28rem, 2.6vw, 1.7rem);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
     }
-    .lede {
-      margin: 0 auto 18px;
-      max-width: 38ch;
-      color: var(--muted);
-      font-size: 1.02rem;
+    .mechanics {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+    .mechanics li {
+      position: relative;
+      padding-left: 16px;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .mechanics li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.55em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      min-height: 46px;
+      margin-top: 4px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--cyan);
+      color: #041018;
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+    .cta:hover, .cta:focus-visible {
+      background: #7dd3fc;
+      color: #041018;
+      outline: none;
+    }
+    .cta:focus-visible {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
+    }
+    .file {
+      margin: 0;
+      color: #64748b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      word-break: break-all;
     }
     .note {
-      margin: 0;
-      padding: 14px 16px;
-      border-radius: 14px;
+      margin: 18px 0 0;
+      padding: 16px 18px;
+      border-radius: 16px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: #cbd5e1;
@@ -139,26 +195,41 @@
     .note strong {
       display: block;
       margin-bottom: 4px;
-      color: var(--cyan);
-      font-size: 0.78rem;
+      color: var(--gold);
+      font-size: 0.76rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
     .foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      justify-content: space-between;
       margin: 18px 0 0;
       color: #64748b;
       font-size: 0.82rem;
-      letter-spacing: 0.04em;
     }
+    .foot a {
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    .foot a:hover, .foot a:focus-visible { color: var(--cyan); }
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(245, 176, 65, 0.55); }
-      70% { box-shadow: 0 0 0 10px rgba(245, 176, 65, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(245, 176, 65, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    @media (max-width: 800px) {
+      .wrap { padding: 20px 0 28px; }
+      .featured { grid-template-columns: 1fr; }
+      .preview { border-right: none; border-bottom: 1px solid var(--border); }
+      .body { padding: 18px 16px 20px; }
+      .cta { width: 100%; }
     }
     @media (max-width: 480px) {
-      body { padding: 16px 12px; }
-      .inner { padding: 22px 18px 24px; }
-      .badge { width: 142px; height: 142px; margin-bottom: 16px; }
+      .wrap { width: min(var(--max), calc(100% - 20px)); }
+      h1 { font-size: 1.62rem; }
       .lede { font-size: 0.98rem; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -167,46 +238,35 @@
   </style>
 </head>
 <body>
-  <main class="sign" role="status" aria-live="polite">
-    <div class="tape" aria-hidden="true"></div>
-    <div class="inner">
+  <div class="wrap">
+    <header>
       <p class="kicker">Sigh-Mod9 / UCM</p>
-      <div class="badge" aria-hidden="true">
-        <svg class="clock" viewBox="0 0 168 168">
-          <circle cx="84" cy="84" r="78" fill="#0a1220" stroke="#1e293b" stroke-width="2"></circle>
-          <circle cx="84" cy="84" r="64" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.85"></circle>
-          <g stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" opacity="0.7">
-            <line x1="84" y1="22" x2="84" y2="34"></line>
-            <line x1="115" y1="30.3" x2="109" y2="40.7"></line>
-            <line x1="137.7" y1="53" x2="127.3" y2="59"></line>
-            <line x1="146" y1="84" x2="134" y2="84"></line>
-            <line x1="137.7" y1="115" x2="127.3" y2="109"></line>
-            <line x1="115" y1="137.7" x2="109" y2="127.3"></line>
-            <line x1="53" y1="137.7" x2="59" y2="127.3"></line>
-            <line x1="30.3" y1="115" x2="40.7" y2="109"></line>
-            <line x1="22" y1="84" x2="34" y2="84"></line>
-            <line x1="30.3" y1="53" x2="40.7" y2="59"></line>
-            <line x1="53" y1="30.3" x2="59" y2="40.7"></line>
-          </g>
-          <line x1="84" y1="146" x2="84" y2="118" stroke="#f5b041" stroke-width="2.4" stroke-linecap="round"></line>
-          <circle cx="84" cy="84" r="7" fill="#050811" stroke="#f5b041" stroke-width="2"></circle>
-          <circle cx="84" cy="84" r="2.4" fill="#f5b041"></circle>
-          <text x="84" y="158" text-anchor="middle" fill="#f5b041" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700">12</text>
-        </svg>
-        <svg class="cone" viewBox="0 0 46 52">
-          <polygon points="23,4 42,40 4,40" fill="#f5b041"></polygon>
-          <rect x="8" y="18" width="30" height="5" fill="#111827"></rect>
-          <rect x="6" y="28" width="34" height="5" fill="#111827"></rect>
-          <rect x="2" y="40" width="42" height="7" rx="2" fill="#cbd5e1"></rect>
-        </svg>
-      </div>
-      <p class="status"><span class="dot"></span>Under Maintenance</p>
-      <h1>The torus folded inside out.</h1>
-      <p class="lede">Someone dropped Spoke 12 to zero, Ring 0 called an emergency meeting, and the 12-spoke clock is currently a very expensive paperweight.</p>
-      <p class="note"><strong>Shop floor report</strong>Recalibrating the 12-spoke clock and rounding up loose primes. The models are off the wall until the geometry remembers which way is out. Back shortly.</p>
-      <p class="foot">Universal Constant Model · hub closed for recalibration</p>
-    </div>
-    <div class="tape" aria-hidden="true"></div>
-  </main>
+      <h1>Universal Constant Model Hub</h1>
+      <p class="lede">One live model is back on the wall. Launch the Mod-12 Prime–Even Torus and watch the 12-spoke clock close.</p>
+    </header>
+    <main>
+      <article class="featured" aria-labelledby="featured-heading">
+        <a class="preview" href="demos/Mod12PrimeEvenTorus_777.html">
+          <img src="docs/previews/Mod12PrimeEvenTorus_777.webp" alt="Preview of the Mod-12 Prime–Even Torus (#777)" width="800" height="450" decoding="async">
+        </a>
+        <div class="body">
+          <p class="live"><span class="dot"></span>Featured live model</p>
+          <h2 id="featured-heading">Mod-12 Prime–Even Torus (#777)</h2>
+          <ul class="mechanics">
+            <li>Starts from <strong>0</strong> on Ring 0.</li>
+            <li>Interlaces Primes, Evens, and counter-rotating Odds on the 12 clock spoke tips.</li>
+            <li>Closes at Prime <strong>#777</strong> (<strong>5903</strong>) with the <strong>0 ↔ 5904</strong> Polar Lock inversion on Spoke 12.</li>
+          </ul>
+          <a class="cta" href="demos/Mod12PrimeEvenTorus_777.html">Launch 3D Model</a>
+          <p class="file">demos/Mod12PrimeEvenTorus_777.html</p>
+        </div>
+      </article>
+      <p class="note"><strong>Shop floor report</strong>The 777 torus clocked back in. The rest of the UCM models are still being recalibrated: Spoke 12 is getting a talking-to, loose primes are being rounded up, and the remaining models will return one by one.</p>
+    </main>
+    <footer class="foot">
+      <span>Universal Constant Model · hub live with one model</span>
+      <a href="https://github.com/Sigh-Mod9/UCM">GitHub repo</a>
+    </footer>
+  </div>
 </body>
 </html>
