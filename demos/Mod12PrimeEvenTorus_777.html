@@ -480,56 +480,11 @@
     }
   }
 
-  .odd-comp-toggle {
-    position: fixed;
-    top: 6px;
-    right: 118px;
-    z-index: 1000;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 9px;
-    min-height: 28px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.32);
-    background: rgba(8, 14, 26, 0.78);
-    color: #e2e8f0;
-    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-    touch-action: manipulation;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  }
-  .odd-comp-toggle:hover,
-  .odd-comp-toggle:focus-visible {
-    color: #84cc16;
-    border-color: rgba(132, 204, 22, 0.6);
-    outline: none;
-  }
-  .odd-comp-toggle:focus-visible {
-    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #84cc16;
-  }
-  .odd-comp-toggle.active {
-    background: rgba(132, 204, 22, 0.18);
-    border-color: #84cc16;
-    color: #84cc16;
-  }
-  @media (max-width: 860px) {
-    .odd-comp-toggle {
-      top: 6px;
-      right: 128px;
-      min-height: 36px;
-      padding: 8px 11px;
-    }
-  }
 </style>
 </head>
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
-<button type="button" class="odd-comp-toggle" id="oddCompBtn" aria-pressed="false" aria-label="Show odd composites">Odd composites</button>
 
 <canvas id="scene"></canvas>
 
@@ -539,13 +494,14 @@
       MOD-12 PRIME–EVEN TORUS
       <span class="badge" id="stepBadge">#777 MERGE</span>
     </div>
-    <div class="subtitle">Straight #1 → #777 ladder · Merge closes the torus · p+1 to center</div>
+    <div class="subtitle">Ring 0 seed · Evens, Odds, Primes · Merge closes the torus · p+1 to center</div>
     <div class="legend">
-      <span><i class="dot" style="background:#38bdf8"></i>Interior D#·S1</span>
-      <span><i class="dot" style="background:#f59e0b"></i>Interior G·S5</span>
-      <span><i class="dot" style="background:#2dd4bf"></i>Interior A·S7</span>
-      <span><i class="dot" style="background:#ec4899"></i>Interior C#·S11</span>
-      <span><i class="dot" style="background:#c4b5fd"></i>Shell</span>
+      <span><i class="dot" style="background:#38bdf8"></i>Primes D#·S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Primes G·S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>Primes A·S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>Primes C#·S11</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>Evens</span>
+      <span><i class="dot" style="background:#84cc16"></i>Odds</span>
       <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
       <span><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
     </div>
@@ -555,12 +511,12 @@
 <div class="hud-bottom">
   <div class="card">
     <div class="ctrl">
-      <label>Prime #1 → #777</label>
+      <label>0 → Prime #777</label>
       <div class="depth-row">
-        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Prime node">
-          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous prime">‹</button>
+        <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Build node">
+          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous node">‹</button>
           <div class="step-readout" aria-live="polite">
-            <span class="step-count depth-count" id="primeVal">#144 · 827 · R69 · S11</span>
+            <span class="step-count depth-count" id="primeVal">0 · R0 · S12</span>
           </div>
           <button type="button" class="step-btn" id="depthNext" aria-label="Next prime">›</button>
         </div>
@@ -584,10 +540,10 @@
     </div>
     <div class="view-row">
       <span class="view-label">View</span>
-      <div class="seg" id="viewSeg" role="tablist" aria-label="View">
-        <button type="button" class="seg-btn" data-view="shell" role="tab" aria-selected="false">Shell</button>
-        <button type="button" class="seg-btn" data-view="interior" role="tab" aria-selected="false">Interior</button>
-        <button type="button" class="seg-btn active" data-view="both" role="tab" aria-selected="true">Both</button>
+      <div class="seg" id="viewSeg" role="group" aria-label="View">
+        <button type="button" class="seg-btn active" data-layer="evens" aria-pressed="true">Evens</button>
+        <button type="button" class="seg-btn active" data-layer="odds" aria-pressed="true">Odds</button>
+        <button type="button" class="seg-btn active" data-layer="primes" aria-pressed="true">Primes</button>
       </div>
     </div>
     <div class="lines-row">
@@ -599,7 +555,7 @@
       </div>
     </div>
     <div class="btn-row">
-      <button type="button" class="hud-btn merge-btn locked" id="mergeBtn" aria-pressed="false" disabled>Merge (777)</button>
+      <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
       <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
         <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
         <div class="step-readout" id="poloidalVal" aria-live="polite">
@@ -618,7 +574,7 @@
   const TWO_PI = Math.PI * 2;
   const RADIUS = 68;
   const EVEN_RADIUS = 84;
-  const ODD_COMPOSITE_RADIUS = 100;
+  const ODD_RADIUS = 100;
   const RING_SPACING = 1.18;
   const STEM_TURNS = 2.55;
   const STEM_RAD = 3.15;
@@ -644,7 +600,7 @@
   };
   const EVEN_LINE = "#c4b5fd";
   const S0_COLOR = "#ddd6fe";
-  const ODD_COMPOSITE_COLOR = "#84cc16";
+  const ODD_COLOR = "#84cc16";
   const TORUS_DUR = 1.35;
   const MAX_EVEN_N = 5904;
   const MIN_VIS_RINGS = 6;
@@ -667,7 +623,6 @@
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
   const tapCenterBtn = document.getElementById("tapCenterBtn");
-  const oddCompBtn = document.getElementById("oddCompBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
 
@@ -804,29 +759,31 @@
     evenNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
   }
 
-  function oddCompositeFlags(maxN) {
-    const composite = new Uint8Array(maxN + 1);
-    for (let i = 2; i * i <= maxN; i++) {
-      if (composite[i]) continue;
-      for (let j = i * i; j <= maxN; j += i) composite[j] = 1;
-    }
-    return composite;
-  }
-
-  const oddCompositeMark = oddCompositeFlags(MAX_EVEN_N);
-  const oddCompositeNodes = [];
-  for (let n = 9; n <= MAX_EVEN_N; n += 2) {
-    if (oddCompositeMark[n]) oddCompositeNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
+  const oddNodes = [];
+  for (let n = 1; n <= MAX_EVEN_N - 1; n += 2) {
+    oddNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
   }
 
   function evenCeilingForPrime(p) {
+    if (p <= 0) return 0;
     return (p % 2 === 1) ? p + 1 : p;
   }
 
+  function oddCeilingForPrime(p) {
+    if (p <= 0) return 0;
+    return (p % 2 === 1) ? p : p - 1;
+  }
+
+  function currentBuild(k) {
+    const shownK = clamp(Math.round(k), 0, PRIME_COUNT);
+    if (shownK <= 0) return { k: 0, n: 0, spoke: 0, ring: 0 };
+    return primes[shownK - 1];
+  }
+
   function primeReadoutText(k) {
-    const shownK = clamp(Math.round(k), 1, PRIME_COUNT);
-    const current = primes[shownK - 1];
-    return `#${shownK} · ${current.n} · R${current.ring} · S${current.spoke === 0 ? 12 : current.spoke}`;
+    const current = currentBuild(k);
+    if (current.k <= 0) return "0 · R0 · S12";
+    return `#${current.k} · ${current.n} · R${current.ring} · S${current.spoke === 0 ? 12 : current.spoke}`;
   }
 
   function showDots() {
@@ -846,17 +803,24 @@
   const POLOIDAL_DEFAULT = 9;
 
   const params = new URLSearchParams(location.search);
-  let targetK = clamp(parseInt(params.get("k") || "144", 10) || 144, 1, PRIME_COUNT);
+  function parseStartK() {
+    if (!params.has("k")) return 0;
+    const parsed = parseInt(params.get("k"), 10);
+    if (!Number.isFinite(parsed)) return 0;
+    return clamp(parsed, 0, PRIME_COUNT);
+  }
+  let targetK = parseStartK();
   let smoothK = targetK;
   let depthStep = 1;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
   let renderMode = "both";
-  let viewMode = "both";
-  let showOddComposites = false;
+  let showEvensLayer = true;
+  let showOddsLayer = true;
+  let showPrimesLayer = true;
   let targetZoom = 1;
   let smoothZoom = 1;
-  let visHeight = mappedY(primes[targetK - 1].ring);
+  let visHeight = targetK <= 0 ? RING_SPACING : mappedY(primes[targetK - 1].ring);
   let lookX = 0;
   let lookY = visHeight * 0.5;
   let lookZ = 0;
@@ -869,8 +833,9 @@
   let torusFrom = 0;
   let torusTo = 0;
   let torusAnimElapsed = TORUS_DUR;
+  let mergeBuildClose = false;
   let morphHeight = visHeight;
-  let morphTopRing = Math.max(2, primes[targetK - 1].ring);
+  let morphTopRing = targetK <= 0 ? 2 : Math.max(2, primes[targetK - 1].ring);
 
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
@@ -882,16 +847,6 @@
   }
 
   function syncMergeButton() {
-    const unlocked = mergeUnlocked(Math.round(targetK));
-    if (!unlocked) {
-      mergeBtn.disabled = true;
-      mergeBtn.classList.add("locked");
-      mergeBtn.classList.remove("ready", "active");
-      mergeBtn.textContent = "Merge (777)";
-      mergeBtn.setAttribute("aria-pressed", "false");
-      mergeBtn.setAttribute("aria-disabled", "true");
-      return;
-    }
     mergeBtn.disabled = false;
     mergeBtn.classList.remove("locked");
     mergeBtn.classList.add("ready");
@@ -902,12 +857,25 @@
   }
 
   function startTorusAnim(toClosed) {
-    if (toClosed && !mergeUnlocked(Math.round(targetK))) return;
     torusClosed = !!toClosed;
     torusFrom = torusMorph;
     torusTo = toClosed ? 1 : 0;
     torusAnimElapsed = 0;
+    if (!toClosed) mergeBuildClose = false;
     syncMergeButton();
+  }
+
+  function requestMergeClose() {
+    if (torusClosed) {
+      startTorusAnim(false);
+      return;
+    }
+    applyPrime(PRIME_COUNT, false);
+    mergeBuildClose = true;
+    if (Math.round(targetK) >= PRIME_COUNT && Math.abs(smoothK - PRIME_COUNT) < 0.51) {
+      mergeBuildClose = false;
+      startTorusAnim(true);
+    }
   }
 
   function syncStepButtons() {
@@ -920,9 +888,9 @@
   }
 
   function syncDepthStepper() {
-    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    const k = clamp(Math.round(targetK), 0, PRIME_COUNT);
     primeVal.textContent = primeReadoutText(k);
-    depthPrev.disabled = k <= 1;
+    depthPrev.disabled = k <= 0;
     depthNext.disabled = k >= PRIME_COUNT;
     depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
     depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
@@ -930,9 +898,10 @@
   }
 
   function applyPrime(k, snap) {
-    targetK = clamp(Math.round(k), 1, PRIME_COUNT);
+    targetK = clamp(Math.round(k), 0, PRIME_COUNT);
     if (snap) smoothK = targetK;
     if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
+    if (targetK < PRIME_COUNT) mergeBuildClose = false;
     syncDepthStepper();
     syncMergeButton();
   }
@@ -943,9 +912,9 @@
   }
 
   function stepDepth(dir) {
-    const k = clamp(Math.round(targetK), 1, PRIME_COUNT);
+    const k = clamp(Math.round(targetK), 0, PRIME_COUNT);
     let next = k + dir * depthStep;
-    if (depthStep === 259 && dir > 0 && k === 1) next = 259;
+    if (depthStep === 259 && dir > 0 && k <= 1) next = 259;
     applyPrime(next, false);
   }
 
@@ -1058,43 +1027,68 @@
     setRenderMode(btn.getAttribute("data-render"));
   });
 
-  function setView(mode) {
-    viewMode = mode === "shell" || mode === "interior" ? mode : "both";
+  function syncViewButtons() {
     const buttons = viewSeg.querySelectorAll(".seg-btn");
     for (let i = 0; i < buttons.length; i++) {
-      const on = buttons[i].getAttribute("data-view") === viewMode;
+      const layer = buttons[i].getAttribute("data-layer");
+      const on = layer === "evens" ? showEvensLayer : layer === "odds" ? showOddsLayer : showPrimesLayer;
       buttons[i].classList.toggle("active", on);
-      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
     }
+  }
+
+  function setLayers(evens, odds, primes) {
+    showEvensLayer = !!evens;
+    showOddsLayer = !!odds;
+    showPrimesLayer = !!primes;
+    syncViewButtons();
+  }
+
+  function setView(mode) {
+    if (mode === "shell" || mode === "evens") setLayers(true, false, false);
+    else if (mode === "odds") setLayers(false, true, false);
+    else if (mode === "interior" || mode === "primes") setLayers(false, false, true);
+    else if (mode === "both") setLayers(true, false, true);
+    else setLayers(true, true, true);
+  }
+
+  function toggleLayer(layer) {
+    if (layer === "evens") showEvensLayer = !showEvensLayer;
+    else if (layer === "odds") showOddsLayer = !showOddsLayer;
+    else if (layer === "primes") showPrimesLayer = !showPrimesLayer;
+    syncViewButtons();
   }
 
   viewSeg.addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
     if (!btn) return;
     e.stopPropagation();
-    setView(btn.getAttribute("data-view"));
+    toggleLayer(btn.getAttribute("data-layer"));
   });
 
   mergeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (mergeBtn.disabled || !mergeUnlocked(Math.round(targetK))) return;
-    startTorusAnim(!torusClosed);
+    requestMergeClose();
   });
 
   function showInterior() {
-    return viewMode === "interior" || viewMode === "both";
+    return showPrimesLayer;
   }
   function showShell() {
-    return viewMode === "shell" || viewMode === "both";
+    return showEvensLayer;
+  }
+  function showOdds() {
+    return showOddsLayer;
   }
 
+  syncViewButtons();
   if (params.get("view")) setView(params.get("view"));
   if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
   if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
   if (params.get("render")) setRenderMode(params.get("render"));
   else if (params.get("lines") === "0") setLines(false);
   if (params.get("k")) applyPrime(parseInt(params.get("k"), 10), true);
-  if (params.get("merge") === "1" && mergeUnlocked(targetK)) startTorusAnim(true);
+  if (params.get("merge") === "1") requestMergeClose();
 
   function isInteractiveControl(target) {
     return !!(target && target.closest && target.closest("a, button, input, label, .card, .gallery-back"));
@@ -1136,27 +1130,6 @@
     e.stopPropagation();
     orientStraightDown();
   });
-
-  function syncOddCompButton() {
-    oddCompBtn.classList.toggle("active", showOddComposites);
-    oddCompBtn.setAttribute("aria-pressed", showOddComposites ? "true" : "false");
-    oddCompBtn.setAttribute("aria-label", showOddComposites ? "Hide odd composites" : "Show odd composites");
-  }
-
-  function setOddComposites(on) {
-    showOddComposites = !!on;
-    syncOddCompButton();
-  }
-
-  oddCompBtn.addEventListener("pointerdown", (e) => {
-    e.stopPropagation();
-  });
-  oddCompBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOddComposites(!showOddComposites);
-  });
-  syncOddCompButton();
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.target !== canvas || isInteractiveControl(e.target)) return;
@@ -1332,24 +1305,12 @@
     return xyz;
   }
 
-  function oddCompositePoint(c) {
-    return pointFromRing(c.spoke, c.ring, ODD_COMPOSITE_RADIUS);
-  }
-
-  function node0Rim() {
-    return helixXYZ(0, mappedY(0), RADIUS, 0);
+  function oddPoint(c) {
+    return pointFromRing(c.spoke, c.ring, ODD_RADIUS);
   }
 
   function node0Point() {
-    const rim = node0Rim();
-    if (torusMorph <= 1e-5) return rim;
-    const bent = bendXYZ(rim.x, rim.y, rim.z);
-    const t = easeInOutCubic(torusMorph);
-    return {
-      x: lerp(bent.x, 0, t),
-      y: lerp(bent.y, 0, t),
-      z: lerp(bent.z, 0, t)
-    };
+    return { x: 0, y: 0, z: 0 };
   }
 
   function node1Point() {
@@ -1427,8 +1388,8 @@
     ctx.stroke();
   }
 
-  function drawBaseRing() {
-    if (!showLinework()) return;
+  function drawBaseRing(built) {
+    if (!showLinework() || built <= 0.02) return;
     ctx.beginPath();
     for (let s = 0; s <= 72; s++) {
       const a = spokeAngle((s / 72) * 12, 1);
@@ -1459,9 +1420,9 @@
     }
   }
 
-  function drawStem() {
+  function drawStem(built) {
     const stemAlpha = 1 - torusMorph;
-    if (showLinework() && stemAlpha > 0.02) {
+    if (showLinework() && stemAlpha > 0.02 && built > 0.02) {
       const steps = 56;
       ctx.lineWidth = 2.15;
       ctx.lineCap = "round";
@@ -1501,7 +1462,7 @@
         always: closed
       });
     }
-    if (showDots() && (showInterior() || showShell())) {
+    if (built > 0.02 && showDots() && (showInterior() || showShell() || showOdds())) {
       marks.push({ xyz: node1Point(), label: "1", color: "#f8fafc", always: false });
     }
     for (let i = 0; i < marks.length; i++) {
@@ -1538,7 +1499,7 @@
   }
 
   function drawPillarGuides(topRing) {
-    if (!showLinework() || !showInterior()) return;
+    if (!showLinework() || !showInterior() || topRing < 1) return;
     ctx.lineWidth = 1;
     ctx.strokeStyle = `rgba(148, 163, 184, ${0.18 * (1 - torusMorph * 0.55)})`;
     for (let i = 0; i < PILLARS.length; i++) {
@@ -1651,28 +1612,25 @@
     return shown;
   }
 
-  function oddCompositeVisible(c, ceilN) {
+  function oddVisible(c, ceilN) {
     return c.n <= ceilN;
   }
 
-  function drawOddCompositeStrand(ceilN, dense) {
-    if (!showOddComposites) return [];
+  function drawOddStrand(ceilN, dense) {
+    if (!showOdds()) return [];
     const shown = [];
-    for (let i = 0; i < oddCompositeNodes.length; i++) {
-      if (oddCompositeVisible(oddCompositeNodes[i], ceilN)) shown.push(oddCompositeNodes[i]);
+    for (let i = 0; i < oddNodes.length; i++) {
+      if (oddVisible(oddNodes[i], ceilN)) shown.push(oddNodes[i]);
     }
 
     if (showLinework() && shown.length) {
-      const n1 = node1Point();
       ctx.lineWidth = dense ? 1.0 : 1.28;
-      ctx.strokeStyle = rgba(ODD_COMPOSITE_COLOR, dense ? 0.46 : 0.62);
-      const first = oddCompositePoint(shown[0]);
-      strokeMapped(n1, first, pathSteps(1));
+      ctx.strokeStyle = rgba(ODD_COLOR, dense ? 0.46 : 0.62);
       const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
       ctx.beginPath();
       let started = false;
       for (let i = 0; i < shown.length; i++) {
-        const xyz = oddCompositePoint(shown[i]);
+        const xyz = oddPoint(shown[i]);
         if (steps === 1) {
           const p = project3D(xyz.x, xyz.y, xyz.z);
           if (!started) {
@@ -1683,7 +1641,7 @@
           const p = project3D(xyz.x, xyz.y, xyz.z);
           ctx.moveTo(p.px, p.py);
         } else {
-          const prev = oddCompositePoint(shown[i - 1]);
+          const prev = oddPoint(shown[i - 1]);
           for (let s = 1; s <= steps; s++) {
             const t = s / steps;
             const xyz2 = {
@@ -1697,8 +1655,8 @@
         }
       }
       if (torusMorph > 0.55 && shown.length) {
-        const last = oddCompositePoint(shown[shown.length - 1]);
-        const firstPt = oddCompositePoint(shown[0]);
+        const last = oddPoint(shown[shown.length - 1]);
+        const firstPt = oddPoint(shown[0]);
         const pLast = project3D(last.x, last.y, last.z);
         if (!started) ctx.moveTo(pLast.px, pLast.py);
         else ctx.lineTo(pLast.px, pLast.py);
@@ -1719,17 +1677,17 @@
     return shown;
   }
 
-  function drawOddCompositePoints(composites, dense) {
-    if (!showOddComposites || !showDots()) return;
-    for (let i = 0; i < composites.length; i++) {
-      const c = composites[i];
-      const xyz = oddCompositePoint(c);
+  function drawOddPoints(odds, dense) {
+    if (!showOdds() || !showDots()) return;
+    for (let i = 0; i < odds.length; i++) {
+      const c = odds[i];
+      const xyz = oddPoint(c);
       const p = project3D(xyz.x, xyz.y, xyz.z);
       const base = dense ? 1.45 : 1.95;
       const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
       ctx.beginPath();
       ctx.arc(p.px, p.py, r, 0, TWO_PI);
-      ctx.fillStyle = ODD_COMPOSITE_COLOR;
+      ctx.fillStyle = ODD_COLOR;
       ctx.fill();
     }
   }
@@ -1750,7 +1708,9 @@
   }
 
   function drawSelectedNode(dense) {
-    const prime = primes[clamp(Math.round(targetK), 1, PRIME_COUNT) - 1];
+    const shownK = clamp(Math.round(targetK), 0, PRIME_COUNT);
+    if (shownK <= 0) return;
+    const prime = primes[shownK - 1];
     const xyz = primePoint(prime);
     const p = project3D(xyz.x, xyz.y, xyz.z);
     const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
@@ -1797,13 +1757,24 @@
       if (p.z > maxZ) maxZ = p.z;
     };
     consider(node0Point());
+    if (topRing < 1 && torusMorph <= 0.2) {
+      return {
+        cx: 0,
+        cy: 0,
+        cz: 0,
+        ex: RADIUS * 2,
+        ey: RADIUS * 2,
+        ez: RADIUS * 2
+      };
+    }
     consider(node1Point());
     const samples = torusMorph > 0.2 ? 28 : 16;
     const sampleTop = Math.max(topRing, 2);
+    const boundRadius = showOdds() ? ODD_RADIUS : EVEN_RADIUS;
     for (let i = 0; i <= samples; i++) {
       const ring = 1 + (sampleTop - 1) * (i / samples);
       for (let s = 0; s < 12; s++) {
-        consider(pointFromRing(s, ring, showOddComposites ? ODD_COMPOSITE_RADIUS : EVEN_RADIUS));
+        consider(pointFromRing(s, ring, boundRadius));
       }
     }
     if (torusMorph > 0.2) consider({ x: 0, y: 0, z: 0 });
@@ -1821,13 +1792,20 @@
     getState() {
       const n0 = node0Point();
       const p0 = project3D(n0.x, n0.y, n0.z);
+      const current = currentBuild(targetK);
       return {
         k: Math.round(targetK),
-        p: primes[Math.round(targetK) - 1].n,
-        even: evenCeilingForPrime(primes[Math.round(targetK) - 1].n),
+        p: current.n,
+        ring: current.ring,
+        spoke: current.k <= 0 ? 12 : current.spoke,
+        even: evenCeilingForPrime(current.n),
+        odd: oddCeilingForPrime(current.n),
         torusClosed,
         torusMorph,
-        viewMode,
+        mergeBuildClose,
+        showEvens: showEvensLayer,
+        showOdds: showOddsLayer,
+        showPrimes: showPrimesLayer,
         showLines: showLinework(),
         renderMode,
         poloidal: poloidalStep,
@@ -1840,23 +1818,26 @@
         morphTopRing,
         mergeDisabled: mergeBtn.disabled,
         mergeText: mergeBtn.textContent,
-        node0: { x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
+        mergeReady: mergeBtn.classList.contains("ready"),
+        node0: { n: 0, ring: 0, spoke: 12, x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
         selectedPrime: (() => {
-          const prime = primes[Math.round(targetK) - 1];
-          const xyz = primePoint(prime);
+          if (current.k <= 0) return { n: 0, px: p0.px, py: p0.py };
+          const xyz = primePoint(current);
           const pr = project3D(xyz.x, xyz.y, xyz.z);
-          return { n: prime.n, px: pr.px, py: pr.py };
+          return { n: current.n, px: pr.px, py: pr.py };
         })(),
         closingPrime: (() => {
           const prime = primes[PRIME_COUNT - 1];
           const xyz = primePoint(prime);
-          return { n: prime.n, x: xyz.x, y: xyz.y, z: xyz.z };
+          return { n: prime.n, spoke: prime.spoke, x: xyz.x, y: xyz.y, z: xyz.z };
         })(),
         closureNode: (() => {
           const even = evenNodes[evenNodes.length - 1];
           const xyz = evenPoint(even);
           return { n: even.n, x: xyz.x, y: xyz.y, z: xyz.z };
         })(),
+        oddCount: oddNodes.length,
+        lastOdd: oddNodes[oddNodes.length - 1],
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
         primeReadout: primeVal.textContent
       };
@@ -1864,6 +1845,7 @@
     setDepth(k) { applyPrime(k, true); },
     setDepthStep,
     setView,
+    setLayers,
     setLines,
     setRenderMode,
     setPoloidal,
@@ -1905,8 +1887,7 @@
       };
     },
     merge() {
-      if (!mergeUnlocked(Math.round(targetK))) return false;
-      startTorusAnim(!torusClosed);
+      requestMergeClose();
       return true;
     }
   };
@@ -1934,11 +1915,13 @@
       torusMorph = torusTo;
     }
 
-    const shownK = clamp(Math.round(targetK), 1, PRIME_COUNT);
-    const current = primes[shownK - 1];
-    const evenCeil = evenCeilingForPrime(current.n);
+    const shownK = clamp(Math.round(targetK), 0, PRIME_COUNT);
     primeVal.textContent = primeReadoutText(shownK);
 
+    if (mergeBuildClose && shownK >= PRIME_COUNT && smoothK >= PRIME_COUNT - 0.02 && !torusClosed) {
+      mergeBuildClose = false;
+      startTorusAnim(true);
+    }
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
 
@@ -1951,10 +1934,13 @@
     const stageBot = Math.min(height - 8, botHud.top - 8);
     stageCx = width * 0.5;
     stageCy = (stageTop + stageBot) * 0.5;
-    const builtK = clamp(smoothK, 1, PRIME_COUNT);
-    const wholeK = clamp(Math.floor(builtK + 1e-6), 1, PRIME_COUNT);
-    const topRing = primes[Math.min(PRIME_COUNT, Math.ceil(builtK)) - 1].ring;
-    const targetVisHeight = Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
+    const builtK = clamp(smoothK, 0, PRIME_COUNT);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 0, PRIME_COUNT);
+    const current = currentBuild(wholeK);
+    const evenCeil = evenCeilingForPrime(current.n);
+    const oddCeil = oddCeilingForPrime(current.n);
+    const topRing = builtK < 1e-4 ? 0 : primes[Math.min(PRIME_COUNT, Math.max(1, Math.ceil(builtK))) - 1].ring;
+    const targetVisHeight = topRing <= 0 ? RING_SPACING : Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
     visHeight += (targetVisHeight - visHeight) * lerpK;
     morphHeight = Math.max(RING_SPACING, mappedY(topRing) || RING_SPACING);
     morphTopRing = Math.max(2, topRing);
@@ -1977,17 +1963,17 @@
     ctx.lineCap = "round";
 
     const dense = wholeK > 220;
-    drawBaseRing();
+    drawBaseRing(builtK);
     drawPillarGuides(topRing);
 
     const evens = drawEvenShell(evenCeil, dense);
     drawShellPoints(evens, dense);
-    const oddComposites = drawOddCompositeStrand(current.n, dense);
-    drawOddCompositePoints(oddComposites, dense);
-    drawStem();
+    const odds = drawOddStrand(oddCeil, dense);
+    drawOddPoints(odds, dense);
+    drawStem(builtK);
 
     const visible = [];
-    if (showInterior()) {
+    if (showInterior() && wholeK >= 1) {
       for (let i = 0; i < wholeK; i++) {
         const p = primes[i];
         if (p.n < 5) continue;
