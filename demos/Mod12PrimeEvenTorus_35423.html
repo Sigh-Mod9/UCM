@@ -558,7 +558,7 @@
       <span data-legend="mode" id="legendMode"><i class="dot" id="legendModeDot" style="background:#38bdf8"></i><span id="legendModeText">Spoke</span></span>
       <span data-legend="shell"><i class="dot" id="legendShellDot" style="background:#c4b5fd"></i>Shell</span>
       <span data-legend="s0"><i class="dot" id="legendS0Dot" style="background:#ddd6fe"></i>0/12·S0</span>
-      <span data-legend="center"><i class="dot" style="background:#f8fafc"></i>Center 0</span>
+      <span data-legend="center"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
     </div>
   </div>
 </div>
@@ -631,8 +631,6 @@
 
 <script>
 (() => {
-  // Single scale knob: change CLOSURE_PRIME to retarget the ladder.
-  // 35423 = 246×144 − 1, prime #3773, lands on R2952 · S11; even pair 35424 = 246×144.
   const CLOSURE_PRIME = 35423;
   const MODULUS = 12;
   const TWO_PI = Math.PI * 2;
@@ -1581,12 +1579,11 @@
 
   function flowedPrimeXYZ(p) {
     if (!flowActive()) return primePoint(p);
-    const xyz = pointFromRing(p.spoke, wrapRing(p.ring - flow), RADIUS);
-    if (p && p.n === CLOSURE_PRIME) return clipPrimeTipToCenter(xyz);
-    return xyz;
+    return pointFromRing(p.spoke, wrapRing(p.ring - flow), RADIUS);
   }
 
   function flowedEvenXYZ(e) {
+    if (e && e.n === MAX_EVEN_N) return evenPoint(e);
     if (!flowActive()) return evenPoint(e);
     return pointFromRing(e.spoke, wrapRing(e.ring - flow), EVEN_RADIUS);
   }
@@ -1696,11 +1693,12 @@
     for (let i = 0; i < PRIME_COUNT; i++) {
       const p = primes[i];
       const xyz = pointFromRing(p.spoke, p.ring, RADIUS);
-      primeXYZCache[i] = p.n === CLOSURE_PRIME ? clipPrimeTipToCenter(xyz) : xyz;
+      primeXYZCache[i] = xyz;
     }
     for (let i = 0; i < evenNodes.length; i++) {
       const e = evenNodes[i];
-      evenXYZCache[i] = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+      const xyz = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+      evenXYZCache[i] = e.n === MAX_EVEN_N ? clipClosureToCenter(xyz) : xyz;
     }
     cacheMorph = torusMorph;
     cacheTwist = twist;
@@ -1769,7 +1767,7 @@
     return (e.n >> 1) - 1;
   }
 
-  function clipPrimeTipToCenter(xyz) {
+  function clipClosureToCenter(xyz) {
     if (torusMorph <= 1e-5) return xyz;
     const t = easeInOutCubic(torusMorph);
     return {
@@ -1784,9 +1782,7 @@
       const cached = primeXYZCache[p.k - 1];
       if (cached) return cached;
     }
-    const xyz = pointFromRing(p.spoke, p.ring, RADIUS);
-    if (p && p.n === CLOSURE_PRIME) return clipPrimeTipToCenter(xyz);
-    return xyz;
+    return pointFromRing(p.spoke, p.ring, RADIUS);
   }
 
   function evenPoint(e) {
@@ -1794,7 +1790,9 @@
       const cached = evenXYZCache[(e.n >> 1) - 1];
       if (cached) return cached;
     }
-    return pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    const xyz = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    if (e && e.n === MAX_EVEN_N) return clipClosureToCenter(xyz);
+    return xyz;
   }
 
   function node0Rim() {
@@ -1992,7 +1990,7 @@
     if (!closed || true) {
       marks.push({
         xyz: node0Point(),
-        label: (torusMorph >= 0.45) ? "Polar Lock (0)" : "0",
+        label: (torusMorph >= 0.45) ? "Polar Lock 0 · p+1 (S12)" : "0",
         color: closed ? "#ffffff" : "#e2e8f0",
         always: closed
       });
@@ -2002,9 +2000,6 @@
     }
     for (let i = 0; i < marks.length; i++) {
       const m = marks[i];
-      if (!m.always && torusMorph > 0.92 && m.label === "1") {
-        // keep 1 visible as a live strand node
-      }
       const p = project3D(m.xyz.x, m.xyz.y, m.xyz.z);
       const r = m.always
         ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
@@ -2061,6 +2056,15 @@
     return { px: primeSX[node.k - 1], py: primeSY[node.k - 1], ring: node.ring };
   }
 
+  function drawClosureLink(wholeK) {
+    if ((!showLinework() && !showSeam()) || wholeK < PRIME_COUNT || torusMorph <= 1e-5) return;
+    const closurePrime = primes[PRIME_COUNT - 1];
+    const closureEven = evenNodes[evenNodes.length - 1];
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
+    strokeMapped(primePoint(closurePrime), evenPoint(closureEven), pathSteps(2));
+  }
+
   function drawLadderLines(visible, dense) {
     if (!showLinework() || !showInterior()) return;
     ctx.lineWidth = torusMorph > 0.35 ? 1.55 : 1.85;
@@ -2096,21 +2100,12 @@
           for (let j = 0; j < strand.length - 1; j++) {
             const a = strand[j];
             const b = strand[j + 1];
-            if (spoke === 11 && b.n === CLOSURE_PRIME && torusMorph > 1e-5) {
-              const aXYZ = a.k ? primePoint(a) : node1Point();
-              appendMapped(aXYZ, primePoint(b), pathSteps(Math.abs(b.ring - a.ring)));
-            } else {
-              appendHelixRing(spoke, a.ring, b.ring, RADIUS);
-            }
+            appendHelixRing(spoke, a.ring, b.ring, RADIUS);
           }
           if (torusMorph > 0.55 && strand.length >= 1) {
             const last = strand[strand.length - 1];
             const first = strand[0];
-            if (spoke === 11 && last.n === CLOSURE_PRIME) {
-              appendMapped(primePoint(last), node1Point(), pathSteps(2));
-            } else {
-              appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
-            }
+            appendHelixRing(spoke, last.ring, morphTopRing, RADIUS);
             appendHelixRing(spoke, 1, first.ring, RADIUS);
           }
         }
@@ -2247,7 +2242,6 @@
     }
 
     if (drawS0) {
-      // 0/12 · S0 even-shell strand: ring-to-ring, every node from evenPoint so it follows the shell.
       ctx.lineWidth = dense ? 1.05 : 1.35;
       if (colorMode === "spoke") {
         ctx.strokeStyle = rgba(S0_COLOR, dense ? 0.55 : 0.72);
@@ -2547,6 +2541,16 @@
           const pr = project3D(xyz.x, xyz.y, xyz.z);
           return { n: prime.n, px: pr.px, py: pr.py };
         })(),
+        closingPrimePos: (() => {
+          const prime = primes[PRIME_COUNT - 1];
+          const xyz = flowedPrimeXYZ(prime);
+          return { n: prime.n, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
+        closureNode: (() => {
+          const even = evenNodes[evenNodes.length - 1];
+          const xyz = evenPoint(even);
+          return { n: even.n, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
         primeReadout: primeVal.textContent,
         closurePrime: CLOSURE_PRIME,
@@ -2774,6 +2778,7 @@
     }
 
     drawLadderLines(visible, dense);
+    drawClosureLink(wholeK);
     drawRungs(visible, dense);
     drawDipoleChords(topRing, dense);
 

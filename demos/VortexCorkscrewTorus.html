@@ -326,7 +326,7 @@
         <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
         <span><i class="dot" style="background:#ec4899"></i>S11</span>
         <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
-        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0 · p+1 (S12)</span>
       </div>
     </div>
   </div>
@@ -481,6 +481,7 @@ const markMat = new THREE.PointsMaterial({
 
 let pointsObj = null;
 let zeroObj = null;
+let closeLinkObj = null;
 let trailObj = null;
 let ribbonObjs = [];
 let twinObj = null;
@@ -558,10 +559,14 @@ function velocityRgb(s, sMax) {
 }
 
 function colorFor(n, spoke, i, sMax) {
-  if (n === 0) return hexToRgb(NODE0_HEX);
+  if (n === 0 || n === state.p + 1) return hexToRgb(NODE0_HEX);
   if (state.velocityColor) return velocityRgb(speed[i], sMax);
   if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
   return hexToRgb(0xe2e8f0);
+}
+
+function isLockedNode(i) {
+  return nodesN[i] === 0 || nodesN[i] === state.p + 1;
 }
 
 function defaultNodeSize(count) {
@@ -639,7 +644,8 @@ function rebuildSeed(p) {
   state.p = p;
   primeCount = primeCountUpTo(p);
   topRing = Math.floor((p + 1) / 12);
-  const count = primeCount + 1;
+  const closureN = p + 1;
+  const count = primeCount + 2;
   nodesN = new Int32Array(count);
   nodesSpoke = new Int32Array(count);
   restU = new Float64Array(count);
@@ -661,6 +667,8 @@ function rebuildSeed(p) {
     restU[i + 1] = tor.u;
     restV[i + 1] = tor.v;
   }
+  nodesN[primeCount + 1] = closureN;
+  nodesSpoke[primeCount + 1] = 0;
   const ta = [];
   const tb = [];
   for (let i = 0; i < primeCount; i++) {
@@ -676,7 +684,7 @@ function rebuildSeed(p) {
   twinCount = twinA.length;
   trailStride = primeCount > 180 ? Math.ceil(primeCount / 160) : 1;
   const ids = [];
-  for (let i = 1; i < count; i += trailStride) ids.push(i);
+  for (let i = 1; i <= primeCount; i += trailStride) ids.push(i);
   trailIndex = Int32Array.from(ids);
   trailCount = trailIndex.length;
   trailBuf = new Float32Array(Math.max(1, trailCount) * TRAIL_LEN * 3);
@@ -692,7 +700,7 @@ function resetFlow(rebuild) {
   for (let i = 0; i < nodesN.length; i++) {
     curU[i] = restU[i];
     curV[i] = restV[i];
-    curRho[i] = i === 0 ? 0 : TUBE;
+    curRho[i] = isLockedNode(i) ? 0 : TUBE;
     speed[i] = 0;
   }
   writePositions();
@@ -708,6 +716,12 @@ function writePositions() {
   xyz[1] = 0;
   xyz[2] = 0;
   for (let i = 1; i < nodesN.length; i++) {
+    if (isLockedNode(i)) {
+      xyz[i * 3] = 0;
+      xyz[i * 3 + 1] = 0;
+      xyz[i * 3 + 2] = 0;
+      continue;
+    }
     torusToCartesian(curU[i], curV[i], curRho[i], xyz, i);
   }
 }
@@ -748,6 +762,7 @@ function stepFlow(dt) {
   const viscDamp = 1 - 0.42 * state.viscosity;
   const meanOmega = lambOseenOmega(TUBE, gamma, core);
   for (let i = 1; i < nodesN.length; i++) {
+    if (isLockedNode(i)) continue;
     const wave = pulseWave(curU[i]);
     const rho = TUBE * (1 + state.pulseAmp * wave);
     const swirlMod = 1 + 0.7 * state.pulseAmp * wave;
@@ -767,9 +782,7 @@ function stepFlow(dt) {
     const dist = Math.hypot(xyz[i * 3] - prevX, xyz[i * 3 + 1] - prevY, xyz[i * 3 + 2] - prevZ);
     speed[i] = dist / Math.max(dt, 1e-4);
   }
-  xyz[0] = 0;
-  xyz[1] = 0;
-  xyz[2] = 0;
+  writePositions();
   pushTrails();
 }
 
@@ -1032,14 +1045,26 @@ function buildReferenceFrame() {
   scene.add(frameGroup);
 }
 
+function closeLinkPositions() {
+  if (primeCount < 1) return [0, 0, 0, 0, 0, 0];
+  const pIndex = primeCount;
+  const cIndex = primeCount + 1;
+  return [
+    xyz[pIndex * 3], xyz[pIndex * 3 + 1], xyz[pIndex * 3 + 2],
+    xyz[cIndex * 3], xyz[cIndex * 3 + 1], xyz[cIndex * 3 + 2]
+  ];
+}
+
 function rebuildGraphics() {
   disposeObj(pointsObj);
   disposeObj(zeroObj);
+  disposeObj(closeLinkObj);
   disposeObj(trailObj);
   ribbonObjs.forEach((obj) => disposeObj(obj));
   disposeObj(twinObj);
   pointsObj = null;
   zeroObj = null;
+  closeLinkObj = null;
   trailObj = null;
   ribbonObjs = [];
   twinObj = null;
@@ -1076,6 +1101,8 @@ function rebuildGraphics() {
   zeroObj.frustumCulled = false;
   zeroObj.visible = state.showNodes;
   scene.add(zeroObj);
+  closeLinkObj = makeFatSegments(closeLinkPositions(), NODE0_HEX, 1.7, 0.86);
+  closeLinkObj.visible = state.showNodes && primeCount > 0;
   const nodeSize = defaultNodeSize(primeCount);
   pointsMat.size = Math.max(1.4, nodeSize * 1.85);
   pointsMat.needsUpdate = true;
@@ -1111,6 +1138,11 @@ function updateLayerGraphics() {
   if (frameGroup) frameGroup.visible = state.showFrame;
   if (pointsObj) pointsObj.visible = state.showNodes;
   if (zeroObj) zeroObj.visible = state.showNodes;
+  if (closeLinkObj) {
+    closeLinkObj.geometry.setPositions(closeLinkPositions());
+    closeLinkObj.visible = state.showNodes && primeCount > 0;
+    closeLinkObj.computeLineDistances();
+  }
 }
 
 function updateDynamicGraphics() {
@@ -1321,7 +1353,9 @@ window.VortexCorkscrewTorus = {
       twinRungs: state.twinRungs,
       velocityColor: state.velocityColor,
       sample: primeCount > 0 ? [xyz[3], xyz[4], xyz[5]] : [0, 0, 0],
-      polarLock: [xyz[0], xyz[1], xyz[2]]
+      polarLock: [xyz[0], xyz[1], xyz[2]],
+      closingPrime: primeCount > 0 ? [xyz[primeCount * 3], xyz[primeCount * 3 + 1], xyz[primeCount * 3 + 2]] : [0, 0, 0],
+      closureNode: primeCount > 0 ? [xyz[(primeCount + 1) * 3], xyz[(primeCount + 1) * 3 + 1], xyz[(primeCount + 1) * 3 + 2]] : [0, 0, 0]
     };
   }
 };

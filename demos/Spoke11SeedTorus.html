@@ -437,7 +437,7 @@
         <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
         <span><i class="dot" style="background:#ec4899"></i>S11</span>
         <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
-        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0 · p+1 (S12)</span>
       </div>
     </div>
   </div>
@@ -481,7 +481,7 @@
     <button type="button" class="toggle-btn active" id="s7Btn" aria-pressed="true">S7</button>
     <button type="button" class="toggle-btn active" id="s11Btn" aria-pressed="true">S11</button>
     <button type="button" class="toggle-btn active" id="twinBtn" aria-pressed="true">Twin Rungs</button>
-    <button type="button" class="toggle-btn active" id="dropBtn" aria-pressed="true">Drop Closing Prime to Center</button>
+    <button type="button" class="toggle-btn active" id="dropBtn" aria-pressed="true">Drop Spoke-12 Closure (p+1) to Center</button>
     <button type="button" class="toggle-btn active" id="dotsBtn" aria-pressed="true">Dots</button>
     <button type="button" class="toggle-btn active" id="ladderBtn" aria-pressed="true">Prime Ladder</button>
     <button type="button" class="toggle-btn active" id="strandBtn" aria-pressed="true">Spoke Strands</button>
@@ -767,7 +767,7 @@ function hexToRgb(hex) {
 
 function colorFor(n, spoke) {
   if (n === 0) return hexToRgb(NODE0_HEX);
-  if (n === state.p && state.dropClosing) return hexToRgb(CLOSURE_HEX);
+  if (n === state.p + 1 && state.dropClosing) return hexToRgb(CLOSURE_HEX);
   if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
   return hexToRgb(SMALL_HEX);
 }
@@ -789,7 +789,8 @@ function rebuildSeed(p) {
   state.p = p;
   primeCount = primeCountUpTo(p);
   topRing = Math.floor((p + 1) / 12);
-  const count = primeCount + 1;
+  const closureN = p + 1;
+  const count = primeCount + 2;
   nodesN = new Int32Array(count);
   nodesK = new Int32Array(count);
   nodesSpoke = new Int32Array(count);
@@ -805,6 +806,10 @@ function rebuildSeed(p) {
     nodesSpoke[i + 1] = n % 12;
     nodesRing[i + 1] = Math.floor((n - 1) / 12) + 1;
   }
+  nodesN[primeCount + 1] = closureN;
+  nodesK[primeCount + 1] = primeCount;
+  nodesSpoke[primeCount + 1] = closureN % 12;
+  nodesRing[primeCount + 1] = Math.floor((closureN - 1) / 12) + 1;
   const ta = [];
   const tb = [];
   for (let i = 0; i < primeCount; i++) {
@@ -867,7 +872,7 @@ function computePositions() {
     let x = hx + (tx - hx) * bend;
     let y = hy + (ty - hy) * bend;
     let z = hz + (tz - hz) * bend;
-    if (state.dropClosing && n === state.p) {
+    if (state.dropClosing && n === state.p + 1) {
       x = 0;
       y = 0;
       z = 0;
@@ -1017,7 +1022,7 @@ function rebuildGraphics() {
   if (state.showDots) {
     for (let i = 1; i < nodesN.length; i++) {
       if (nodesK[i] > built) break;
-      if (nodesN[i] === state.p) continue;
+      if (state.dropClosing && nodesN[i] === state.p + 1) continue;
       if (!spokeVisible(nodesSpoke[i])) continue;
       vis.push(i);
     }
@@ -1053,13 +1058,13 @@ function rebuildGraphics() {
   zeroObj.visible = state.showDots;
   scene.add(zeroObj);
 
-  if (state.showDots && spokeVisible(11) && built >= primeCount) {
+  if (state.showDots && state.dropClosing && built >= primeCount) {
     const cGeo = new THREE.BufferGeometry();
     const closeIndex = nodesN.length - 1;
     cGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([
       xyz[closeIndex * 3], xyz[closeIndex * 3 + 1], xyz[closeIndex * 3 + 2]
     ]), 3));
-    const cc = colorFor(state.p, 11);
+    const cc = colorFor(state.p + 1, 0);
     cGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([cc.r, cc.g, cc.b]), 3));
     closeObj = new THREE.Points(cGeo, markMat);
     closeObj.frustumCulled = false;
@@ -1230,7 +1235,7 @@ function exportJson() {
     showS7: state.showS7,
     showS11: state.showS11,
     twinRungs: state.twinRungs,
-    dropClosingPrimeToCenter: state.dropClosing,
+    dropSpoke12ClosureToCenter: state.dropClosing,
     showDots: state.showDots,
     showLadder: state.showLadder,
     showStrands: state.showStrands,
@@ -1442,7 +1447,7 @@ window.Spoke11SeedTorus = {
       showS7: state.showS7,
       showS11: state.showS11,
     twinRungs: state.twinRungs,
-    dropClosingPrimeToCenter: state.dropClosing,
+    dropSpoke12ClosureToCenter: state.dropClosing,
     showDots: state.showDots,
     showLadder: state.showLadder,
     showStrands: state.showStrands,
@@ -1455,7 +1460,8 @@ window.Spoke11SeedTorus = {
     twin: state.twin,
     maxSpoke11,
       polarLock: getPosition(0),
-      closingPrime: getPosition(state.p)
+      closingPrime: getPosition(state.p),
+      closureNode: getPosition(state.p + 1)
     };
   },
   getPosition,

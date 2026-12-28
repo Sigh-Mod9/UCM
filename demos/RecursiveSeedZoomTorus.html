@@ -319,7 +319,7 @@
         <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
         <span><i class="dot" style="background:#ec4899"></i>S11</span>
         <span><i class="dot" style="background:#ffe08a"></i>Center Seed</span>
-        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0 · p+1 (S12)</span>
       </div>
     </div>
   </div>
@@ -570,7 +570,9 @@ function ringOf(n) {
 
 function buildLevelFromList(list) {
   const count = list.length;
-  const nodes = count + 1;
+  const p = count ? list[count - 1] : 0;
+  const closure = count && (p % 12 === 11) ? p + 1 : 0;
+  const nodes = count + 1 + (closure ? 1 : 0);
   const n = new Int32Array(nodes);
   const spoke = new Int32Array(nodes);
   const ring = new Int32Array(nodes);
@@ -582,11 +584,16 @@ function buildLevelFromList(list) {
     spoke[i + 1] = list[i] % 12;
     ring[i + 1] = ringOf(list[i]);
   }
-  const p = count ? list[count - 1] : 0;
+  if (closure) {
+    n[count + 1] = closure;
+    spoke[count + 1] = 0;
+    ring[count + 1] = ringOf(closure);
+  }
   return {
     p,
+    closure,
     count,
-    topRing: count ? ringOf(p) : 0,
+    topRing: count ? ringOf(closure || p) : 0,
     n,
     spoke,
     ring
@@ -652,6 +659,10 @@ function colorFor(n, spoke, closing) {
   if (closing) return hexToRgb(SEED_HEX);
   if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
   return hexToRgb(SMALL_HEX);
+}
+
+function isClosureNode(level, n) {
+  return level.closure > 0 && n === level.closure;
 }
 
 function clamp01(v) {
@@ -730,7 +741,7 @@ function helixPoint(level, i, twist, poloidal, radius) {
 
 function torusPoint(level, i, twist, poloidal, radius) {
   const n = level.n[i];
-  if (level.count === 0 || n === 0 || n === level.p) return { x: 0, y: 0, z: 0 };
+  if (level.count === 0 || n === 0 || isClosureNode(level, n)) return { x: 0, y: 0, z: 0 };
   const h = helixPoint(level, i, twist, poloidal, radius);
   const span = Math.max(1, level.topRing - 1);
   const t = Math.min(1, Math.max(0, (level.ring[i] - 1) / span));
@@ -789,7 +800,7 @@ function fillPositions(target, level, unwrap, bend, twist, poloidal, torusRadius
     let x = p.x;
     let y = p.y;
     let z = p.z;
-    if (dropClose && (level.n[i] === 0 || level.n[i] === level.p) && bend > 0.92 && unwrap > 0.92) {
+    if (dropClose && (level.n[i] === 0 || isClosureNode(level, level.n[i])) && bend > 0.92 && unwrap > 0.92) {
       x = 0;
       y = 0;
       z = 0;
@@ -818,7 +829,7 @@ function writePoints(obj, xyz, level, opacity, size) {
     posAttr.array[i * 3] = xyz[i * 3];
     posAttr.array[i * 3 + 1] = xyz[i * 3 + 1];
     posAttr.array[i * 3 + 2] = xyz[i * 3 + 2];
-    const c = colorFor(level.n[i], level.spoke[i], level.n[i] === level.p && level.p !== 0);
+    const c = colorFor(level.n[i], level.spoke[i], isClosureNode(level, level.n[i]));
     colAttr.array[i * 3] = c.r;
     colAttr.array[i * 3 + 1] = c.g;
     colAttr.array[i * 3 + 2] = c.b;
@@ -1259,9 +1270,23 @@ window.RecursiveSeedZoomTorus = {
       playing: state.playing,
       inspecting: state.inspecting,
       closurePrime: shown.p,
+      closureNode: shown.closure,
       primeCount: shown.count,
       ring: shown.topRing,
-      phase: document.getElementById("roPhase").textContent
+      phase: document.getElementById("roPhase").textContent,
+      closingPrimePos: (() => {
+        for (let i = 0; i < shown.n.length; i++) {
+          if (shown.n[i] === shown.p) return [childXyz[i * 3], childXyz[i * 3 + 1], childXyz[i * 3 + 2]];
+        }
+        return null;
+      })(),
+      closureNodePos: (() => {
+        if (!shown.closure) return null;
+        for (let i = 0; i < shown.n.length; i++) {
+          if (shown.n[i] === shown.closure) return [childXyz[i * 3], childXyz[i * 3 + 1], childXyz[i * 3 + 2]];
+        }
+        return null;
+      })()
     };
   },
   setDepth(value) {
