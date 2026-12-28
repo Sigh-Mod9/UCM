@@ -788,7 +788,7 @@ function defaultNodeSize(count) {
 function rebuildSeed(p) {
   state.p = p;
   primeCount = primeCountUpTo(p);
-  topRing = Math.floor((p + 1) / 12);
+  topRing = Math.ceil((p + 1) / 12);
   const closureN = p + 1;
   const count = primeCount + 2;
   nodesN = new Int32Array(count);
@@ -804,12 +804,12 @@ function rebuildSeed(p) {
     nodesN[i + 1] = n;
     nodesK[i + 1] = i + 1;
     nodesSpoke[i + 1] = n % 12;
-    nodesRing[i + 1] = Math.floor((n - 1) / 12) + 1;
+    nodesRing[i + 1] = Math.ceil(n / 12);
   }
   nodesN[primeCount + 1] = closureN;
   nodesK[primeCount + 1] = primeCount;
   nodesSpoke[primeCount + 1] = closureN % 12;
-  nodesRing[primeCount + 1] = Math.floor((closureN - 1) / 12) + 1;
+  nodesRing[primeCount + 1] = Math.ceil(closureN / 12);
   const ta = [];
   const tb = [];
   for (let i = 0; i < primeCount; i++) {
@@ -838,27 +838,21 @@ function computePositions() {
   const poloidal = state.poloidal;
   const twistDeg = state.twist;
   const radius = state.radius;
-  const span = Math.max(1, topRing - 1);
+  const span = Math.max(1, topRing);
   const locked = Math.round(span * twistDeg / 360) * 360 / span;
   const tw = twistDeg + (locked - twistDeg) * bend;
-  const H = Math.max(RING_SPACING, (topRing - 1) * RING_SPACING);
+  const H = Math.max(RING_SPACING, topRing * RING_SPACING);
   const pp = (poloidal - 1) / 11;
   const rMinor = 46 + (58 - 46) * pp;
   const rMajor = rMinor * (2.55 + (1.06 - 2.55) * pp);
   const count = nodesN.length;
   for (let i = 0; i < count; i++) {
     const n = nodesN[i];
-    if (n === 0) {
-      xyz[i * 3] = 0;
-      xyz[i * 3 + 1] = 0;
-      xyz[i * 3 + 2] = 0;
-      continue;
-    }
     const spoke = nodesSpoke[i];
     const ring = nodesRing[i];
-    const a = (spoke * 30 + (ring - 1) * tw) * Math.PI / 180;
+    const a = (spoke * 30 + Math.max(0, ring - 1) * tw) * Math.PI / 180;
     const hx = Math.sin(a) * radius;
-    const hy = (ring - 1) * RING_SPACING;
+    const hy = ring * RING_SPACING;
     const hz = Math.cos(a) * radius;
     const t = Math.min(1, Math.max(0, hy / H));
     const tube = Math.hypot(hx, hz);
@@ -872,6 +866,11 @@ function computePositions() {
     let x = hx + (tx - hx) * bend;
     let y = hy + (ty - hy) * bend;
     let z = hz + (tz - hz) * bend;
+    if (n === 0) {
+      x = x * (1 - bend);
+      y = y * (1 - bend);
+      z = z * (1 - bend);
+    }
     if (state.dropClosing && n === state.p + 1) {
       x = 0;
       y = 0;
@@ -1050,7 +1049,7 @@ function rebuildGraphics() {
   scene.add(pointsObj);
 
   const zGeo = new THREE.BufferGeometry();
-  zGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
+  zGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([xyz[0], xyz[1], xyz[2]]), 3));
   const zCol = hexToRgb(NODE0_HEX);
   zGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([zCol.r, zCol.g, zCol.b]), 3));
   zeroObj = new THREE.Points(zGeo, markMat);

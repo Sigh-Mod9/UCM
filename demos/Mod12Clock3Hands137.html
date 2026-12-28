@@ -405,7 +405,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 const END_N = 137;
 const MOD = 12;
-const RUNG_COUNT = 12;
+const RUNG_COUNT = 13;
 const RING_SPACING = 1.42;
 const R_PRIME = 6.8;
 const R_EVEN = 8.4;
@@ -520,7 +520,8 @@ function spokeOf(n) {
 }
 
 function rungOf(n) {
-  return Math.floor(n / MOD);
+  if (n <= 0) return 0;
+  return Math.ceil(n / MOD);
 }
 
 function yOf(n) {

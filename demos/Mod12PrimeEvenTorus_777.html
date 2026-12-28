@@ -787,7 +787,8 @@
   }
 
   function ringOf(n) {
-    return Math.floor((n - 1) / 12) + 1;
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
   }
 
   const primeValues = firstPrimes(PRIME_COUNT);
@@ -837,7 +838,7 @@
   }
 
   function mappedY(globalRing) {
-    return (globalRing - 1) * RING_SPACING;
+    return globalRing * RING_SPACING;
   }
 
   const POLOIDAL_MIN = 1;
@@ -1258,7 +1259,7 @@
   }
 
   function spokeAngle(spoke, twistRing) {
-    return (spoke * 30 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
+    return (spoke * 30 + Math.max(0, twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
   }
 
   function helixXYZ(spoke, y, radius, twistRing) {
@@ -1336,7 +1337,7 @@
   }
 
   function node0Rim() {
-    return helixXYZ(0, 0, RADIUS, 1);
+    return helixXYZ(0, mappedY(0), RADIUS, 0);
   }
 
   function node0Point() {
@@ -1352,16 +1353,17 @@
   }
 
   function node1Point() {
-    return bendXYZ(helixXYZ(1, 0, RADIUS, 1).x, 0, helixXYZ(1, 0, RADIUS, 1).z);
+    const y = mappedY(1);
+    return bendXYZ(helixXYZ(1, y, RADIUS, 1).x, y, helixXYZ(1, y, RADIUS, 1).z);
   }
 
   function stemAxis(t) {
-    const a = helixXYZ(t, 0, RADIUS, 1);
+    const a = helixXYZ(t, mappedY(1), RADIUS, 1);
     return bendXYZ(a.x, a.y, a.z);
   }
 
   function stemStrandPoint(t, strand) {
-    const c = helixXYZ(t, 0, RADIUS, 1);
+    const c = helixXYZ(t, mappedY(1), RADIUS, 1);
     const a = spokeAngle(t, 1);
     const rx = Math.sin(a);
     const rz = Math.cos(a);
@@ -1430,7 +1432,7 @@
     ctx.beginPath();
     for (let s = 0; s <= 72; s++) {
       const a = spokeAngle((s / 72) * 12, 1);
-      const bent = bendXYZ(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
+      const bent = bendXYZ(Math.sin(a) * RADIUS, mappedY(1), Math.cos(a) * RADIUS);
       const p = project3D(bent.x, bent.y, bent.z);
       if (s === 0) ctx.moveTo(p.px, p.py);
       else ctx.lineTo(p.px, p.py);
@@ -1440,8 +1442,8 @@
     ctx.stroke();
 
     for (let s = 0; s < 12; s++) {
-      const inner = helixXYZ(s, 0, RADIUS * 0.92, 1);
-      const outer = helixXYZ(s, 0, RADIUS, 1);
+      const inner = helixXYZ(s, mappedY(1), RADIUS * 0.92, 1);
+      const outer = helixXYZ(s, mappedY(1), RADIUS, 1);
       const ib = bendXYZ(inner.x, inner.y, inner.z);
       const ob = bendXYZ(outer.x, outer.y, outer.z);
       const a = project3D(ib.x, ib.y, ib.z);

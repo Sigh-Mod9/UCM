@@ -588,9 +588,9 @@ function primeCountUpTo(p) {
 function restTorusPoint(spoke, ring) {
   const a = (spoke * 30) * Math.PI / 180;
   const hx = Math.sin(a) * PRIME_RADIUS;
-  const hy = (ring - 1) * RING_SPACING;
+  const hy = ring * RING_SPACING;
   const hz = Math.cos(a) * PRIME_RADIUS;
-  const H = Math.max(RING_SPACING, (topRing - 1) * RING_SPACING);
+  const H = Math.max(RING_SPACING, topRing * RING_SPACING);
   const t = Math.min(1, Math.max(0, hy / H));
   const tube = Math.hypot(hx, hz);
   const theta = Math.atan2(hx, hz);
@@ -643,7 +643,7 @@ function pulseWave(u) {
 function rebuildSeed(p) {
   state.p = p;
   primeCount = primeCountUpTo(p);
-  topRing = Math.floor((p + 1) / 12);
+  topRing = Math.ceil((p + 1) / 12);
   const closureN = p + 1;
   const count = primeCount + 2;
   nodesN = new Int32Array(count);
@@ -661,7 +661,7 @@ function rebuildSeed(p) {
     const n = primes[i];
     nodesN[i + 1] = n;
     nodesSpoke[i + 1] = n % 12;
-    const ring = Math.floor((n - 1) / 12) + 1;
+    const ring = Math.ceil(n / 12);
     const pt = restTorusPoint(n % 12, ring);
     const tor = cartesianToTorus(pt.x, pt.y, pt.z);
     restU[i + 1] = tor.u;

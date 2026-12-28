@@ -557,7 +557,7 @@ function collectPrimes(mark) {
 
 function ringOf(n) {
   if (n <= 0) return 0;
-  return Math.floor((n - 1) / 12) + 1;
+  return Math.ceil(n / 12);
 }
 
 function buildLevelFromList(list) {
@@ -715,15 +715,14 @@ function phaseOf(depth) {
 
 function shownLevel(depth) {
   const f = fracOf(depth);
-  if (f < 0.58) return levelAt(depth);
+  if (f < 0.86) return levelAt(depth);
   return nextLevel(depth);
 }
 
 function torusShape(poloidal) {
   const pp = clamp01((poloidal - 1) / 11);
-  const rMinor = 42;
-  const aspect = 1.54 - 0.46 * pp;
-  const rMajor = rMinor * aspect;
+  const rMinor = 70;
+  const rMajor = lerp(34, 8, pp);
   return { rMinor, rMajor, outer: rMajor + rMinor };
 }
 
@@ -736,9 +735,9 @@ function torusPoint(level, i, twist, poloidal, scale) {
   if (level.count === 0 || n === 0 || isClosureNode(level, n)) return { x: 0, y: 0, z: 0 };
   const spoke = level.spoke[i];
   const ring = level.ring[i];
-  const span = Math.max(1, level.topRing - 1);
-  const t = Math.min(1, Math.max(0, (ring - 1) / span));
-  const theta = (spoke * 30 + (ring - 1) * twist) * Math.PI / 180;
+  const span = Math.max(1, level.topRing);
+  const t = Math.min(1, Math.max(0, ring / span));
+  const theta = (spoke * 30 + Math.max(0, ring - 1) * twist) * Math.PI / 180;
   const shape = torusShape(poloidal);
   const u = t * TWO_PI;
   const v = theta + t * TWO_PI * poloidal;
@@ -949,8 +948,8 @@ function updateScene(now) {
   const zoom = smoothstep(0, 1, f);
 
   const outerOpacity = atEnd ? 1 : lerp(1, 0.08, smoothstep(0.72, 0.98, f));
-  const innerOpacity = incoming.count === 0 ? 0 : lerp(0.22, 1, smoothstep(0.04, 0.62, f));
-  const deepOpacity = nested.count === 0 ? 0 : lerp(0.08, 0.55, zoom);
+  const innerOpacity = incoming.count === 0 ? 0 : lerp(0.34, 1, smoothstep(0.04, 0.78, f));
+  const deepOpacity = nested.count === 0 ? 0 : lerp(0.12, 0.62, zoom);
 
   outerXyz = fillPositions(outerXyz, current, twist, poloidal, 1);
   writePoints(outerPoints, outerXyz, current, outerOpacity, nodeSizeFor(current.count));
@@ -966,7 +965,7 @@ function updateScene(now) {
   writePoints(deepPoints, deepXyz, nested, deepOpacity, 1.35);
   writeLine(deepLine, deepXyz, nested.n.length, deepOpacity * 0.7);
 
-  const seedOpacity = atEnd || incoming.count === 0 ? 0 : lerp(0.94, 0.06, smoothstep(0.18, 0.78, f));
+  const seedOpacity = atEnd || incoming.count === 0 ? 0 : lerp(0.94, 0.02, smoothstep(0.22, 0.72, f));
   seedCore.material.opacity = seedOpacity;
   seedCore.visible = seedOpacity > 0.03;
   seedGlow.material.opacity = 0.18 * seedOpacity;
@@ -979,11 +978,15 @@ function updateScene(now) {
 
   const pose = cameraForDepth(depth);
   const driving = state.playing || animTarget !== null || f > 0.001 || performance.now() < cameraFollowUntil;
-  applyCameraPose(pose, false);
-  if (driving) {
-    const follow = Math.min(0.62, 0.18 + state.diveSpeed * 0.012);
-    camera.position.lerp(camGoal, follow);
-    controls.target.lerp(lookGoal, Math.min(0.7, follow + 0.04));
+  if (driving && !state.playing) {
+    applyCameraPose(pose, true);
+  } else {
+    applyCameraPose(pose, false);
+    if (driving) {
+      const follow = Math.min(0.62, 0.18 + state.diveSpeed * 0.012);
+      camera.position.lerp(camGoal, follow);
+      controls.target.lerp(lookGoal, Math.min(0.7, follow + 0.04));
+    }
   }
 
   const pulse = 1 + 0.045 * Math.sin((now || 0) * 0.004);
