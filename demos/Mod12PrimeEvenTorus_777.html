@@ -503,7 +503,7 @@
       <span><i class="dot" style="background:#c4b5fd"></i>Evens</span>
       <span><i class="dot" style="background:#84cc16"></i>Odds</span>
       <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
-      <span><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
+      <span id="polarLegend"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
     </div>
   </div>
 </div>
@@ -1309,8 +1309,19 @@
     return pointFromRing(c.spoke, c.ring, ODD_RADIUS);
   }
 
+  function closureShellPoint() {
+    return pointFromRing(0, 492, EVEN_RADIUS);
+  }
+
   function node0Point() {
-    return { x: 0, y: 0, z: 0 };
+    if (torusMorph <= 1e-5) return { x: 0, y: 0, z: 0 };
+    const edge = closureShellPoint();
+    const t = easeInOutCubic(torusMorph);
+    return {
+      x: lerp(0, edge.x, t),
+      y: lerp(0, edge.y, t),
+      z: lerp(0, edge.z, t)
+    };
   }
 
   function node1Point() {
@@ -1454,16 +1465,33 @@
 
     const closed = torusMorph > 0.55;
     const marks = [];
-    if (!closed || true) {
+    if (torusMorph >= 0.45) {
+      const closureEven = evenNodes[evenNodes.length - 1];
+      marks.push({
+        xyz: evenPoint(closureEven),
+        label: "Polar Lock · 5904",
+        color: "#ffffff",
+        always: closed,
+        polarLabel: true
+      });
       marks.push({
         xyz: node0Point(),
-        label: (torusMorph >= 0.45) ? "Polar Lock 0 · p+1 (S12)" : "0",
-        color: closed ? "#ffffff" : "#e2e8f0",
-        always: closed
+        label: "0 (S12)",
+        color: "#ffffff",
+        always: false,
+        polarLabel: true
+      });
+    } else {
+      marks.push({
+        xyz: node0Point(),
+        label: "0",
+        color: "#e2e8f0",
+        always: false
       });
     }
-    if (built > 0.02 && showDots() && (showInterior() || showShell() || showOdds())) {
-      marks.push({ xyz: node1Point(), label: "1", color: "#f8fafc", always: false });
+    const node1Alpha = 1 - torusMorph;
+    if (built > 0.02 && showDots() && (showInterior() || showShell() || showOdds()) && node1Alpha > 0.02) {
+      marks.push({ xyz: node1Point(), label: "1", color: "#f8fafc", always: false, alpha: node1Alpha });
     }
     for (let i = 0; i < marks.length; i++) {
       const m = marks[i];
@@ -1471,6 +1499,8 @@
       const r = m.always
         ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
         : clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
+      const prevAlpha = ctx.globalAlpha;
+      if (m.alpha != null) ctx.globalAlpha = prevAlpha * m.alpha;
       if (m.always) {
         const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
         glow.addColorStop(0, "rgba(255,255,255,0.95)");
@@ -1488,13 +1518,14 @@
       ctx.lineWidth = 0.8;
       ctx.strokeStyle = "#070b14";
       ctx.stroke();
-      if (torusMorph < 0.45 || m.always) {
+      if (torusMorph < 0.45 || m.always || m.polarLabel) {
         ctx.font = "700 10px sans-serif";
         ctx.fillStyle = "#e2e8f0";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillText(m.label, p.px, p.py + r + 2);
       }
+      ctx.globalAlpha = prevAlpha;
     }
   }
 
@@ -1696,6 +1727,7 @@
     if (!showShell() || !showDots()) return;
     for (let i = 0; i < evens.length; i++) {
       const e = evens[i];
+      if (e.n === MAX_EVEN_N && torusMorph >= 0.45) continue;
       const xyz = evenPoint(e);
       const p = project3D(xyz.x, xyz.y, xyz.z);
       const base = e.spoke === 0 ? (dense ? 2.15 : 2.85) : (dense ? 1.45 : 1.95);
@@ -1924,6 +1956,13 @@
     }
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
+
+    const polarLegend = document.getElementById("polarLegend");
+    if (polarLegend) {
+      polarLegend.innerHTML = torusMorph >= 0.45
+        ? '<i class="dot" style="background:#f8fafc"></i>Polar Lock 5904 · 0 (S12)'
+        : '<i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)';
+    }
 
     ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, width, height);
