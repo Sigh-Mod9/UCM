@@ -337,18 +337,14 @@
     <input type="range" id="speedSlider" min="0.08" max="48" step="0.01" value="0.35" aria-label="Auto-Dive Speed" />
   </div>
   <div class="ctrl">
-    <label>Manual Unwrap <span id="unwrapVal">0.00</span></label>
-    <input type="range" id="unwrapSlider" min="0" max="1" step="0.01" value="0" aria-label="Manual Unwrap" />
+    <label>Twist <span id="twistVal">137</span></label>
+    <input type="range" id="twistSlider" min="-360" max="360" step="1" value="137" aria-label="Twist" />
   </div>
   <div class="ctrl">
-    <label>Twist <span id="twistVal">0</span></label>
-    <input type="range" id="twistSlider" min="-180" max="180" step="1" value="0" aria-label="Twist" />
+    <label>Poloidal <span id="polVal">11</span></label>
+    <input type="range" id="polSlider" min="1" max="12" step="1" value="11" aria-label="Poloidal" />
   </div>
-  <div class="ctrl">
-    <label>Poloidal <span id="polVal">1</span></label>
-    <input type="range" id="polSlider" min="1" max="12" step="1" value="1" aria-label="Poloidal" />
-  </div>
-  <p class="hint">Each dive zooms into the closed-sphere center node, unwraps its twist and poloidal loops into the lower-state ladder, bends that ladder into the smaller torus, and reveals the next seed. -1 Prime walks 777 → 0. -1 Ring drops one Mod-12 ring at a time from 492 → 0.</p>
+  <p class="hint">Each dive zooms into the tiny central sphere, which resolves into the next near-spherical torus with its own tinier center. -1 Prime walks 777 → 0. -1 Ring drops one Mod-12 ring at a time from 492 → 0.</p>
 </aside>
 </div>
 <script type="module">
@@ -359,7 +355,6 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 const TWO_PI = Math.PI * 2;
-const RING_SPACING = 1.18;
 const SIEVE_LIMIT = 5903;
 const MAX_PRIMES = 777;
 const MAX_RINGS = 492;
@@ -367,8 +362,9 @@ const SPOKE_HEX = { 1: 0x38bdf8, 5: 0xf59e0b, 7: 0x2dd4bf, 11: 0xec4899 };
 const NODE0_HEX = 0xffffff;
 const SMALL_HEX = 0xe2e8f0;
 const SEED_HEX = 0xffe08a;
-const TORUS_RADIUS = 68;
 const SEED_RADIUS = 11.5;
+const DEFAULT_TWIST = 137;
+const DEFAULT_POLOIDAL = 11;
 
 const flags = sieve(SIEVE_LIMIT);
 const primes = collectPrimes(flags);
@@ -379,11 +375,9 @@ const state = {
   mode: "prime",
   diveDepth: 0,
   diveSpeed: 0.35,
-  unwrap: 0,
-  twist: 0,
-  poloidal: 1,
-  playing: false,
-  inspecting: false
+  twist: DEFAULT_TWIST,
+  poloidal: DEFAULT_POLOIDAL,
+  playing: false
 };
 
 const stage = document.getElementById("stage");
@@ -394,7 +388,7 @@ renderer.domElement.id = "scene";
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 1, 0.08, 8000);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.02, 12000);
 camera.position.set(210, 148, 248);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -421,45 +415,43 @@ const pointsMat = new THREE.PointsMaterial({
   sizeAttenuation: true,
   alphaTest: 0.12
 });
-const parentMat = pointsMat.clone();
-const seedPointsMat = pointsMat.clone();
-seedPointsMat.size = 1.7;
+const innerPointsMat = pointsMat.clone();
+const deepPointsMat = pointsMat.clone();
+deepPointsMat.size = 1.6;
 
-const parentPoints = new THREE.Points(new THREE.BufferGeometry(), parentMat);
-parentPoints.frustumCulled = false;
-parentPoints.visible = false;
-scene.add(parentPoints);
+const outerPoints = new THREE.Points(new THREE.BufferGeometry(), pointsMat);
+outerPoints.frustumCulled = false;
+scene.add(outerPoints);
 
-const childPoints = new THREE.Points(new THREE.BufferGeometry(), pointsMat);
-childPoints.frustumCulled = false;
-scene.add(childPoints);
+const innerPoints = new THREE.Points(new THREE.BufferGeometry(), innerPointsMat);
+innerPoints.frustumCulled = false;
+scene.add(innerPoints);
 
-const seedPoints = new THREE.Points(new THREE.BufferGeometry(), seedPointsMat);
-seedPoints.frustumCulled = false;
-scene.add(seedPoints);
+const deepPoints = new THREE.Points(new THREE.BufferGeometry(), deepPointsMat);
+deepPoints.frustumCulled = false;
+scene.add(deepPoints);
 
-const parentLineMat = new LineMaterial({
+const outerLineMat = new LineMaterial({
   color: 0xe2e8f0,
-  linewidth: 1.5,
+  linewidth: 1.45,
   transparent: true,
-  opacity: 0.72,
+  opacity: 0.7,
   depthWrite: false
 });
-const childLineMat = new LineMaterial({
+const innerLineMat = new LineMaterial({
   color: 0xe2e8f0,
-  linewidth: 1.15,
-  transparent: true,
-  opacity: 0.42,
-  depthWrite: false
-});
-const seedLineMat = new LineMaterial({
-  color: 0xf8fafc,
   linewidth: 1.2,
   transparent: true,
   opacity: 0.55,
   depthWrite: false
 });
-
+const deepLineMat = new LineMaterial({
+  color: 0xf8fafc,
+  linewidth: 1.05,
+  transparent: true,
+  opacity: 0.4,
+  depthWrite: false
+});
 const strandLineMat = new LineMaterial({
   color: 0xffffff,
   linewidth: 1.55,
@@ -468,12 +460,13 @@ const strandLineMat = new LineMaterial({
   opacity: 0.88,
   depthWrite: false
 });
+const innerStrandMat = strandLineMat.clone();
 
-let parentLine = makeLine(parentLineMat);
-let childLine = makeLine(childLineMat);
-let seedLine = makeLine(seedLineMat);
+let outerLine = makeLine(outerLineMat);
+let innerLine = makeLine(innerLineMat);
+let deepLine = makeLine(deepLineMat);
 let strandLine = makeLine(strandLineMat);
-parentLine.visible = false;
+let innerStrandLine = makeLine(innerStrandMat);
 
 const seedCore = new THREE.Mesh(
   new THREE.SphereGeometry(1, 36, 28),
@@ -528,9 +521,9 @@ let lastFrameMs = 0;
 let animTarget = null;
 let cameraFollowUntil = 0;
 let pointerDown = null;
-let parentXyz = new Float32Array(0);
-let childXyz = new Float32Array(0);
-let seedXyz = new Float32Array(0);
+let outerXyz = new Float32Array(0);
+let innerXyz = new Float32Array(0);
+let deepXyz = new Float32Array(0);
 
 const playBtn = document.getElementById("playBtn");
 const diveBtn = document.getElementById("diveBtn");
@@ -540,7 +533,6 @@ const primeModeBtn = document.getElementById("primeModeBtn");
 const ringModeBtn = document.getElementById("ringModeBtn");
 const depthSlider = document.getElementById("depthSlider");
 const speedSlider = document.getElementById("speedSlider");
-const unwrapSlider = document.getElementById("unwrapSlider");
 const twistSlider = document.getElementById("twistSlider");
 const polSlider = document.getElementById("polSlider");
 
@@ -703,6 +695,11 @@ function nextLevel(depth) {
   return levelsForMode()[next];
 }
 
+function deepLevel(depth) {
+  const next = Math.min(maxDepth(), stepIndex(depth) + 2);
+  return levelsForMode()[next];
+}
+
 function fracOf(depth) {
   if (depth >= maxDepth() - 1e-9) return 0;
   const f = depth - Math.floor(depth);
@@ -712,102 +709,55 @@ function fracOf(depth) {
 function phaseOf(depth) {
   const f = fracOf(depth);
   if (f < 0.001) return "Torus";
-  if (f < 0.28) return "Zooming Into Seed";
-  if (f < 0.55) return "Unwrapping Sphere";
-  if (f < 0.82) return "Lower-State Ladder";
-  return "Torus";
+  if (f < 0.58) return "Zooming Into Seed";
+  return "Inner Torus";
 }
 
 function shownLevel(depth) {
   const f = fracOf(depth);
-  if (f < 0.28) return levelAt(depth);
+  if (f < 0.58) return levelAt(depth);
   return nextLevel(depth);
 }
 
-function helixPoint(level, i, twist, poloidal, radius) {
+function torusShape(poloidal) {
+  const pp = clamp01((poloidal - 1) / 11);
+  const rMinor = 42;
+  const aspect = 1.54 - 0.46 * pp;
+  const rMajor = rMinor * aspect;
+  return { rMinor, rMajor, outer: rMajor + rMinor };
+}
+
+function nestScale() {
+  return SEED_RADIUS / torusShape(state.poloidal).outer;
+}
+
+function torusPoint(level, i, twist, poloidal, scale) {
   const n = level.n[i];
-  if (level.count === 0) return { x: 0, y: 0, z: 0 };
-  if (n === 0) return { x: 0, y: -((Math.max(1, level.topRing) - 1) * RING_SPACING) * 0.5, z: 0 };
+  if (level.count === 0 || n === 0 || isClosureNode(level, n)) return { x: 0, y: 0, z: 0 };
   const spoke = level.spoke[i];
   const ring = level.ring[i];
   const span = Math.max(1, level.topRing - 1);
-  const a = (spoke * 30 + (ring - 1) * twist) * Math.PI / 180;
-  return {
-    x: Math.sin(a) * radius,
-    y: (ring - 1) * RING_SPACING - span * RING_SPACING * 0.5,
-    z: Math.cos(a) * radius
-  };
-}
-
-function torusPoint(level, i, twist, poloidal, radius) {
-  const n = level.n[i];
-  if (level.count === 0 || n === 0 || isClosureNode(level, n)) return { x: 0, y: 0, z: 0 };
-  const h = helixPoint(level, i, twist, poloidal, radius);
-  const span = Math.max(1, level.topRing - 1);
-  const t = Math.min(1, Math.max(0, (level.ring[i] - 1) / span));
-  const tube = Math.hypot(h.x, h.z);
-  const theta = Math.atan2(h.x, h.z);
+  const t = Math.min(1, Math.max(0, (ring - 1) / span));
+  const theta = (spoke * 30 + (ring - 1) * twist) * Math.PI / 180;
+  const shape = torusShape(poloidal);
   const u = t * TWO_PI;
   const v = theta + t * TWO_PI * poloidal;
-  const pp = (poloidal - 1) / 11;
-  const rMinor = 46 + (58 - 46) * pp;
-  const rMajor = rMinor * (2.55 + (1.06 - 2.55) * pp);
-  const cx = rMajor + tube * Math.cos(v);
+  const cx = shape.rMajor + shape.rMinor * Math.cos(v);
   return {
-    x: cx * Math.cos(u),
-    y: tube * Math.sin(v),
-    z: cx * Math.sin(u)
+    x: cx * Math.cos(u) * scale,
+    y: shape.rMinor * Math.sin(v) * scale,
+    z: cx * Math.sin(u) * scale
   };
 }
 
-function spherePoint(level, i, twist, poloidal, radius) {
-  if (level.count === 0) return { x: 0, y: 0, z: 0 };
-  const count = Math.max(1, level.n.length - 1);
-  const t = count <= 1 ? 0.5 : i / count;
-  const turns = 2.4 + Math.abs(twist) / 50 + poloidal * 0.55;
-  const theta = 0.08 + t * (Math.PI - 0.16);
-  const phi = t * turns * TWO_PI + twist * Math.PI / 180;
-  const wobble = 1 + 0.07 * Math.sin(t * TWO_PI * poloidal);
-  const r = radius * wobble;
-  return {
-    x: r * Math.sin(theta) * Math.cos(phi),
-    y: r * Math.cos(theta),
-    z: r * Math.sin(theta) * Math.sin(phi)
-  };
-}
-
-function morphPoint(level, i, unwrap, bend, twist, poloidal, torusRadius, seedRadius) {
-  const s = spherePoint(level, i, twist, poloidal, seedRadius);
-  const h = helixPoint(level, i, twist, poloidal, torusRadius);
-  const t = torusPoint(level, i, twist, poloidal, torusRadius);
-  const u = clamp01(unwrap);
-  const b = clamp01(bend) * u;
-  const lx = lerp(s.x, h.x, u);
-  const ly = lerp(s.y, h.y, u);
-  const lz = lerp(s.z, h.z, u);
-  return {
-    x: lerp(lx, t.x, b),
-    y: lerp(ly, t.y, b),
-    z: lerp(lz, t.z, b)
-  };
-}
-
-function fillPositions(target, level, unwrap, bend, twist, poloidal, torusRadius, seedRadius, dropClose) {
+function fillPositions(target, level, twist, poloidal, scale) {
   const count = level.n.length;
   if (target.length !== count * 3) target = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const p = morphPoint(level, i, unwrap, bend, twist, poloidal, torusRadius, seedRadius);
-    let x = p.x;
-    let y = p.y;
-    let z = p.z;
-    if (dropClose && (level.n[i] === 0 || isClosureNode(level, level.n[i])) && bend > 0.92 && unwrap > 0.92) {
-      x = 0;
-      y = 0;
-      z = 0;
-    }
-    target[i * 3] = x;
-    target[i * 3 + 1] = y;
-    target[i * 3 + 2] = z;
+    const p = torusPoint(level, i, twist, poloidal, scale);
+    target[i * 3] = p.x;
+    target[i * 3 + 1] = p.y;
+    target[i * 3 + 2] = p.z;
   }
   return target;
 }
@@ -839,7 +789,7 @@ function writePoints(obj, xyz, level, opacity, size) {
   obj.material.opacity = opacity;
   obj.material.size = size;
   obj.material.needsUpdate = true;
-  obj.visible = opacity > 0.02;
+  obj.visible = opacity > 0.02 && count > 0;
 }
 
 function writeLine(obj, xyz, count, opacity) {
@@ -865,7 +815,7 @@ function nodeSizeFor(count) {
   return Math.min(4.6, Math.max(1.8, 2.7 * s));
 }
 
-function writeStrands(level, xyz, opacity) {
+function writeStrands(obj, level, xyz, opacity) {
   const flat = [];
   const col = [];
   const lastBySpoke = { 1: -1, 5: -1, 7: -1, 11: -1 };
@@ -887,20 +837,20 @@ function writeStrands(level, xyz, opacity) {
     flat.push(0, 0, 0, 0, 0, 0);
     col.push(1, 1, 1, 1, 1, 1);
   }
-  strandLine.geometry.dispose();
+  obj.geometry.dispose();
   const geo = new LineGeometry();
   geo.setPositions(flat);
   geo.setColors(col);
-  strandLine.geometry = geo;
-  strandLine.material.opacity = opacity;
-  strandLine.material.needsUpdate = true;
-  strandLine.visible = opacity > 0.02 && level.count > 1;
+  obj.geometry = geo;
+  obj.material.opacity = opacity;
+  obj.material.needsUpdate = true;
+  obj.visible = opacity > 0.02 && level.count > 1;
 }
 
 function restCamera() {
-  const dist = camera.aspect < 0.95 ? 360 : 286;
-  camera.near = 0.08;
-  camera.far = 8000;
+  const dist = camera.aspect < 0.95 ? 340 : 268;
+  camera.near = 0.02;
+  camera.far = 12000;
   camera.updateProjectionMatrix();
   return { x: dist * 0.72, y: dist * 0.48, z: dist * 0.86, lookX: 0, lookY: 0, lookZ: 0 };
 }
@@ -916,56 +866,17 @@ function applyCameraPose(pose, snap) {
 }
 
 function cameraForDepth(depth) {
-  const f = fracOf(depth);
   const rest = restCamera();
-  if (f < 0.001) return rest;
-  const cruise = state.playing && state.diveSpeed > 6 ? 0.22 : 1;
-  const close = { x: 16, y: 9, z: 24 };
-  const ladder = {
-    x: rest.x * 0.62,
-    y: rest.y * 0.42,
-    z: rest.z * 0.78
-  };
-  if (f < 0.28) {
-    const approach = smoothstep(0, 0.28, f) * cruise;
-    return {
-      x: lerp(rest.x, close.x, approach),
-      y: lerp(rest.y, close.y, approach),
-      z: lerp(rest.z, close.z, approach),
-      lookX: 0,
-      lookY: 0,
-      lookZ: 0
-    };
-  }
-  if (f < 0.56) {
-    const open = smoothstep(0.28, 0.56, f);
-    return {
-      x: lerp(close.x, ladder.x, open),
-      y: lerp(close.y, ladder.y, open),
-      z: lerp(close.z, ladder.z, open),
-      lookX: 0,
-      lookY: 0,
-      lookZ: 0
-    };
-  }
-  const settle = smoothstep(0.56, 0.88, f);
+  const z = smoothstep(0, 1, fracOf(depth));
+  const scale = lerp(1, nestScale(), z);
   return {
-    x: lerp(ladder.x, rest.x, settle),
-    y: lerp(ladder.y, rest.y, settle),
-    z: lerp(ladder.z, rest.z, settle),
+    x: rest.x * scale,
+    y: rest.y * scale,
+    z: rest.z * scale,
     lookX: 0,
     lookY: 0,
     lookZ: 0
   };
-}
-
-function diveBeats(depth) {
-  const f = fracOf(depth);
-  const approach = smoothstep(0, 0.28, f);
-  const unwrap = f <= 0 ? 0 : smoothstep(0.26, 0.55, f);
-  const bend = f <= 0 ? 1 : smoothstep(0.52, 0.84, f);
-  const reveal = f <= 0 ? 1 : smoothstep(0.80, 0.98, f);
-  return { f, approach, unwrap, bend, reveal };
 }
 
 function setMode(mode) {
@@ -973,7 +884,6 @@ function setMode(mode) {
   state.mode = mode;
   state.diveDepth = 0;
   state.playing = false;
-  state.inspecting = false;
   animTarget = null;
   depthSlider.max = String(maxDepth());
   depthSlider.value = "0";
@@ -987,7 +897,6 @@ function setDepth(depth, fromUser) {
   if (fromUser) {
     state.playing = false;
     animTarget = null;
-    state.inspecting = false;
   }
   syncHud();
 }
@@ -995,7 +904,6 @@ function setDepth(depth, fromUser) {
 function startAnim(target) {
   animTarget = clampDepth(target);
   state.playing = false;
-  state.inspecting = false;
   cameraFollowUntil = performance.now() + 900;
   syncHud();
 }
@@ -1016,105 +924,61 @@ function resetAll() {
   state.mode = "prime";
   state.diveDepth = 0;
   state.diveSpeed = 0.35;
-  state.unwrap = 0;
-  state.twist = 0;
-  state.poloidal = 1;
+  state.twist = DEFAULT_TWIST;
+  state.poloidal = DEFAULT_POLOIDAL;
   state.playing = false;
-  state.inspecting = false;
   animTarget = null;
   depthSlider.max = String(MAX_PRIMES);
   speedSlider.value = "0.35";
-  unwrapSlider.value = "0";
-  twistSlider.value = "0";
-  polSlider.value = "1";
+  twistSlider.value = String(DEFAULT_TWIST);
+  polSlider.value = String(DEFAULT_POLOIDAL);
   applyCameraPose(restCamera(), true);
   syncHud();
 }
 
 function updateScene(now) {
   const depth = state.diveDepth;
-  const beats = diveBeats(depth);
+  const f = fracOf(depth);
   const current = levelAt(depth);
   const incoming = nextLevel(depth);
+  const nested = deepLevel(depth);
   const atEnd = depth >= maxDepth() - 1e-6;
-  const inspecting = state.inspecting && beats.f < 0.001 && !atEnd;
   const twist = state.twist;
   const poloidal = state.poloidal;
+  const innerScale = nestScale();
+  const zoom = smoothstep(0, 1, f);
 
-  let parentOpacity = 0;
-  let parentScale = 1;
-  let childLevel = current;
-  let childUnwrap = 1;
-  let childBend = 1;
-  let childOpacity = 1;
-  let seedOpacity = atEnd ? 0 : 1;
-  let seedScale = SEED_RADIUS;
-  let innerOpacity = 0;
-  let innerUnwrap = state.unwrap;
+  const outerOpacity = atEnd ? 1 : lerp(1, 0.08, smoothstep(0.72, 0.98, f));
+  const innerOpacity = incoming.count === 0 ? 0 : lerp(0.22, 1, smoothstep(0.04, 0.62, f));
+  const deepOpacity = nested.count === 0 ? 0 : lerp(0.08, 0.55, zoom);
 
-  if (beats.f < 0.001) {
-    childLevel = current;
-    childUnwrap = 1;
-    childBend = 1;
-    childOpacity = inspecting ? 0.28 : 1;
-    seedOpacity = atEnd ? 0 : (inspecting ? lerp(0.94, 0.08, state.unwrap) : 0.94);
-    seedScale = inspecting ? lerp(SEED_RADIUS, SEED_RADIUS * 1.8, state.unwrap) : SEED_RADIUS;
-    innerOpacity = inspecting && state.unwrap > 0.01 ? 0.95 : 0;
-    innerUnwrap = state.unwrap;
-  } else {
-    parentOpacity = 1 - beats.approach;
-    parentScale = 1 + beats.approach * 2.15;
-    childLevel = incoming;
-    childUnwrap = state.inspecting ? state.unwrap : beats.unwrap;
-    childBend = beats.bend;
-    if (state.inspecting) childBend = Math.min(beats.bend, 1 - state.unwrap * 0.15);
-    childOpacity = beats.approach < 0.18 ? beats.approach / 0.18 : 1;
-    seedOpacity = beats.unwrap < 0.08 ? 0.94 : lerp(0.94, 0, smoothstep(0.08, 0.42, beats.unwrap));
-    if (beats.reveal > 0 && incoming.count > 0) seedOpacity = Math.max(seedOpacity, 0.94 * beats.reveal);
-    seedScale = lerp(SEED_RADIUS, SEED_RADIUS * 2.4, beats.unwrap) * (1 - 0.35 * beats.reveal);
-    if (beats.reveal > 0.2) seedScale = lerp(seedScale, SEED_RADIUS, beats.reveal);
-    if (incoming.count === 0) seedOpacity *= 1 - beats.reveal;
-  }
+  outerXyz = fillPositions(outerXyz, current, twist, poloidal, 1);
+  writePoints(outerPoints, outerXyz, current, outerOpacity, nodeSizeFor(current.count));
+  writeLine(outerLine, outerXyz, current.n.length, outerOpacity * 0.72);
+  writeStrands(strandLine, current, outerXyz, outerOpacity * 0.9);
 
-  parentXyz = fillPositions(parentXyz, current, 1, 1, twist, poloidal, TORUS_RADIUS * parentScale, SEED_RADIUS, true);
-  writePoints(parentPoints, parentXyz, current, parentOpacity, nodeSizeFor(current.count));
-  writeLine(parentLine, parentXyz, current.n.length, parentOpacity * 0.7);
+  innerXyz = fillPositions(innerXyz, incoming, twist, poloidal, innerScale);
+  writePoints(innerPoints, innerXyz, incoming, innerOpacity, Math.max(1.2, nodeSizeFor(incoming.count) * innerScale * 2.4));
+  writeLine(innerLine, innerXyz, incoming.n.length, innerOpacity * 0.7);
+  writeStrands(innerStrandLine, incoming, innerXyz, innerOpacity * 0.86);
 
-  childXyz = fillPositions(
-    childXyz,
-    childLevel,
-    childUnwrap,
-    childBend,
-    twist,
-    poloidal,
-    TORUS_RADIUS,
-    SEED_RADIUS * 0.92,
-    childBend > 0.92 && childUnwrap > 0.92
-  );
-  writePoints(childPoints, childXyz, childLevel, childOpacity, nodeSizeFor(childLevel.count));
-  writeLine(childLine, childXyz, childLevel.n.length, childOpacity * 0.42);
-  writeStrands(childLevel, childXyz, childOpacity * (childBend > 0.35 ? 0.9 : 0.55));
+  deepXyz = fillPositions(deepXyz, nested, twist, poloidal, innerScale * innerScale);
+  writePoints(deepPoints, deepXyz, nested, deepOpacity, 1.35);
+  writeLine(deepLine, deepXyz, nested.n.length, deepOpacity * 0.7);
 
-  seedXyz = fillPositions(seedXyz, incoming, innerUnwrap, 0, twist, poloidal, TORUS_RADIUS * 0.55, SEED_RADIUS * 0.78, false);
-  writePoints(seedPoints, seedXyz, incoming, innerOpacity, Math.max(1.1, nodeSizeFor(incoming.count) * 0.62));
-  writeLine(seedLine, seedXyz, incoming.n.length, innerOpacity * 0.55);
-  seedPoints.visible = innerOpacity > 0.02;
-  seedLine.visible = innerOpacity > 0.02;
-
+  const seedOpacity = atEnd || incoming.count === 0 ? 0 : lerp(0.94, 0.06, smoothstep(0.18, 0.78, f));
   seedCore.material.opacity = seedOpacity;
   seedCore.visible = seedOpacity > 0.03;
-  seedCore.scale.setScalar(Math.max(4.5, seedScale));
   seedGlow.material.opacity = 0.18 * seedOpacity;
   seedGlow.visible = seedCore.visible;
-  seedGlow.scale.setScalar(Math.max(7, seedScale * 1.55));
   seedLight.intensity = 1.1 + 1.6 * Math.max(seedOpacity, atEnd ? 0.7 : 0);
 
-  const showOrigin = (childLevel.count === 0 && beats.f < 0.001) || (incoming.count === 0 && beats.reveal > 0.55);
-  originMark.visible = showOrigin || current.count === 0;
+  const showOrigin = current.count === 0 || (incoming.count === 0 && f > 0.55);
+  originMark.visible = showOrigin;
   originMark.material.opacity = showOrigin ? 0.95 : 0.0;
 
   const pose = cameraForDepth(depth);
-  const driving = state.playing || animTarget !== null || beats.f > 0.001 || performance.now() < cameraFollowUntil;
+  const driving = state.playing || animTarget !== null || f > 0.001 || performance.now() < cameraFollowUntil;
   applyCameraPose(pose, false);
   if (driving) {
     const follow = Math.min(0.62, 0.18 + state.diveSpeed * 0.012);
@@ -1123,26 +987,25 @@ function updateScene(now) {
   }
 
   const pulse = 1 + 0.045 * Math.sin((now || 0) * 0.004);
-  if (seedCore.visible && beats.f < 0.001 && !inspecting) {
+  if (seedCore.visible && f < 0.001) {
     seedCore.scale.setScalar(SEED_RADIUS * pulse);
     seedGlow.scale.setScalar(SEED_RADIUS * 1.55 * pulse);
+  } else {
+    seedCore.scale.setScalar(SEED_RADIUS);
+    seedGlow.scale.setScalar(SEED_RADIUS * 1.55);
   }
 }
 
 function syncHud() {
   const shown = shownLevel(state.diveDepth);
-  const phase = state.inspecting && fracOf(state.diveDepth) < 0.001 && state.unwrap > 0.02
-    ? (state.unwrap < 0.98 ? "Unwrapping Sphere" : "Lower-State Ladder")
-    : phaseOf(state.diveDepth);
   const max = maxDepth();
   document.getElementById("roDepth").textContent = state.diveDepth.toFixed(2);
   document.getElementById("roP").textContent = String(shown.p);
   document.getElementById("roN").textContent = String(shown.count);
   document.getElementById("roR").textContent = String(shown.topRing);
-  document.getElementById("roPhase").textContent = phase;
+  document.getElementById("roPhase").textContent = phaseOf(state.diveDepth);
   document.getElementById("depthVal").textContent = state.diveDepth.toFixed(2) + " / " + String(max);
   document.getElementById("speedVal").textContent = state.diveSpeed.toFixed(2);
-  document.getElementById("unwrapVal").textContent = state.unwrap.toFixed(2);
   document.getElementById("twistVal").textContent = String(state.twist);
   document.getElementById("polVal").textContent = String(state.poloidal);
   depthSlider.max = String(max);
@@ -1156,13 +1019,6 @@ function syncHud() {
   ringModeBtn.setAttribute("aria-pressed", String(state.mode === "ring"));
   diveBtn.disabled = state.diveDepth >= max - 1e-6;
   backBtn.disabled = state.diveDepth <= 1e-6;
-  const beats = diveBeats(state.diveDepth);
-  if (!state.inspecting) {
-    const driven = beats.f < 0.001 ? 0 : beats.unwrap;
-    state.unwrap = driven;
-    unwrapSlider.value = String(driven);
-    document.getElementById("unwrapVal").textContent = driven.toFixed(2);
-  }
 }
 
 function isMobileLayout() {
@@ -1185,10 +1041,11 @@ function resizeRenderer() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
-  parentLineMat.resolution.set(w, h);
-  childLineMat.resolution.set(w, h);
-  seedLineMat.resolution.set(w, h);
+  outerLineMat.resolution.set(w, h);
+  innerLineMat.resolution.set(w, h);
+  deepLineMat.resolution.set(w, h);
   strandLineMat.resolution.set(w, h);
+  innerStrandMat.resolution.set(w, h);
 }
 
 function hitSeed(event) {
@@ -1204,7 +1061,6 @@ playBtn.addEventListener("click", () => {
   if (state.diveDepth >= maxDepth() - 1e-6) state.diveDepth = 0;
   state.playing = !state.playing;
   animTarget = null;
-  if (state.playing) state.inspecting = false;
   syncHud();
 });
 diveBtn.addEventListener("click", diveIntoSeed);
@@ -1219,21 +1075,12 @@ speedSlider.addEventListener("input", () => {
   state.diveSpeed = Number(speedSlider.value);
   syncHud();
 });
-unwrapSlider.addEventListener("input", () => {
-  state.unwrap = Number(unwrapSlider.value);
-  state.inspecting = true;
-  state.playing = false;
-  animTarget = null;
-  syncHud();
-});
 twistSlider.addEventListener("input", () => {
   state.twist = Number(twistSlider.value);
-  state.inspecting = true;
   syncHud();
 });
 polSlider.addEventListener("input", () => {
   state.poloidal = Number(polSlider.value);
-  state.inspecting = true;
   syncHud();
 });
 
@@ -1259,31 +1106,31 @@ window.RecursiveSeedZoomTorus = {
   ready: false,
   getState() {
     const shown = shownLevel(state.diveDepth);
+    const current = levelAt(state.diveDepth);
     return {
       mode: state.mode,
       diveDepth: state.diveDepth,
       maxDepth: maxDepth(),
       diveSpeed: state.diveSpeed,
-      unwrap: state.unwrap,
       twist: state.twist,
       poloidal: state.poloidal,
       playing: state.playing,
-      inspecting: state.inspecting,
       closurePrime: shown.p,
       closureNode: shown.closure,
       primeCount: shown.count,
       ring: shown.topRing,
       phase: document.getElementById("roPhase").textContent,
+      nestScale: nestScale(),
       closingPrimePos: (() => {
-        for (let i = 0; i < shown.n.length; i++) {
-          if (shown.n[i] === shown.p) return [childXyz[i * 3], childXyz[i * 3 + 1], childXyz[i * 3 + 2]];
+        for (let i = 0; i < current.n.length; i++) {
+          if (current.n[i] === current.p) return [outerXyz[i * 3], outerXyz[i * 3 + 1], outerXyz[i * 3 + 2]];
         }
         return null;
       })(),
       closureNodePos: (() => {
-        if (!shown.closure) return null;
-        for (let i = 0; i < shown.n.length; i++) {
-          if (shown.n[i] === shown.closure) return [childXyz[i * 3], childXyz[i * 3 + 1], childXyz[i * 3 + 2]];
+        if (!current.closure) return null;
+        for (let i = 0; i < current.n.length; i++) {
+          if (current.n[i] === current.closure) return [outerXyz[i * 3], outerXyz[i * 3 + 1], outerXyz[i * 3 + 2]];
         }
         return null;
       })()
@@ -1298,21 +1145,14 @@ window.RecursiveSeedZoomTorus = {
     speedSlider.value = String(state.diveSpeed);
     syncHud();
   },
-  setUnwrap(value) {
-    state.unwrap = clamp01(Number(value));
-    state.inspecting = true;
-    state.playing = false;
-    animTarget = null;
-    syncHud();
-  },
   setTwist(value) {
     state.twist = Number(value);
-    state.inspecting = true;
+    twistSlider.value = String(state.twist);
     syncHud();
   },
   setPoloidal(value) {
     state.poloidal = Number(value);
-    state.inspecting = true;
+    polSlider.value = String(state.poloidal);
     syncHud();
   },
   diveIntoSeed,
