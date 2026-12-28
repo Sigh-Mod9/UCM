@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Vortex Corkscrew Torus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .gallery-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    flex: 0 0 auto;
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  .topbar {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  .top-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .topbar .seed-card { padding: 6px 8px; }
+  .card {
+    background: rgba(11, 17, 32, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .seed-card { flex: 1 1 520px; min-width: 0; }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+  }
+  .seed-row, .preset-row, .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 5px;
+  }
+  .top-main + .seed-row { margin-top: 5px; }
+  button.hud-btn, button.preset-btn, button.toggle-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 6px 10px;
+    min-height: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.hud-btn:hover, button.hud-btn:focus-visible,
+  button.preset-btn:hover, button.preset-btn:focus-visible,
+  button.toggle-btn:hover, button.toggle-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.preset-btn.active, button.toggle-btn.active, button.hud-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 6px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+  }
+  .readout b { color: #38bdf8; font-weight: 700; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .panel {
+    position: fixed;
+    top: 148px;
+    right: 8px;
+    z-index: 20;
+    width: min(292px, calc(100vw - 16px));
+    max-height: calc(100dvh - 164px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel.collapsed { display: none; }
+  .ctrl { margin-top: 8px; }
+  .ctrl:first-child { margin-top: 0; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    touch-action: none;
+  }
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .toggle-grid .toggle-btn { width: 100%; }
+  .below { display: contents; }
+  .mobile-meta { display: none; }
+  @media (max-width: 820px) {
+    html, body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      height: auto;
+      min-height: 100%;
+      min-height: 100dvh;
+      touch-action: pan-y;
+      overscroll-behavior: auto;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      left: auto;
+      right: auto;
+      padding: 6px 8px 4px;
+      background: rgba(7, 11, 20, 0.96);
+      pointer-events: auto;
+    }
+    .topbar .seed-card {
+      width: 100%;
+      flex: 1 1 auto;
+      padding: 6px 8px;
+    }
+    .title { font-size: 11px; }
+    .desktop-meta { display: none; }
+    .stage {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 65dvh;
+      min-height: 280px;
+      flex: 0 0 auto;
+    }
+    .below {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 8px 18px;
+    }
+    .mobile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .panel {
+      position: static;
+      top: auto;
+      right: auto;
+      width: 100%;
+      max-height: none;
+      overflow: visible;
+    }
+    .panel.collapsed { display: block; }
+    .toggle-grid .toggle-btn { min-height: 36px; }
+    #velBtn { grid-column: 1 / -1; }
+    input[type="range"] {
+      height: 28px;
+      touch-action: none;
+    }
+    button.hud-btn, button.preset-btn, button.toggle-btn {
+      min-height: 34px;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="topbar">
+  <div class="card seed-card">
+    <div class="top-main">
+      <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+      <div class="title">
+        VORTEX CORKSCREW TORUS
+        <span class="badge">Phase 2 · vortex-ring flow</span>
+      </div>
+    </div>
+    <div class="seed-row" id="seedRow">
+      <button type="button" class="hud-btn" id="playBtn" aria-pressed="true">Pause</button>
+      <button type="button" class="hud-btn" id="resetFlowBtn">Reset Flow</button>
+      <button type="button" class="hud-btn" id="panelBtn" aria-pressed="true">Controls</button>
+      <button type="button" class="hud-btn" id="resetViewBtn">Reset View</button>
+    </div>
+    <div class="desktop-meta" id="desktopMeta">
+      <div class="preset-row" id="presetRow">
+        <button type="button" class="preset-btn" data-p="71">71</button>
+        <button type="button" class="preset-btn active" data-p="5903">5,903</button>
+        <button type="button" class="preset-btn" data-p="35423">35,423</button>
+        <button type="button" class="preset-btn" data-p="100019">100,019</button>
+      </div>
+      <div class="readout" id="readout">
+        <span>p <b id="roP">5903</b></span>
+        <span>#<b id="roK">777</b></span>
+        <span>primes <b id="roN">777</b></span>
+        <span>twin rungs <b id="roT">0</b></span>
+        <span>flow t <b id="roTime">0.00</b></span>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="dot" style="background:#38bdf8"></i>S1</span>
+        <span><i class="dot" style="background:#f59e0b"></i>S5</span>
+        <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
+        <span><i class="dot" style="background:#ec4899"></i>S11</span>
+        <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="stage" id="stage"></div>
+<div class="below" id="below">
+<div class="mobile-meta card" id="mobileMeta"></div>
+<aside class="panel card" id="panel">
+  <div class="ctrl">
+    <label>Flow Speed <span id="speedVal">1.00</span></label>
+    <input type="range" id="speedSlider" min="0" max="2.5" step="0.01" value="1" />
+  </div>
+  <div class="ctrl">
+    <label>Poloidal Roll <span id="rollVal">0.72</span></label>
+    <input type="range" id="rollSlider" min="0" max="1.8" step="0.01" value="0.72" />
+  </div>
+  <div class="ctrl">
+    <label>Corkscrew Twist <span id="twistVal">0.58</span></label>
+    <input type="range" id="twistSlider" min="0" max="1.8" step="0.01" value="0.58" />
+  </div>
+  <div class="ctrl">
+    <label>Pulse Amplitude <span id="ampVal">0.18</span></label>
+    <input type="range" id="ampSlider" min="0" max="0.42" step="0.01" value="0.18" />
+  </div>
+  <div class="ctrl">
+    <label>Pulse Rate <span id="rateVal">0.85</span></label>
+    <input type="range" id="rateSlider" min="0" max="2.4" step="0.01" value="0.85" />
+  </div>
+  <div class="ctrl">
+    <label>Viscosity <span id="viscVal">0.34</span></label>
+    <input type="range" id="viscSlider" min="0" max="1" step="0.01" value="0.34" />
+  </div>
+  <div class="toggle-grid">
+    <button type="button" class="toggle-btn active" id="nodesBtn" aria-pressed="true">Prime Nodes</button>
+    <button type="button" class="toggle-btn active" id="trailsBtn" aria-pressed="true">Flow Trails</button>
+    <button type="button" class="toggle-btn active" id="frameBtn" aria-pressed="true">Reference Frame</button>
+    <button type="button" class="toggle-btn active" id="twinBtn" aria-pressed="true">Twin Rungs</button>
+    <button type="button" class="toggle-btn" id="velBtn" aria-pressed="false">Velocity Color</button>
+  </div>
+</aside>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { Line2 } from "three/addons/lines/Line2.js";
+import { LineGeometry } from "three/addons/lines/LineGeometry.js";
+
+const TWO_PI = Math.PI * 2;
+const RING_SPACING = 1.18;
+const SIEVE_LIMIT = 100019;
+const DEFAULT_P = 5903;
+const PRIME_RADIUS = 68;
+const R_MINOR = 46;
+const R_MAJOR = R_MINOR * 2.55;
+const TUBE = PRIME_RADIUS;
+const PULSE_K = 3;
+const TRAIL_LEN = 64;
+const RIBBON_STEPS = 7;
+const SPOKE_HEX = { 1: 0x38bdf8, 5: 0xf59e0b, 7: 0x2dd4bf, 11: 0xec4899 };
+const NODE0_HEX = 0xffffff;
+const TWIN_HEX = 0xfbbf24;
+const FRAME_HEX = 0x4b6a88;
+const RIBBON_OPACITY = 0.72;
+
+const flags = sieve(SIEVE_LIMIT);
+const primes = collectPrimes(flags);
+const primeIndex = new Map();
+for (let i = 0; i < primes.length; i++) primeIndex.set(primes[i], i + 1);
+
+const state = {
+  p: DEFAULT_P,
+  playing: true,
+  flowSpeed: 1,
+  poloidalRoll: 0.72,
+  corkscrewTwist: 0.58,
+  pulseAmp: 0.18,
+  pulseRate: 0.85,
+  viscosity: 0.34,
+  showNodes: true,
+  showTrails: true,
+  showFrame: true,
+  twinRungs: true,
+  velocityColor: false,
+  flowTime: 0
+};
+
+let nodesN = new Int32Array(0);
+let nodesSpoke = new Int32Array(0);
+let restU = new Float64Array(0);
+let restV = new Float64Array(0);
+let curU = new Float64Array(0);
+let curV = new Float64Array(0);
+let curRho = new Float64Array(0);
+let speed = new Float64Array(0);
+let xyz = new Float64Array(0);
+let twinA = new Int32Array(0);
+let twinB = new Int32Array(0);
+let twinCount = 0;
+let primeCount = 0;
+let topRing = 1;
+let trailBuf = new Float32Array(0);
+let trailHead = 0;
+let trailFilled = 0;
+let trailStride = 1;
+let trailIndex = new Int32Array(0);
+let trailCount = 0;
+
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x070b14, 1);
+renderer.domElement.id = "scene";
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 20000);
+camera.position.set(210, 150, 250);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 0.55);
+key.position.set(80, 120, 90);
+scene.add(key);
+
+const dotTex = makeDotTexture();
+const pointsMat = new THREE.PointsMaterial({
+  size: 2.4,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  sizeAttenuation: true,
+  alphaTest: 0.12
+});
+const markMat = new THREE.PointsMaterial({
+  size: 4.2,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  sizeAttenuation: true,
+  alphaTest: 0.12
+});
+
+let pointsObj = null;
+let zeroObj = null;
+let trailObj = null;
+let ribbonObjs = [];
+let twinObj = null;
+let frameGroup = null;
+let trailPosAttr = null;
+let trailColAttr = null;
+let lastFrameMs = 0;
+let hudTick = 0;
+
+const panelBtn = document.getElementById("panelBtn");
+const panel = document.getElementById("panel");
+const playBtn = document.getElementById("playBtn");
+const speedSlider = document.getElementById("speedSlider");
+const rollSlider = document.getElementById("rollSlider");
+const twistSlider = document.getElementById("twistSlider");
+const ampSlider = document.getElementById("ampSlider");
+const rateSlider = document.getElementById("rateSlider");
+const viscSlider = document.getElementById("viscSlider");
+
+function sieve(limit) {
+  const out = new Uint8Array(limit + 1);
+  out.fill(1);
+  out[0] = 0;
+  out[1] = 0;
+  const r = Math.floor(Math.sqrt(limit));
+  for (let i = 2; i <= r; i++) {
+    if (!out[i]) continue;
+    for (let j = i * i; j <= limit; j += i) out[j] = 0;
+  }
+  return out;
+}
+
+function collectPrimes(mark) {
+  const list = [];
+  for (let n = 2; n < mark.length; n++) if (mark[n]) list.push(n);
+  return list;
+}
+
+function makeDotTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.55, "rgba(255,255,255,0.95)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function hexToRgb(hex) {
+  return {
+    r: ((hex >> 16) & 255) / 255,
+    g: ((hex >> 8) & 255) / 255,
+    b: (hex & 255) / 255
+  };
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function velocityRgb(s, sMax) {
+  const t = Math.min(1, Math.max(0, s / Math.max(1e-6, sMax)));
+  if (t < 0.5) {
+    const u = t * 2;
+    return { r: lerp(0.22, 0.22, u), g: lerp(0.74, 0.95, u), b: lerp(0.97, 0.45, u) };
+  }
+  const u = (t - 0.5) * 2;
+  return { r: lerp(0.22, 0.93, u), g: lerp(0.95, 0.28, u), b: lerp(0.45, 0.60, u) };
+}
+
+function colorFor(n, spoke, i, sMax) {
+  if (n === 0) return hexToRgb(NODE0_HEX);
+  if (state.velocityColor) return velocityRgb(speed[i], sMax);
+  if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
+  return hexToRgb(0xe2e8f0);
+}
+
+function defaultNodeSize(count) {
+  const s = Math.pow(777 / Math.max(count, 1), 0.32);
+  return Math.min(4.8, Math.max(0.22, 2.15 * s));
+}
+
+function primeCountUpTo(p) {
+  let lo = 0;
+  let hi = primes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (primes[mid] <= p) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function restTorusPoint(spoke, ring) {
+  const a = (spoke * 30) * Math.PI / 180;
+  const hx = Math.sin(a) * PRIME_RADIUS;
+  const hy = (ring - 1) * RING_SPACING;
+  const hz = Math.cos(a) * PRIME_RADIUS;
+  const H = Math.max(RING_SPACING, (topRing - 1) * RING_SPACING);
+  const t = Math.min(1, Math.max(0, hy / H));
+  const tube = Math.hypot(hx, hz);
+  const theta = Math.atan2(hx, hz);
+  const u = t * TWO_PI;
+  const v = theta + t * TWO_PI;
+  const cx = R_MAJOR + tube * Math.cos(v);
+  return {
+    x: cx * Math.cos(u),
+    y: tube * Math.sin(v),
+    z: cx * Math.sin(u)
+  };
+}
+
+function cartesianToTorus(x, y, z) {
+  const s = Math.hypot(x, z);
+  const u = Math.atan2(z, x);
+  const rho = Math.hypot(s - R_MAJOR, y);
+  const v = Math.atan2(y, s - R_MAJOR);
+  return { u, v, rho };
+}
+
+function torusToCartesian(u, v, rho, out, i) {
+  const cx = R_MAJOR + rho * Math.cos(v);
+  out[i * 3] = cx * Math.cos(u);
+  out[i * 3 + 1] = rho * Math.sin(v);
+  out[i * 3 + 2] = cx * Math.sin(u);
+}
+
+function wrapAngle(a) {
+  let x = a % TWO_PI;
+  if (x < 0) x += TWO_PI;
+  return x;
+}
+
+function coreRadius() {
+  return 11 + state.viscosity * 48;
+}
+
+function lambOseenOmega(rho, gamma, core) {
+  const a2 = Math.max(1e-6, core * core);
+  const r2 = rho * rho;
+  const inv = r2 < 1e-8 ? (1 / a2) : ((1 - Math.exp(-r2 / a2)) / r2);
+  return (gamma / TWO_PI) * inv;
+}
+
+function pulseWave(u) {
+  return Math.sin(PULSE_K * u - state.pulseRate * TWO_PI * state.flowTime);
+}
+
+function rebuildSeed(p) {
+  state.p = p;
+  primeCount = primeCountUpTo(p);
+  topRing = Math.floor((p + 1) / 12);
+  const count = primeCount + 1;
+  nodesN = new Int32Array(count);
+  nodesSpoke = new Int32Array(count);
+  restU = new Float64Array(count);
+  restV = new Float64Array(count);
+  curU = new Float64Array(count);
+  curV = new Float64Array(count);
+  curRho = new Float64Array(count);
+  speed = new Float64Array(count);
+  xyz = new Float64Array(count * 3);
+  nodesN[0] = 0;
+  nodesSpoke[0] = 0;
+  for (let i = 0; i < primeCount; i++) {
+    const n = primes[i];
+    nodesN[i + 1] = n;
+    nodesSpoke[i + 1] = n % 12;
+    const ring = Math.floor((n - 1) / 12) + 1;
+    const pt = restTorusPoint(n % 12, ring);
+    const tor = cartesianToTorus(pt.x, pt.y, pt.z);
+    restU[i + 1] = tor.u;
+    restV[i + 1] = tor.v;
+  }
+  const ta = [];
+  const tb = [];
+  for (let i = 0; i < primeCount; i++) {
+    const a = primes[i];
+    const b = a + 2;
+    if (b <= p && flags[b]) {
+      ta.push(i + 1);
+      tb.push(primeIndex.get(b));
+    }
+  }
+  twinA = Int32Array.from(ta);
+  twinB = Int32Array.from(tb);
+  twinCount = twinA.length;
+  trailStride = primeCount > 180 ? Math.ceil(primeCount / 160) : 1;
+  const ids = [];
+  for (let i = 1; i < count; i += trailStride) ids.push(i);
+  trailIndex = Int32Array.from(ids);
+  trailCount = trailIndex.length;
+  trailBuf = new Float32Array(Math.max(1, trailCount) * TRAIL_LEN * 3);
+  resetFlow(false);
+  rebuildGraphics();
+  syncHud();
+}
+
+function resetFlow(rebuild) {
+  state.flowTime = 0;
+  trailHead = 0;
+  trailFilled = 0;
+  for (let i = 0; i < nodesN.length; i++) {
+    curU[i] = restU[i];
+    curV[i] = restV[i];
+    curRho[i] = i === 0 ? 0 : TUBE;
+    speed[i] = 0;
+  }
+  writePositions();
+  seedTrails();
+  if (rebuild) {
+    updateDynamicGraphics();
+    syncHud();
+  }
+}
+
+function writePositions() {
+  xyz[0] = 0;
+  xyz[1] = 0;
+  xyz[2] = 0;
+  for (let i = 1; i < nodesN.length; i++) {
+    torusToCartesian(curU[i], curV[i], curRho[i], xyz, i);
+  }
+}
+
+function seedTrails() {
+  for (let t = 0; t < trailCount; t++) {
+    const i = trailIndex[t];
+    for (let k = 0; k < TRAIL_LEN; k++) {
+      const o = (t * TRAIL_LEN + k) * 3;
+      trailBuf[o] = xyz[i * 3];
+      trailBuf[o + 1] = xyz[i * 3 + 1];
+      trailBuf[o + 2] = xyz[i * 3 + 2];
+    }
+  }
+}
+
+function pushTrails() {
+  trailHead = (trailHead + 1) % TRAIL_LEN;
+  if (trailFilled < TRAIL_LEN) trailFilled += 1;
+  for (let t = 0; t < trailCount; t++) {
+    const i = trailIndex[t];
+    const o = (t * TRAIL_LEN + trailHead) * 3;
+    trailBuf[o] = xyz[i * 3];
+    trailBuf[o + 1] = xyz[i * 3 + 1];
+    trailBuf[o + 2] = xyz[i * 3 + 2];
+  }
+}
+
+function stepFlow(dt) {
+  const spin = state.flowSpeed;
+  if (spin <= 0 || dt <= 0) {
+    writePositions();
+    return;
+  }
+  state.flowTime += dt * spin;
+  const core = coreRadius();
+  const gamma = 210 * state.poloidalRoll;
+  const viscDamp = 1 - 0.42 * state.viscosity;
+  const meanOmega = lambOseenOmega(TUBE, gamma, core);
+  for (let i = 1; i < nodesN.length; i++) {
+    const wave = pulseWave(curU[i]);
+    const rho = TUBE * (1 + state.pulseAmp * wave);
+    const swirlMod = 1 + 0.7 * state.pulseAmp * wave;
+    let omega = lambOseenOmega(rho, gamma, core);
+    omega = meanOmega + (omega - meanOmega) * viscDamp;
+    const dv = omega * swirlMod * dt * spin;
+    const pitch = 0.42 + 1.15 * state.corkscrewTwist;
+    const innerBoost = 1 + 0.28 * state.corkscrewTwist * Math.cos(curV[i]);
+    const du = (0.55 * state.corkscrewTwist * innerBoost + pitch * omega * 0.18) * dt * spin;
+    const prevX = xyz[i * 3];
+    const prevY = xyz[i * 3 + 1];
+    const prevZ = xyz[i * 3 + 2];
+    curU[i] = wrapAngle(curU[i] + du);
+    curV[i] = wrapAngle(curV[i] + dv);
+    curRho[i] = rho;
+    torusToCartesian(curU[i], curV[i], curRho[i], xyz, i);
+    const dist = Math.hypot(xyz[i * 3] - prevX, xyz[i * 3 + 1] - prevY, xyz[i * 3 + 2] - prevZ);
+    speed[i] = dist / Math.max(dt, 1e-4);
+  }
+  xyz[0] = 0;
+  xyz[1] = 0;
+  xyz[2] = 0;
+  pushTrails();
+}
+
+function disposeObj(obj) {
+  if (!obj) return;
+  scene.remove(obj);
+  if (obj.geometry) obj.geometry.dispose();
+  if (obj.material && obj.material !== pointsMat && obj.material !== markMat) {
+    if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+    else obj.material.dispose();
+  }
+}
+
+function disposeGroup(group) {
+  if (!group) return;
+  scene.remove(group);
+  group.traverse((child) => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+      else child.material.dispose();
+    }
+  });
+}
+
+function lineResolution() {
+  return {
+    w: Math.max(1, stage.clientWidth),
+    h: Math.max(1, stage.clientHeight)
+  };
+}
+
+function makeFatSegments(positions, color, width, opacity) {
+  const geo = new LineSegmentsGeometry();
+  if (positions.length) geo.setPositions(positions);
+  else geo.setPositions([0, 0, 0, 0, 0, 0]);
+  const mat = new LineMaterial({
+    color,
+    linewidth: width,
+    transparent: true,
+    opacity,
+    depthWrite: false
+  });
+  const res = lineResolution();
+  mat.resolution.set(res.w, res.h);
+  const obj = new LineSegments2(geo, mat);
+  obj.frustumCulled = false;
+  obj.visible = positions.length > 0;
+  scene.add(obj);
+  return obj;
+}
+
+function makeFatLoop(points, color, width, opacity) {
+  const geo = new LineGeometry();
+  if (points.length) geo.setPositions(points);
+  else geo.setPositions([0, 0, 0, 0, 0, 0]);
+  const mat = new LineMaterial({
+    color,
+    linewidth: width,
+    transparent: true,
+    opacity,
+    depthWrite: false
+  });
+  const res = lineResolution();
+  mat.resolution.set(res.w, res.h);
+  const obj = new Line2(geo, mat);
+  obj.frustumCulled = false;
+  obj.computeLineDistances();
+  obj.visible = points.length > 0;
+  scene.add(obj);
+  return obj;
+}
+
+function collectTwinSegs() {
+  const pos = [];
+  for (let i = 0; i < twinCount; i++) {
+    const ia = twinA[i];
+    const ib = twinB[i];
+    pos.push(
+      xyz[ia * 3], xyz[ia * 3 + 1], xyz[ia * 3 + 2],
+      xyz[ib * 3], xyz[ib * 3 + 1], xyz[ib * 3 + 2]
+    );
+  }
+  return pos;
+}
+
+function lerpAngle(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= TWO_PI;
+  while (d < -Math.PI) d += TWO_PI;
+  return a + d * t;
+}
+
+function collectSpokeRibbon(spoke) {
+  const pts = [];
+  let prev = -1;
+  const tmp = new Float64Array(3);
+  const steps = primeCount > 3000 ? 3 : RIBBON_STEPS;
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesSpoke[i] !== spoke) continue;
+    if (prev >= 0) {
+      for (let s = 0; s <= steps; s++) {
+        if (s === 0 && pts.length) continue;
+        const t = s / steps;
+        const u = lerpAngle(curU[prev], curU[i], t);
+        const v = lerpAngle(curV[prev], curV[i], t);
+        const rho = TUBE * (1 + state.pulseAmp * pulseWave(u));
+        torusToCartesian(u, v, rho, tmp, 0);
+        pts.push(tmp[0], tmp[1], tmp[2]);
+      }
+    }
+    prev = i;
+  }
+  return pts;
+}
+
+function maxSpeed() {
+  let m = 1;
+  for (let i = 1; i < speed.length; i++) if (speed[i] > m) m = speed[i];
+  return m;
+}
+
+function trailSegmentCount() {
+  return Math.max(0, trailCount * Math.max(0, TRAIL_LEN - 1));
+}
+
+function makeTrailLines() {
+  const segs = Math.max(1, trailSegmentCount());
+  const pos = new Float32Array(segs * 6);
+  const col = new Float32Array(segs * 6);
+  const geo = new THREE.BufferGeometry();
+  trailPosAttr = new THREE.BufferAttribute(pos, 3);
+  trailColAttr = new THREE.BufferAttribute(col, 3);
+  geo.setAttribute("position", trailPosAttr);
+  geo.setAttribute("color", trailColAttr);
+  const mat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const obj = new THREE.LineSegments(geo, mat);
+  obj.frustumCulled = false;
+  scene.add(obj);
+  return obj;
+}
+
+function fillTrailBuffers() {
+  if (!trailPosAttr || !trailColAttr) return 0;
+  const pos = trailPosAttr.array;
+  const col = trailColAttr.array;
+  const samples = Math.max(1, trailFilled);
+  const sMax = maxSpeed();
+  let w = 0;
+  for (let t = 0; t < trailCount; t++) {
+    const i = trailIndex[t];
+    const rgb = colorFor(nodesN[i], nodesSpoke[i], i, sMax);
+    for (let k = 1; k < TRAIL_LEN; k++) {
+      const live = k < samples;
+      const a = (trailHead - samples + k + TRAIL_LEN * 2) % TRAIL_LEN;
+      const b = (trailHead - samples + k + 1 + TRAIL_LEN * 2) % TRAIL_LEN;
+      const oa = (t * TRAIL_LEN + a) * 3;
+      const ob = (t * TRAIL_LEN + b) * 3;
+      pos[w] = live ? trailBuf[oa] : 0;
+      pos[w + 1] = live ? trailBuf[oa + 1] : 0;
+      pos[w + 2] = live ? trailBuf[oa + 2] : 0;
+      pos[w + 3] = live ? trailBuf[ob] : 0;
+      pos[w + 4] = live ? trailBuf[ob + 1] : 0;
+      pos[w + 5] = live ? trailBuf[ob + 2] : 0;
+      const fadeA = live ? k / samples : 0;
+      const fadeB = live ? (k + 1) / samples : 0;
+      col[w] = rgb.r * fadeA;
+      col[w + 1] = rgb.g * fadeA;
+      col[w + 2] = rgb.b * fadeA;
+      col[w + 3] = rgb.r * fadeB;
+      col[w + 4] = rgb.g * fadeB;
+      col[w + 5] = rgb.b * fadeB;
+      w += 6;
+    }
+  }
+  trailPosAttr.needsUpdate = true;
+  trailColAttr.needsUpdate = true;
+  return w / 3;
+}
+
+function addFrameCircle(group, pts, opacity) {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({
+    color: FRAME_HEX,
+    transparent: true,
+    opacity,
+    depthWrite: false
+  });
+  const line = new THREE.Line(geo, mat);
+  line.frustumCulled = false;
+  group.add(line);
+}
+
+function buildReferenceFrame() {
+  disposeGroup(frameGroup);
+  frameGroup = new THREE.Group();
+  const meridians = 12;
+  const parallels = 8;
+  const segs = 72;
+  for (let m = 0; m < meridians; m++) {
+    const u = (m / meridians) * TWO_PI;
+    const pts = [];
+    for (let s = 0; s <= segs; s++) {
+      const v = (s / segs) * TWO_PI;
+      const tmp = new Float64Array(3);
+      torusToCartesian(u, v, TUBE, tmp, 0);
+      pts.push(new THREE.Vector3(tmp[0], tmp[1], tmp[2]));
+    }
+    addFrameCircle(frameGroup, pts, 0.28);
+  }
+  for (let p = 0; p < parallels; p++) {
+    const v = (p / parallels) * TWO_PI;
+    const pts = [];
+    for (let s = 0; s <= segs; s++) {
+      const u = (s / segs) * TWO_PI;
+      const tmp = new Float64Array(3);
+      torusToCartesian(u, v, TUBE, tmp, 0);
+      pts.push(new THREE.Vector3(tmp[0], tmp[1], tmp[2]));
+    }
+    addFrameCircle(frameGroup, pts, p % 2 === 0 ? 0.34 : 0.2);
+  }
+  const corePts = [];
+  for (let s = 0; s <= 96; s++) {
+    const u = (s / 96) * TWO_PI;
+    corePts.push(new THREE.Vector3(R_MAJOR * Math.cos(u), 0, R_MAJOR * Math.sin(u)));
+  }
+  addFrameCircle(frameGroup, corePts, 0.42);
+  const restPos = [];
+  const restCol = [];
+  for (let i = 1; i < nodesN.length; i++) {
+    const tmp = new Float64Array(3);
+    torusToCartesian(restU[i], restV[i], TUBE, tmp, 0);
+    restPos.push(tmp[0], tmp[1], tmp[2]);
+    restCol.push(0.45, 0.55, 0.68);
+  }
+  if (restPos.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(restPos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(restCol, 3));
+    const mat = new THREE.PointsMaterial({
+      size: Math.max(0.7, defaultNodeSize(primeCount) * 0.7),
+      map: dotTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      sizeAttenuation: true
+    });
+    const ghosts = new THREE.Points(geo, mat);
+    ghosts.frustumCulled = false;
+    frameGroup.add(ghosts);
+  }
+  frameGroup.visible = state.showFrame;
+  scene.add(frameGroup);
+}
+
+function rebuildGraphics() {
+  disposeObj(pointsObj);
+  disposeObj(zeroObj);
+  disposeObj(trailObj);
+  ribbonObjs.forEach((obj) => disposeObj(obj));
+  disposeObj(twinObj);
+  pointsObj = null;
+  zeroObj = null;
+  trailObj = null;
+  ribbonObjs = [];
+  twinObj = null;
+  trailPosAttr = null;
+  trailColAttr = null;
+  buildReferenceFrame();
+  const pCount = Math.max(0, nodesN.length - 1);
+  const pPos = new Float32Array(Math.max(1, pCount) * 3);
+  const pCol = new Float32Array(Math.max(1, pCount) * 3);
+  const sMax = maxSpeed();
+  for (let i = 0; i < pCount; i++) {
+    const idx = i + 1;
+    pPos[i * 3] = xyz[idx * 3];
+    pPos[i * 3 + 1] = xyz[idx * 3 + 1];
+    pPos[i * 3 + 2] = xyz[idx * 3 + 2];
+    const c = colorFor(nodesN[idx], nodesSpoke[idx], idx, sMax);
+    pCol[i * 3] = c.r;
+    pCol[i * 3 + 1] = c.g;
+    pCol[i * 3 + 2] = c.b;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+  pGeo.setDrawRange(0, pCount);
+  pointsObj = new THREE.Points(pGeo, pointsMat);
+  pointsObj.frustumCulled = false;
+  pointsObj.visible = state.showNodes && pCount > 0;
+  scene.add(pointsObj);
+  const zGeo = new THREE.BufferGeometry();
+  zGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
+  const zCol = hexToRgb(NODE0_HEX);
+  zGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([zCol.r, zCol.g, zCol.b]), 3));
+  zeroObj = new THREE.Points(zGeo, markMat);
+  zeroObj.frustumCulled = false;
+  zeroObj.visible = state.showNodes;
+  scene.add(zeroObj);
+  const nodeSize = defaultNodeSize(primeCount);
+  pointsMat.size = Math.max(1.4, nodeSize * 1.85);
+  pointsMat.needsUpdate = true;
+  markMat.size = Math.max(3.2, nodeSize * 2.6);
+  markMat.needsUpdate = true;
+  trailObj = makeTrailLines();
+  [1, 5, 7, 11].forEach((spoke) => {
+    const pts = collectSpokeRibbon(spoke);
+    const ribbon = makeFatLoop(pts.length >= 6 ? pts : [0, 0, 0, 0, 0, 0], SPOKE_HEX[spoke], 1.45, 0.58);
+    ribbon.userData.spoke = spoke;
+    ribbonObjs.push(ribbon);
+  });
+  twinObj = makeFatSegments(collectTwinSegs(), TWIN_HEX, 1.25, 0.62);
+  updateLayerGraphics();
+}
+
+function updateLayerGraphics() {
+  if (trailObj) {
+    fillTrailBuffers();
+    trailObj.visible = state.showTrails && trailFilled > 1;
+  }
+  ribbonObjs.forEach((ribbon) => {
+    const pts = collectSpokeRibbon(ribbon.userData.spoke);
+    if (pts.length >= 6) ribbon.geometry.setPositions(pts);
+    ribbon.visible = state.showTrails && pts.length >= 6;
+  });
+  if (twinObj) {
+    const segs = collectTwinSegs();
+    twinObj.geometry.setPositions(segs.length ? segs : [0, 0, 0, 0, 0, 0]);
+    twinObj.visible = state.twinRungs && segs.length > 0;
+    twinObj.computeLineDistances();
+  }
+  if (frameGroup) frameGroup.visible = state.showFrame;
+  if (pointsObj) pointsObj.visible = state.showNodes;
+  if (zeroObj) zeroObj.visible = state.showNodes;
+}
+
+function updateDynamicGraphics() {
+  const sMax = maxSpeed();
+  if (pointsObj) {
+    const pos = pointsObj.geometry.getAttribute("position");
+    const col = pointsObj.geometry.getAttribute("color");
+    const pCount = nodesN.length - 1;
+    for (let i = 0; i < pCount; i++) {
+      const idx = i + 1;
+      pos.setXYZ(i, xyz[idx * 3], xyz[idx * 3 + 1], xyz[idx * 3 + 2]);
+      const c = colorFor(nodesN[idx], nodesSpoke[idx], idx, sMax);
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+    pointsObj.visible = state.showNodes && pCount > 0;
+  }
+  updateLayerGraphics();
+}
+
+function sceneBounds() {
+  const radius = R_MAJOR + TUBE * (1 + Math.max(state.pulseAmp, 0.18)) + 8;
+  return { cx: 0, cy: 0, cz: 0, radius };
+}
+
+function resetView() {
+  const box = sceneBounds();
+  const vFov = camera.fov * Math.PI / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov * 0.5) * Math.max(camera.aspect, 0.2));
+  const distV = box.radius / Math.sin(vFov * 0.5);
+  const distH = box.radius / Math.sin(hFov * 0.5);
+  const fit = camera.aspect < 0.9 ? 0.9 : 1.08;
+  const dist = Math.max(90, Math.max(distV, distH) * fit);
+  camera.position.set(box.cx + dist * 0.72, box.cy + dist * 0.48, box.cz + dist * 0.86);
+  camera.near = Math.max(0.05, dist / 400);
+  camera.far = dist * 24;
+  camera.updateProjectionMatrix();
+  controls.target.set(box.cx, box.cy, box.cz);
+  controls.update();
+}
+
+function setToggle(btn, on) {
+  btn.classList.toggle("active", on);
+  btn.setAttribute("aria-pressed", String(on));
+}
+
+function syncHud() {
+  document.getElementById("roP").textContent = String(state.p);
+  document.getElementById("roK").textContent = String(primeIndex.get(state.p) || primeCount);
+  document.getElementById("roN").textContent = String(primeCount);
+  document.getElementById("roT").textContent = String(twinCount);
+  document.getElementById("roTime").textContent = state.flowTime.toFixed(2);
+  document.getElementById("speedVal").textContent = state.flowSpeed.toFixed(2);
+  document.getElementById("rollVal").textContent = state.poloidalRoll.toFixed(2);
+  document.getElementById("twistVal").textContent = state.corkscrewTwist.toFixed(2);
+  document.getElementById("ampVal").textContent = state.pulseAmp.toFixed(2);
+  document.getElementById("rateVal").textContent = state.pulseRate.toFixed(2);
+  document.getElementById("viscVal").textContent = state.viscosity.toFixed(2);
+  speedSlider.value = String(state.flowSpeed);
+  rollSlider.value = String(state.poloidalRoll);
+  twistSlider.value = String(state.corkscrewTwist);
+  ampSlider.value = String(state.pulseAmp);
+  rateSlider.value = String(state.pulseRate);
+  viscSlider.value = String(state.viscosity);
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.p) === state.p);
+  });
+  playBtn.textContent = state.playing ? "Pause" : "Play";
+  playBtn.classList.toggle("active", state.playing);
+  playBtn.setAttribute("aria-pressed", String(state.playing));
+  setToggle(document.getElementById("nodesBtn"), state.showNodes);
+  setToggle(document.getElementById("trailsBtn"), state.showTrails);
+  setToggle(document.getElementById("frameBtn"), state.showFrame);
+  setToggle(document.getElementById("twinBtn"), state.twinRungs);
+  setToggle(document.getElementById("velBtn"), state.velocityColor);
+}
+
+function applySeed(p) {
+  rebuildSeed(p);
+  resetView();
+}
+
+function isMobileLayout() {
+  return window.matchMedia("(max-width: 820px)").matches;
+}
+
+function placeChrome() {
+  const mobile = isMobileLayout();
+  const desktopMeta = document.getElementById("desktopMeta");
+  const mobileMeta = document.getElementById("mobileMeta");
+  const presetRow = document.getElementById("presetRow");
+  const readout = document.getElementById("readout");
+  const legend = document.getElementById("legend");
+  if (mobile) {
+    mobileMeta.append(presetRow, readout, legend);
+    panel.classList.remove("collapsed");
+  } else {
+    desktopMeta.append(presetRow, readout, legend);
+  }
+}
+
+function resizeRenderer() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+
+function refreshLineResolution() {
+  const res = lineResolution();
+  ribbonObjs.concat(twinObj).forEach((obj) => {
+    if (obj && obj.material && obj.material.resolution) {
+      obj.material.resolution.set(res.w, res.h);
+    }
+  });
+}
+
+panelBtn.addEventListener("click", () => {
+  if (isMobileLayout()) {
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const open = panel.classList.toggle("collapsed") === false;
+  panelBtn.classList.toggle("active", open);
+  panelBtn.setAttribute("aria-pressed", String(open));
+});
+playBtn.addEventListener("click", () => {
+  state.playing = !state.playing;
+  syncHud();
+});
+document.getElementById("resetFlowBtn").addEventListener("click", () => {
+  resetFlow(true);
+});
+document.getElementById("resetViewBtn").addEventListener("click", resetView);
+document.getElementById("presetRow").addEventListener("click", (event) => {
+  const btn = event.target.closest(".preset-btn");
+  if (!btn) return;
+  applySeed(Number(btn.dataset.p));
+});
+speedSlider.addEventListener("input", () => {
+  state.flowSpeed = Number(speedSlider.value);
+  syncHud();
+});
+rollSlider.addEventListener("input", () => {
+  state.poloidalRoll = Number(rollSlider.value);
+  syncHud();
+});
+twistSlider.addEventListener("input", () => {
+  state.corkscrewTwist = Number(twistSlider.value);
+  syncHud();
+});
+ampSlider.addEventListener("input", () => {
+  state.pulseAmp = Number(ampSlider.value);
+  syncHud();
+});
+rateSlider.addEventListener("input", () => {
+  state.pulseRate = Number(rateSlider.value);
+  syncHud();
+});
+viscSlider.addEventListener("input", () => {
+  state.viscosity = Number(viscSlider.value);
+  syncHud();
+});
+function bindToggle(btn, key, layersOnly) {
+  btn.addEventListener("click", () => {
+    state[key] = !state[key];
+    if (layersOnly) updateLayerGraphics();
+    else {
+      if (pointsObj) pointsObj.visible = state.showNodes;
+      if (zeroObj) zeroObj.visible = state.showNodes;
+      updateDynamicGraphics();
+    }
+    syncHud();
+  });
+}
+bindToggle(document.getElementById("nodesBtn"), "showNodes", false);
+bindToggle(document.getElementById("trailsBtn"), "showTrails", true);
+bindToggle(document.getElementById("frameBtn"), "showFrame", true);
+bindToggle(document.getElementById("twinBtn"), "twinRungs", true);
+bindToggle(document.getElementById("velBtn"), "velocityColor", false);
+
+window.addEventListener("resize", () => {
+  placeChrome();
+  resizeRenderer();
+  refreshLineResolution();
+});
+
+window.VortexCorkscrewTorus = {
+  ready: false,
+  getState() {
+    return {
+      p: state.p,
+      primeCount,
+      twinRungCount: twinCount,
+      playing: state.playing,
+      flowTime: state.flowTime,
+      flowSpeed: state.flowSpeed,
+      poloidalRoll: state.poloidalRoll,
+      corkscrewTwist: state.corkscrewTwist,
+      pulseAmp: state.pulseAmp,
+      pulseRate: state.pulseRate,
+      viscosity: state.viscosity,
+      showNodes: state.showNodes,
+      showTrails: state.showTrails,
+      showFrame: state.showFrame,
+      twinRungs: state.twinRungs,
+      velocityColor: state.velocityColor,
+      sample: primeCount > 0 ? [xyz[3], xyz[4], xyz[5]] : [0, 0, 0],
+      polarLock: [xyz[0], xyz[1], xyz[2]]
+    };
+  }
+};
+
+placeChrome();
+resizeRenderer();
+rebuildSeed(DEFAULT_P);
+resetView();
+window.VortexCorkscrewTorus.ready = true;
+
+function frame(now) {
+  const t = now || 0;
+  const raw = lastFrameMs ? (t - lastFrameMs) / 1000 : 0;
+  lastFrameMs = t;
+  if (state.playing && raw > 0) {
+    let remain = Math.min(0.5, raw);
+    while (remain > 0) {
+      const step = Math.min(0.0167, remain);
+      stepFlow(step);
+      remain -= step;
+    }
+    updateDynamicGraphics();
+    hudTick += Math.min(0.5, raw);
+    if (hudTick > 0.12) {
+      hudTick = 0;
+      document.getElementById("roTime").textContent = state.flowTime.toFixed(2);
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
