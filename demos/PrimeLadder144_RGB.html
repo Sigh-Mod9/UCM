@@ -216,7 +216,7 @@
       PRIME LADDER 144
       <span class="badge">RGB · #144</span>
     </div>
-    <div class="subtitle">12-spoke clock · split at 1 · rings stack through 827</div>
+    <div class="subtitle">Zero-Ring 12-spoke clock · Ring 0 holds only 0 · split at 1 · rings stack through 827</div>
     <div class="legend">
       <span><i class="dot" style="background:#f8fafc"></i>1 split</span>
       <span><i class="dot" style="background:#3b82f6"></i>Even</span>
@@ -227,7 +227,7 @@
 </div>
 
 <div class="hud-bottom">
-  <div class="readout" id="readout">0 · ring 0 · spoke 0 · #0</div>
+  <div class="readout" id="readout">0 · ring 0 · spoke 12 · #0</div>
   <div class="controls">
     <input id="nSlider" type="range" min="0" max="827" step="1" value="0" aria-label="Integer 0 to 827" />
     <div class="btn-row">
@@ -301,6 +301,15 @@
     return "red";
   }
 
+  function ringOf(n) {
+    if (n <= 0) return 0;
+    return Math.ceil(n / MOD);
+  }
+
+  function spokeOf(n) {
+    return n % MOD || 12;
+  }
+
   const nodes = new Array(END_N + 1);
   const edgesBy = { white: [], blue: [], green: [], red: [] };
   const nodesBy = { origin: [0], white: [1], blue: [], green: [], red: [] };
@@ -310,11 +319,11 @@
   const lastRed = new Int16Array(END_N + 1);
   const counts = { blue: 0, green: 0, red: 0, white: 0, oddComposite: 0 };
 
-  nodes[0] = { n: 0, ring: 0, spoke: 0, strand: "origin", k: 0 };
+  nodes[0] = { n: 0, ring: 0, spoke: 12, strand: "origin", k: 0 };
   for (let n = 1; n <= END_N; n++) {
     const strand = strandOf(n);
-    const ring = Math.floor(n / MOD);
-    const spoke = n % MOD;
+    const ring = ringOf(n);
+    const spoke = spokeOf(n);
     nodes[n] = { n, ring, spoke, strand, k: primeIndex[n] || 0 };
     if (n === 1) {
       counts.white = 1;
@@ -343,7 +352,8 @@
 
   function xyz(n) {
     const node = nodes[n];
-    const ang = node.spoke * Math.PI / 6;
+    const spoke = node.spoke === 12 ? 0 : node.spoke;
+    const ang = spoke * Math.PI / 6;
     return {
       x: Math.sin(ang) * RADIUS,
       y: node.ring * DZ,
@@ -444,7 +454,7 @@
   }
 
   function targetCamera(n) {
-    const ring = Math.floor(Math.max(0, n) / MOD);
+    const ring = ringOf(n);
     const tower = ring * DZ;
     if (!userOrbit && Math.abs(pitch - TOP_PITCH) < 0.02) {
       lookY += ((ring * DZ) - lookY) * 0.12;
@@ -568,7 +578,7 @@
     for (let i = 0; i < specs.length; i++) {
       const spec = specs[i];
       if (n < spec.minN || !spec.last) continue;
-      const spoke = nodes[spec.last].spoke;
+      const spoke = nodes[spec.last].spoke === 12 ? 0 : nodes[spec.last].spoke;
       const ang = spoke * Math.PI / 6;
       const hand = HANDS[spec.strand];
       const tip = project(Math.sin(ang) * hand.len, y, -Math.cos(ang) * hand.len);

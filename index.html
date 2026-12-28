@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UCM Demo Gallery — Base-9 Geometric Origin</title>
-  <meta name="description" content="The Universal Constant Model. A primal geometry of Mod-9 (3–6–9) cycles and the Base-12 clock—formalized in Lean 4 and explored through live harmonic and toroidal visualizers.">
+  <title>UCM Hub — Under Maintenance</title>
+  <meta name="description" content="The Universal Constant Model hub is under maintenance. Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
   <link rel="canonical" href="https://sigh-mod9.github.io/UCM/">
-  <meta property="og:title" content="UCM Demo Gallery — Base-9 Geometric Origin">
-  <meta property="og:description" content="The Universal Constant Model. A primal geometry of Mod-9 (3–6–9) cycles and the Base-12 clock—formalized in Lean 4 and explored through live harmonic and toroidal visualizers.">
+  <meta property="og:title" content="UCM Hub — Under Maintenance">
+  <meta property="og:description" content="Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sigh-mod9.github.io/UCM/">
   <meta property="og:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="UCM gallery preview showing a toroidal standing wave, harmonic wheel, D-centered 3-octave harmony wheel, and 3D helix.">
+  <meta property="og:image:alt" content="Universal Constant Model hub, currently under maintenance.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="UCM Demo Gallery — Base-9 Geometric Origin">
-  <meta name="twitter:description" content="The Universal Constant Model. A primal geometry of Mod-9 (3–6–9) cycles and the Base-12 clock—formalized in Lean 4 and explored through live harmonic and toroidal visualizers.">
+  <meta name="twitter:title" content="UCM Hub — Under Maintenance">
+  <meta name="twitter:description" content="Someone dropped Spoke 12 to zero and the torus folded inside out. Recalibrating the 12-spoke clock and rounding up loose primes. Back shortly.">
   <meta name="twitter:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050811'/%3E%3Ccircle cx='16' cy='16' r='11.2' fill='none' stroke='%2338bdf8' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2.1' fill='%23f5b041'/%3E%3Cg fill='%2338bdf8'%3E%3Ccircle cx='16' cy='5.4' r='1.35'/%3E%3Ccircle cx='24.7' cy='10.2' r='1.35'/%3E%3Ccircle cx='24.7' cy='21.8' r='1.35'/%3E%3Ccircle cx='16' cy='26.6' r='1.35'/%3E%3Ccircle cx='7.3' cy='21.8' r='1.35'/%3E%3Ccircle cx='7.3' cy='10.2' r='1.35'/%3E%3C/g%3E%3Cg fill='%23f5b041'%3E%3Ccircle cx='21.5' cy='6.9' r='1.15'/%3E%3Ccircle cx='26.6' cy='16' r='1.15'/%3E%3Ccircle cx='10.5' cy='25.1' r='1.15'/%3E%3C/g%3E%3C/svg%3E">
   <style>
     :root {
@@ -29,1085 +30,183 @@
       --muted: #94a3b8;
       --cyan: #38bdf8;
       --gold: #f5b041;
-      --max: 1120px;
+      --stripe: #f59e0b;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html, body { min-height: 100%; }
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.12), transparent 42%),
+        radial-gradient(circle at 80% 88%, rgba(245, 176, 65, 0.08), transparent 36%),
+        var(--bg);
       color: var(--text);
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       line-height: 1.5;
     }
-    a { color: var(--cyan); }
-    a:hover { color: #7dd3fc; }
-    .wrap { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
-    header {
-      border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #0b1220 0%, var(--bg) 100%);
-      padding: 28px 0 22px;
+    .sign {
+      width: min(560px, 100%);
+      background: linear-gradient(180deg, #10192b 0%, var(--panel) 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(2, 6, 16, 0.55);
+      overflow: hidden;
+      text-align: center;
     }
+    .tape {
+      height: 14px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--stripe) 0 12px,
+        #111827 12px 24px
+      );
+    }
+    .inner { padding: 28px 28px 30px; }
     .kicker {
-      margin: 0 0 8px;
+      margin: 0 0 18px;
       color: var(--gold);
-      font-size: 0.78rem;
-      letter-spacing: 0.12em;
+      font-size: 0.76rem;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       font-weight: 700;
+    }
+    .badge {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      margin: 0 auto 20px;
+    }
+    .clock {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .cone {
+      position: absolute;
+      right: -6px;
+      bottom: 4px;
+      width: 46px;
+      height: 52px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 176, 65, 0.45);
+      background: rgba(245, 176, 65, 0.12);
+      color: #fde68a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 0 rgba(245, 176, 65, 0.7);
+      animation: pulse 1.8s ease-out infinite;
     }
     h1 {
-      margin: 0 0 10px;
-      font-size: clamp(1.45rem, 3vw, 2.1rem);
-      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+      font-size: clamp(1.7rem, 5vw, 2.25rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
     }
     .lede {
-      margin: 0 0 18px;
-      max-width: 68ch;
+      margin: 0 auto 18px;
+      max-width: 38ch;
       color: var(--muted);
+      font-size: 1.02rem;
     }
-    .top-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .top-links a, .filters button {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-    .top-links a.primary {
-      background: var(--cyan);
-      color: #041018;
-      border-color: var(--cyan);
-    }
-    .card {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      text-decoration: none;
-      color: inherit;
-      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-    }
-    .card:hover, .card:focus-visible {
-      border-color: var(--cyan);
-      outline: none;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(8, 18, 36, 0.45);
-    }
-    .card:focus-visible {
-      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
-    }
-    .thumb {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      background: #070b14;
-      border-bottom: 1px solid var(--border);
-      transition: transform 0.28s ease, filter 0.28s ease;
-    }
-    .card:hover .thumb, .card:focus-visible .thumb {
-      transform: scale(1.035);
-      filter: saturate(1.08);
-    }
-    .card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 14px 16px 16px;
-      flex: 1;
-    }
-    .toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: rgba(5, 8, 17, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-    }
-    .toolbar-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filters button {
-      cursor: pointer;
-      font: inherit;
-    }
-    .filters button[aria-pressed="true"] {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-    .search {
-      flex: 1 1 220px;
-      max-width: 320px;
-    }
-    .search input {
-      width: 100%;
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font: inherit;
-    }
-    main { padding: 22px 0 48px; }
-    section { margin: 0 0 28px; }
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #cbd5e1;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 12px;
-    }
-    .card { min-height: 0; }
-    .card[hidden], section[hidden] { display: none; }
-    .featured { margin: 0 0 28px; }
-    .featured-card {
-      display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.9fr);
-      align-items: stretch;
-      border-color: rgba(56, 189, 248, 0.38);
-      box-shadow: 0 12px 32px rgba(8, 18, 36, 0.38);
-    }
-    .featured-card .thumb {
-      height: 100%;
-      min-height: 260px;
-      aspect-ratio: auto;
-      border-bottom: none;
-      border-right: 1px solid var(--border);
-    }
-    .featured-body {
-      justify-content: center;
-      gap: 10px;
-      padding: 22px 22px 24px;
-    }
-    .featured-card h2 {
+    .note {
       margin: 0;
-      font-size: clamp(1.25rem, 2.4vw, 1.7rem);
-      letter-spacing: -0.02em;
-      text-transform: none;
-      color: var(--text);
-      line-height: 1.25;
-    }
-    .featured-cta {
-      display: inline-flex;
-      align-items: center;
-      align-self: flex-start;
-      margin-top: 4px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: var(--cyan);
-      color: #041018;
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
-    .featured-card:hover .featured-cta,
-    .featured-card:focus-visible .featured-cta {
-      background: #7dd3fc;
-    }
-    .card h3 {
-      margin: 0;
-      font-size: 1rem;
-      line-height: 1.3;
-    }
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-      flex: 1;
-    }
-    .featured-card .featured-kicker {
-      margin: 0;
-      color: var(--gold);
-      font-size: 0.74rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      font-weight: 700;
-      flex: 0;
-    }
-    .featured-card p {
-      font-size: 0.98rem;
-      line-height: 1.55;
-    }
-    .file {
-      color: #64748b;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.75rem;
-      word-break: break-all;
-    }
-    .empty {
-      display: none;
-      color: var(--muted);
-      padding: 24px 0;
-    }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 18px 0 28px;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-    @media (max-width: 800px) {
-      .featured-card {
-        grid-template-columns: 1fr;
-      }
-      .featured-card .thumb {
-        min-height: 0;
-        aspect-ratio: 16 / 9;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-      }
-    }
-    @media (max-width: 640px) {
-      .wrap { width: min(var(--max), calc(100% - 20px)); }
-      header { padding-top: 20px; }
-      .search { max-width: none; flex-basis: 100%; }
-      .featured-body { padding: 16px 16px 18px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .card, .thumb { transition: none; }
-      .card:hover { transform: none; }
-      .card:hover .thumb { transform: none; }
-      .featured-card:hover { transform: none; }
-      .diagram-card { transition: none; }
-      .diagram-card:hover { transform: none; }
-      .ai-diagram-card { transition: none; }
-      .ai-diagram-card:hover { transform: none; }
-    }
-
-    .diagrams { padding: 8px 0 12px; scroll-margin-top: 160px; }
-    .diagrams[hidden] { display: none; }
-    .diagrams-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px 16px;
-      margin-bottom: 12px;
-    }
-    .diagrams-head p { margin: 0; color: var(--muted); font-size: 0.92rem; }
-    .diagram-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-    }
-    .diagram-card {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding: 0;
-      text-align: left;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      color: inherit;
-      cursor: zoom-in;
-      font: inherit;
-      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-    }
-    .diagram-card:hover, .diagram-card:focus-visible {
-      border-color: var(--cyan);
-      outline: none;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(8, 18, 36, 0.45);
-    }
-    .diagram-card:focus-visible {
-      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
-    }
-    .diagram-card[hidden] { display: none; }
-    .diagram-card img {
-      display: block;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      background: #0a0f18;
-      border-bottom: 1px solid var(--border);
-    }
-    .diagram-caption {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 12px 14px 14px;
-    }
-    .diagram-caption strong { font-size: 0.95rem; line-height: 1.3; }
-    .diagram-caption span { color: var(--muted); font-size: 0.84rem; }
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      background: rgba(3, 6, 12, 0.88);
-    }
-    .lightbox.open { display: flex; }
-    .lightbox-panel {
-      width: min(1080px, 100%);
-      max-height: calc(100vh - 36px);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .lightbox-stage {
-      position: relative;
-      display: grid;
-      place-items: center;
-      min-height: 0;
-      flex: 1;
-    }
-    .lightbox-stage img {
-      max-width: 100%;
-      max-height: calc(100vh - 150px);
-      object-fit: contain;
-      background: #070b14;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
-    .lightbox-bar, .lightbox-nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .lightbox-bar { justify-content: space-between; }
-    .lightbox-nav { justify-content: center; }
-    .lightbox button, .lightbox a.orig {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      text-decoration: none;
-      font: inherit;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .lightbox button:hover, .lightbox a.orig:hover,
-    .lightbox button:focus-visible, .lightbox a.orig:focus-visible {
-      border-color: var(--cyan);
-      color: var(--cyan);
-      outline: none;
-    }
-    .lightbox-count { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .lightbox-title { margin: 0; font-size: 0.95rem; }
-    .ai-diagrams { padding: 8px 0 12px; scroll-margin-top: 160px; }
-    .ai-diagrams[hidden] { display: none; }
-    .ai-disclaimer {
-      margin: 0 0 16px;
       padding: 14px 16px;
-      border: 1px solid rgba(245, 176, 65, 0.55);
-      background: linear-gradient(180deg, rgba(245, 176, 65, 0.16), rgba(245, 176, 65, 0.08));
-      border-radius: 12px;
-      color: #fde68a;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: #cbd5e1;
       font-size: 0.95rem;
-      line-height: 1.5;
     }
-    .ai-disclaimer strong {
+    .note strong {
       display: block;
       margin-bottom: 4px;
-      color: var(--gold);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      color: var(--cyan);
       font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
     }
-    .ai-disclaimer a { color: #fde68a; text-decoration: underline; }
-    .ai-disclaimer a:hover { color: #fff7d6; }
-    .ai-diagram-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 12px;
+    .foot {
+      margin: 18px 0 0;
+      color: #64748b;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
     }
-    .ai-diagram-card {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding: 0;
-      text-align: left;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      color: inherit;
-      cursor: zoom-in;
-      font: inherit;
-      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 176, 65, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(245, 176, 65, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 176, 65, 0); }
     }
-    .ai-diagram-card:hover, .ai-diagram-card:focus-visible {
-      border-color: var(--cyan);
-      outline: none;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(8, 18, 36, 0.45);
+    @media (max-width: 480px) {
+      body { padding: 16px 12px; }
+      .inner { padding: 22px 18px 24px; }
+      .badge { width: 142px; height: 142px; margin-bottom: 16px; }
+      .lede { font-size: 0.98rem; }
     }
-    .ai-diagram-card:focus-visible {
-      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
-    }
-    .ai-diagram-card[hidden] { display: none; }
-    .ai-diagram-card strong {
-      display: block;
-      padding: 12px 14px 10px;
-      font-size: 0.95rem;
-      line-height: 1.3;
-    }
-    .ai-diagram-card img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 3 / 4;
-      object-fit: contain;
-      background: #070b14;
-      border-top: 1px solid var(--border);
-    }
-    @media (max-width: 640px) {
-      .diagram-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ai-diagram-grid { grid-template-columns: 1fr; }
-      .diagrams, .ai-diagrams { scroll-margin-top: 260px; }
-      .lightbox { padding: 10px; }
-      .lightbox-stage img { max-height: calc(100vh - 190px); }
+    @media (prefers-reduced-motion: reduce) {
+      .dot { animation: none; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap">
+  <main class="sign" role="status" aria-live="polite">
+    <div class="tape" aria-hidden="true"></div>
+    <div class="inner">
       <p class="kicker">Sigh-Mod9 / UCM</p>
-      <h1>Universal Constant Model</h1>
-      <p class="lede">A primal geometry of Mod-9 (3–6–9) cycles and the Base-12 clock—formalized in Lean 4 and explored through 19 live harmonic and toroidal visualizers, 20 hand-drawn diagrams, and 10 AI-generated diagrams.</p>
-      <nav class="top-links" aria-label="Project links">
-        <a class="primary" href="https://github.com/Sigh-Mod9/UCM#readme">GitHub &amp; README</a>
-        <a href="https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean">Verify Lean live</a>
-        <a href="lean/Base9GeometricOrigin_v4.lean">Newest Lean 4 file</a>
-      </nav>
+      <div class="badge" aria-hidden="true">
+        <svg class="clock" viewBox="0 0 168 168">
+          <circle cx="84" cy="84" r="78" fill="#0a1220" stroke="#1e293b" stroke-width="2"></circle>
+          <circle cx="84" cy="84" r="64" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.85"></circle>
+          <g stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" opacity="0.7">
+            <line x1="84" y1="22" x2="84" y2="34"></line>
+            <line x1="115" y1="30.3" x2="109" y2="40.7"></line>
+            <line x1="137.7" y1="53" x2="127.3" y2="59"></line>
+            <line x1="146" y1="84" x2="134" y2="84"></line>
+            <line x1="137.7" y1="115" x2="127.3" y2="109"></line>
+            <line x1="115" y1="137.7" x2="109" y2="127.3"></line>
+            <line x1="53" y1="137.7" x2="59" y2="127.3"></line>
+            <line x1="30.3" y1="115" x2="40.7" y2="109"></line>
+            <line x1="22" y1="84" x2="34" y2="84"></line>
+            <line x1="30.3" y1="53" x2="40.7" y2="59"></line>
+            <line x1="53" y1="30.3" x2="59" y2="40.7"></line>
+          </g>
+          <line x1="84" y1="146" x2="84" y2="118" stroke="#f5b041" stroke-width="2.4" stroke-linecap="round"></line>
+          <circle cx="84" cy="84" r="7" fill="#050811" stroke="#f5b041" stroke-width="2"></circle>
+          <circle cx="84" cy="84" r="2.4" fill="#f5b041"></circle>
+          <text x="84" y="158" text-anchor="middle" fill="#f5b041" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700">12</text>
+        </svg>
+        <svg class="cone" viewBox="0 0 46 52">
+          <polygon points="23,4 42,40 4,40" fill="#f5b041"></polygon>
+          <rect x="8" y="18" width="30" height="5" fill="#111827"></rect>
+          <rect x="6" y="28" width="34" height="5" fill="#111827"></rect>
+          <rect x="2" y="40" width="42" height="7" rx="2" fill="#cbd5e1"></rect>
+        </svg>
+      </div>
+      <p class="status"><span class="dot"></span>Under Maintenance</p>
+      <h1>The torus folded inside out.</h1>
+      <p class="lede">Someone dropped Spoke 12 to zero, Ring 0 called an emergency meeting, and the 12-spoke clock is currently a very expensive paperweight.</p>
+      <p class="note"><strong>Shop floor report</strong>Recalibrating the 12-spoke clock and rounding up loose primes. The models are off the wall until the geometry remembers which way is out. Back shortly.</p>
+      <p class="foot">Universal Constant Model · hub closed for recalibration</p>
     </div>
-  </header>
-
-  <div class="toolbar">
-    <div class="wrap toolbar-row">
-      <div class="filters" role="group" aria-label="Filter gallery">
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="audio" aria-pressed="false">Audio &amp; Synths</button>
-        <button type="button" data-filter="helix" aria-pressed="false">3D Helices &amp; Tori</button>
-        <button type="button" data-filter="wheel" aria-pressed="false">Harmonic Wheels &amp; Cymatics</button>
-        <button type="button" data-filter="diagrams" aria-pressed="false">Hand-Drawn Diagrams</button>
-        <button type="button" data-filter="ai-diagrams" aria-pressed="false">AI Diagrams</button>
-      </div>
-      <label class="search">
-        <span class="file">Search gallery</span>
-        <input id="q" type="search" placeholder="Title, description, or filename" autocomplete="off">
-      </label>
-    </div>
-  </div>
-
-  <main class="wrap" id="catalog">
-    <section class="featured" data-group="helix" aria-labelledby="featured-heading">
-      <a class="card featured-card" href="demos/Mod12PrimeEvenTorus_777.html" data-search="featured model mod-12 prime-even torus 777 merge helical twist poloidal shell interior dots lines core geometry zero-ring ring 0 spoke-12 p+1 polar lock">
-        <img class="thumb" src="docs/previews/Mod12PrimeEvenTorus_777.webp" alt="Preview of the Mod-12 Prime–Even Torus featured model" width="800" height="450" decoding="async">
-        <div class="card-body featured-body">
-          <p class="featured-kicker">Featured model</p>
-          <h2 id="featured-heading">Mod-12 Prime–Even Torus</h2>
-          <p>Straight #1 → #777 Mod-12 prime–even ladder on canonical Zero-Ring indexing: Ring 0 holds only 0, and ring(n) = ceil(n / 12). Merge keeps 5903 on spoke 11, drops spoke-12 node 5904 (p + 1) to the origin, and locks Ring 0’s 0 onto that center.</p>
-          <span class="file">demos/Mod12PrimeEvenTorus_777.html</span>
-          <span class="featured-cta">Open featured model</span>
-        </div>
-      </a>
-    </section>
-
-    <section data-group="audio">
-      <h2>Audio &amp; Synths (3)</h2>
-      <div class="grid">
-        <a class="card" href="demos/Geoctave.html" data-search="12-spoke d-centered 3-octave geometric harmony wheel chords">
-          <img class="thumb" src="docs/previews/Geoctave.webp" alt="Preview of the D-centered 3-octave harmony wheel" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>D-Centered 3-Octave Harmony Wheel</h3>
-            <p>Geometric chord wheel centered on D, with triad-to-hexagon shapes, mirror inversion, and strike playback.</p>
-            <span class="file">demos/Geoctave.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/mod9-polyrhythm-sequencer-v2.html" data-search="mod-9 geometric polyrhythm sequencer v2 phase offset drums kick snare hat">
-          <img class="thumb" src="docs/previews/mod9-polyrhythm-sequencer-v2.webp" alt="Preview of the Mod-9 polyrhythm sequencer v2" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-9 Polyrhythm Sequencer v2</h3>
-            <p>9-spoke Mod-9 drum sequencer with counter-rotating polygons and per-ring phase-offset sliders for shifting kick, snare, and hat gates.</p>
-            <span class="file">demos/mod9-polyrhythm-sequencer-v2.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Mod9-synth.html" data-search="mod-12 prime heartbeat synthesizer d3 sine d2 kick 120 bpm zmod 12">
-          <img class="thumb" src="docs/previews/Mod9-synth.webp" alt="Preview of the Mod-12 prime and heartbeat synthesizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-12 Prime &amp; Heartbeat Synthesizer</h3>
-            <p>Dual-channel synth: Channel A is a pure D3 sine, Channel B a mirrored D2 kick heartbeat, looping 6.0s at 120 BPM.</p>
-            <span class="file">demos/Mod9-synth.html</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section data-group="helix">
-      <h2>3D Helices &amp; Tori (12)</h2>
-      <div class="grid">
-        <a class="card" href="demos/HelicalPeriodicSpiral_3D_9Octaves.html" data-search="3d helical periodic spiral 9 octaves 108 nodes">
-          <img class="thumb" src="docs/previews/HelicalPeriodicSpiral_3D_9Octaves.webp" alt="Preview of the 3D helical periodic spiral across 9 octaves" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>3D Helical Periodic Spiral (9 Octaves)</h3>
-            <p>Rotatable 9-octave helix of 108 nodes. Drag to orbit, tap a node to play, and step through the spiral.</p>
-            <span class="file">demos/HelicalPeriodicSpiral_3D_9Octaves.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/TwistedMod12PrimeHelix_2000Rings.html" data-search="mod-12 fractal prime-even ladder 777 primes even shell 11/12 folds helical twist both view s0 stem">
-          <img class="thumb" src="docs/previews/TwistedMod12PrimeHelix_2000Rings.webp" alt="Preview of the Mod-12 fractal prime-even ladder" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-12 Fractal Prime–Even Ladder</h3>
-            <p>Prime–even double helix from 0 on S0 to 1 on S1, then an outer even shell around a 4-spoke prime core through #777, with three 11/12 fractal folds.</p>
-            <span class="file">demos/TwistedMod12PrimeHelix_2000Rings.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/PrimeLadder144_RGB.html" data-search="prime ladder 144 rgb 12-spoke clock even odd composite dipole 827 blue green red split at 1">
-          <img class="thumb" src="docs/previews/PrimeLadder144_RGB.webp" alt="Preview of the Prime Ladder 144 RGB clock tower" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Prime Ladder 144 RGB</h3>
-            <p>12-spoke clock that splits at 1 into blue even, green odd-placeholder, and red prime strands, stacking one ring per lap through the 144th prime, 827.</p>
-            <span class="file">demos/PrimeLadder144_RGB.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Mod12Clock3Hands137.html" data-search="3-hand mod-12 clock 33-prime ladder 137 rgb red prime green even blue odd hands lines rungs spokes">
-          <img class="thumb" src="docs/previews/Mod12Clock3Hands137.webp" alt="Preview of the 3-hand Mod-12 clock and 33-prime ladder" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>3-Hand Mod-12 Clock &amp; 33-Prime Ladder</h3>
-            <p>RGB clock with red prime, green even, and blue odd hands from n = 0 to 137. Ring 0 holds only 0 on spoke 12; ring(n) = ceil(n / 12) stacks the ladder through the 33rd prime.</p>
-            <span class="file">demos/Mod12Clock3Hands137.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Mod12PrimeEvenTorus_35423.html" data-search="mod-12 prime-even torus 35423 3773 merge zero-ring spoke-12 p+1 polar lock">
-          <img class="thumb" src="docs/previews/Mod12PrimeEvenTorus_35423.webp" alt="Preview of the Mod-12 Prime–Even Torus through 35423" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-12 Prime–Even Torus (#3773)</h3>
-            <p>Straight #1 → #3773 ladder on Zero-Ring indexing. Merge keeps 35423 on spoke 11, drops spoke-12 node 35424 (p + 1) to the origin, and locks Ring 0’s 0 onto that center.</p>
-            <span class="file">demos/Mod12PrimeEvenTorus_35423.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Spoke11SeedTorus.html" data-search="spoke-11 seed to torus primes only mod-12 polar lock 5903 35423 100019 torus bend poloidal twin rungs zero-ring p+1">
-          <img class="thumb" src="docs/previews/Spoke11SeedTorus.webp" alt="Preview of the Spoke-11 Seed-to-Torus visualizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Spoke-11 Seed-to-Torus</h3>
-            <p>Primes-only Mod-12 ladder on Zero-Ring indexing. Every prime stays on spokes 1, 5, 7, 11; closing spoke-12 node p + 1 drops to the origin and Ring 0’s 0 locks onto it. Presets 71, 5903, 35423, 100019, with Torus Bend, poloidal loops, twist, and a log scrubber.</p>
-            <span class="file">demos/Spoke11SeedTorus.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/VortexCorkscrewTorus.html" data-search="vortex corkscrew torus phase 2 mod-12 prime pulsing poloidal roll lamb-oseen twin rungs 71 5903 35423 100019">
-          <img class="thumb" src="docs/previews/VortexCorkscrewTorus.webp" alt="Preview of the Vortex Corkscrew Torus visualizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Vortex Corkscrew Torus</h3>
-            <p>Zero-Ring Mod-12 prime torus with Spoke-12 p + 1 Polar Lock, drawn in a pulsing vortex-ring field: poloidal roll, corkscrew, and traveling radial pulse. Closures 71, 5903, 35423, 100019. Flow imagery is a visual metaphor.</p>
-            <span class="file">demos/VortexCorkscrewTorus.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/RecursiveSeedZoomTorus.html" data-search="recursive center seed zoom torus nested sphere twist poloidal 5903 777 primes 492 rings dive origin 0">
-          <img class="thumb" src="docs/previews/RecursiveSeedZoomTorus.webp" alt="Preview of the Recursive Center-Seed Zoom Torus visualizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Recursive Center-Seed Zoom Torus</h3>
-            <p>Start at the 777-prime near-spherical Mod-12 torus. Ring 0 holds only 0; Polar Lock seats p + 1 at the center while 5903 stays on spoke 11. Dive zooms sphere-to-sphere into the tiny central sphere-torus, stepping toward origin 0.</p>
-            <span class="file">demos/RecursiveSeedZoomTorus.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/ToroidalPrimeStandingWave_3D.html" data-search="3d toroidal prime standing wave mod-12 twin chords">
-          <img class="thumb" src="docs/previews/ToroidalPrimeStandingWave_3D.webp" alt="Preview of the 3D toroidal prime standing wave" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>3D Toroidal Prime Standing Wave</h3>
-            <p>Mod-12 prime strands wrapped on a torus, with twin chords, harmonic-turn telemetry, and a 120° spin lock.</p>
-            <span class="file">demos/ToroidalPrimeStandingWave_3D.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/StrobeOscillatorStandingWave.html" data-search="mod-12 strobe oscillator standing-wave torus 0 limit">
-          <img class="thumb" src="docs/previews/StrobeOscillatorStandingWave.webp" alt="Preview of the strobe oscillator and standing-wave torus" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Strobe Oscillator &amp; Standing-Wave Torus</h3>
-            <p>Mod-12 0 ↔ Limit strobe with a C∞ breathing envelope, 9-strata expansion, and a luminous persistence field.</p>
-            <span class="file">demos/StrobeOscillatorStandingWave.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Mod12TorusTrigChords.html" data-search="mod-12 torus trig chords spoke angle sine cosine chord 1 7 2 3">
-          <img class="thumb" src="docs/previews/Mod12TorusTrigChords.webp" alt="Preview of the Mod-12 torus trig chords visualizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-12 Torus Trig Chords</h3>
-            <p>Closed 12-spoke torus. Tap two nodes to draw the chord and read the spoke angle, sine, cosine, and chord length.</p>
-            <span class="file">demos/Mod12TorusTrigChords.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/ToroidalClosureInnerVortex.html" data-search="toroidal closure inner vortex mod-12 base-9 fencepost 120 spine">
-          <img class="thumb" src="docs/previews/ToroidalClosureInnerVortex.webp" alt="Preview of the toroidal closure and inner vortex visualizer" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Toroidal Closure &amp; Inner Vortex</h3>
-            <p>Mod-12 helical strands on the four prime spokes, a 120° tri-phasic spine, and an inner-vortex particle field. The vortex reading is a visual metaphor.</p>
-            <span class="file">demos/ToroidalClosureInnerVortex.html</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section data-group="wheel">
-      <h2>Harmonic Wheels &amp; Cymatics (3)</h2>
-      <div class="grid">
-        <a class="card" href="demos/HarmonicPeriodicWheel_2D_9Octaves.html" data-search="harmonic periodic wheel 9 octaves 2d 108 nodes">
-          <img class="thumb" src="docs/previews/HarmonicPeriodicWheel_2D_9Octaves.webp" alt="Preview of the 2D harmonic periodic wheel across 9 octaves" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Harmonic Periodic Wheel — 9 Octaves (2D)</h3>
-            <p>12-spoke D-axis wheel mapping 108 nodes from hydrogen outward, with family labels and stepwise playback.</p>
-            <span class="file">demos/HarmonicPeriodicWheel_2D_9Octaves.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Cube.html" data-search="mod-9 perfect cymatic cube standing wave">
-          <img class="thumb" src="docs/previews/Cube.webp" alt="Preview of the Mod-9 perfect cymatic cube" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-9 Perfect Cymatic Cube</h3>
-            <p>Rotatable 3D cube of standing-wave nodes driven by independent X, Y, and Z frequencies.</p>
-            <span class="file">demos/Cube.html</span>
-          </div>
-        </a>
-        <a class="card" href="demos/Sacred9.html" data-search="mod-9 sacred geometry phyllotaxis seed flower metatron golden spiral">
-          <img class="thumb" src="docs/previews/Sacred9.webp" alt="Preview of Mod-9 sacred geometry and phyllotaxis" width="800" height="450" loading="lazy" decoding="async">
-          <div class="card-body">
-            <h3>Mod-9 Sacred Geometry &amp; Phyllotaxis</h3>
-            <p>Seed of Life, Flower of Life, Metatron’s Cube, Mod-9 nonagram, and golden-spiral presets on one canvas.</p>
-            <span class="file">demos/Sacred9.html</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-
-    <section class="diagrams" id="diagrams" data-group="diagrams" aria-labelledby="diagrams-heading">
-      <div class="diagrams-head">
-        <h2 id="diagrams-heading">Hand-Drawn Diagrams (20)</h2>
-        <p>Original notebook sketches and the radial periodic-table chart. Click any image to zoom.</p>
-      </div>
-      <div class="diagram-grid">
-        <button type="button" class="diagram-card" data-index="0" data-search="12-spoke d-axis harmonic periodic spiral radial periodic table mapping chemical families and nuclear hinges onto a 5-octave chromatic wheel. docs/radialptable.jpg" aria-label="Open 12-spoke D-axis harmonic periodic spiral">
-          <img src="docs/RadialPtable.jpg" alt="12-spoke D-axis harmonic periodic spiral" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>12-spoke D-axis harmonic periodic spiral</strong>
-            <span>Radial periodic table mapping chemical families and nuclear hinges onto a 5-octave chromatic wheel.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="1" data-search="colored nested-squares mandala hand-inked nested squares rotated around a circular core. docs/images/hygcyjtaaaatykz.jpg" aria-label="Open Colored nested-squares mandala">
-          <img src="docs/Images/HYgcyJTaAAATYKz.jpg" alt="Colored nested-squares mandala" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Colored nested-squares mandala</strong>
-            <span>Hand-inked nested squares rotated around a circular core.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="2" data-search="nested rotated squares tracing tracing-paper overlay of rotated square grids inside concentric circles. docs/images/htjwukfbwaajoox.jpg" aria-label="Open Nested rotated squares tracing">
-          <img src="docs/Images/HTJwukFbwAAJoox.jpg" alt="Nested rotated squares tracing" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Nested rotated squares tracing</strong>
-            <span>Tracing-paper overlay of rotated square grids inside concentric circles.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="3" data-search="compass string-art diamond dense string-art diamond labeled with compass bearings and 45° / 90° ticks. docs/images/hobfusibiaa4-eq.jpg" aria-label="Open Compass string-art diamond">
-          <img src="docs/Images/HOBfusIbIAA4-eq.jpg" alt="Compass string-art diamond" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Compass string-art diamond</strong>
-            <span>Dense string-art diamond labeled with compass bearings and 45° / 90° ticks.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="4" data-search="complete graphs 1 through 9 stepwise complete-graph construction from a point to a 9-node square, with invert and energy/matter notes. docs/images/hs_v5oyaoaae21v.jpg" aria-label="Open Complete graphs 1 through 9">
-          <img src="docs/Images/HS_v5OYaoAAE21V.jpg" alt="Complete graphs 1 through 9" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Complete graphs 1 through 9</strong>
-            <span>Stepwise complete-graph construction from a point to a 9-node square, with invert and energy/matter notes.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="5" data-search="labeled 9-grid circle and cube fold circle-in-square register with a–g labels, compass points, and a folded cube sketch. docs/images/20261213_153642.jpg" aria-label="Open Labeled 9-grid circle and cube fold">
-          <img src="docs/Images/20261213_153642.jpg" alt="Labeled 9-grid circle and cube fold" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Labeled 9-grid circle and cube fold</strong>
-            <span>Circle-in-square register with A–G labels, compass points, and a folded cube sketch.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="6" data-search="resistance and push square 9-grid circle with inward resistance, outward push, diagonal arrows, and a helical sketch. docs/images/20261212_181632.jpg" aria-label="Open Resistance and push square">
-          <img src="docs/Images/20261212_181632.jpg" alt="Resistance and push square" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Resistance and push square</strong>
-            <span>9-grid circle with inward resistance, outward push, diagonal arrows, and a helical sketch.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="7" data-search="quadrant circle with nsew axes 9×9 square, inscribed circle, 4.5 midlines, and north/south/east/west plus forward/return axes. docs/images/20261202_204147.jpg" aria-label="Open Quadrant circle with NSEW axes">
-          <img src="docs/Images/20261202_204147.jpg" alt="Quadrant circle with NSEW axes" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Quadrant circle with NSEW axes</strong>
-            <span>9×9 square, inscribed circle, 4.5 midlines, and North/South/East/West plus Forward/Return axes.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="8" data-search="cube origin with axis ticks central cube labeled p with north/south/east/west and forward/return tick axes. docs/images/20261205_182301.jpg" aria-label="Open Cube origin with axis ticks">
-          <img src="docs/Images/20261205_182301.jpg" alt="Cube origin with axis ticks" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Cube origin with axis ticks</strong>
-            <span>Central cube labeled P with North/South/East/West and Forward/Return tick axes.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="9" data-search="octave triangle strip 0.0 to 1.0 doubling wheels, dice, and a shaded triangle strip from 0.0 to 1.0 with compass cube. docs/images/20261205_100400.jpg" aria-label="Open Octave triangle strip 0.0 to 1.0">
-          <img src="docs/Images/20261205_100400.jpg" alt="Octave triangle strip 0.0 to 1.0" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Octave triangle strip 0.0 to 1.0</strong>
-            <span>Doubling wheels, dice, and a shaded triangle strip from 0.0 to 1.0 with compass cube.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="10" data-search="doubling circuit and compass cube early sketch of 1–9 doubling wheels, a triangle wave, and a compass-oriented cube. docs/images/20261128_153611.jpg" aria-label="Open Doubling circuit and compass cube">
-          <img src="docs/Images/20261128_153611.jpg" alt="Doubling circuit and compass cube" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Doubling circuit and compass cube</strong>
-            <span>Early sketch of 1–9 doubling wheels, a triangle wave, and a compass-oriented cube.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="11" data-search="circle in a 9-grid with square arithmetic inscribed circle on a square grid, with notes for 1+1, 2×2, 3×3, and 9÷2. docs/images/20261212_193225.jpg" aria-label="Open Circle in a 9-grid with square arithmetic">
-          <img src="docs/Images/20261212_193225.jpg" alt="Circle in a 9-grid with square arithmetic" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Circle in a 9-grid with square arithmetic</strong>
-            <span>Inscribed circle on a square grid, with notes for 1+1, 2×2, 3×3, and 9÷2.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="12" data-search="decimal 0.0 to 1.0 circle grid clean circle inscribed in a square whose top edge runs .0 through .9 to .0. docs/images/hnry2vzaqaai7qf.jpg" aria-label="Open Decimal 0.0 to 1.0 circle grid">
-          <img src="docs/Images/HNRy2vzaQAAi7qF.jpg" alt="Decimal 0.0 to 1.0 circle grid" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Decimal 0.0 to 1.0 circle grid</strong>
-            <span>Clean circle inscribed in a square whose top edge runs .0 through .9 to .0.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="13" data-search="radial grid square square lattice with rays from the center through a ring of boundary nodes. docs/images/hmubawtbmaad-yn.jpg" aria-label="Open Radial grid square">
-          <img src="docs/Images/HMUBawtbMAAd-yn.jpg" alt="Radial grid square" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Radial grid square</strong>
-            <span>Square lattice with rays from the center through a ring of boundary nodes.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="14" data-search="hydrogen family tree alpha, beta, and gamma hydrogen orientations with octave tick lines and a compass cube. docs/images/hj4kjklbwaaxbqx.jpg" aria-label="Open Hydrogen family tree">
-          <img src="docs/Images/HJ4KjkLbwAAXbQx.jpg" alt="Hydrogen family tree" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Hydrogen family tree</strong>
-            <span>Alpha, beta, and gamma hydrogen orientations with octave tick lines and a compass cube.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="15" data-search="proton formation triangle three quark squares in a triangle inside a circle, labeled proton formation. docs/images/hkdsryjamaa61iw.jpg" aria-label="Open Proton formation triangle">
-          <img src="docs/Images/HKDsRyJaMAA61iW.jpg" alt="Proton formation triangle" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Proton formation triangle</strong>
-            <span>Three quark squares in a triangle inside a circle, labeled proton formation.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="16" data-search="seed 1, doubling, and divide by 3 radiating seed 1 with ± axes, ×2 doubling, and ÷3 thirds. docs/images/hs_v5pdbyaaq2cs.jpg" aria-label="Open Seed 1, doubling, and divide by 3">
-          <img src="docs/Images/HS_v5pdbYAAq2cs.jpg" alt="Seed 1, doubling, and divide by 3" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Seed 1, doubling, and divide by 3</strong>
-            <span>Radiating seed 1 with ± axes, ×2 doubling, and ÷3 thirds.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="17" data-search="shared 1 and complete shape cycle notebook notes: shared .1, triangle, cube, and .9 = 1 complete shape cycle. docs/images/hnrm2txayaerlgb.jpg" aria-label="Open Shared 1 and complete shape cycle">
-          <img src="docs/Images/HNRm2TXaYAERlgb.jpg" alt="Shared 1 and complete shape cycle" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Shared 1 and complete shape cycle</strong>
-            <span>Notebook notes: shared .1, triangle, cube, and .9 = 1 complete shape cycle.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="18" data-search="hiding in plane sight 1 × 1 = 1 sketch with the note that nothing to see is still here. docs/images/hnmq8x3b0aazq3v.jpg" aria-label="Open Hiding in plane sight">
-          <img src="docs/Images/HNmQ8x3b0AAzq3V.jpg" alt="Hiding in plane sight" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Hiding in plane sight</strong>
-            <span>1 × 1 = 1 sketch with the note that nothing to see is still here.</span>
-          </span>
-        </button>
-        <button type="button" class="diagram-card" data-index="19" data-search="finger counting 0 to 10 to 0 two hands under a 0–10–0 finger count with a forward and return arrow. docs/images/hkcqbf2a4aa1lp_.jpg" aria-label="Open Finger counting 0 to 10 to 0">
-          <img src="docs/Images/HKCQbf2a4AA1Lp_.jpg" alt="Finger counting 0 to 10 to 0" loading="lazy" decoding="async">
-          <span class="diagram-caption">
-            <strong>Finger counting 0 to 10 to 0</strong>
-            <span>Two hands under a 0–10–0 finger count with a forward and return arrow.</span>
-          </span>
-        </button>
-      </div>
-    </section>
-
-    <section class="ai-diagrams" id="ai-diagrams" data-group="ai-diagrams" aria-labelledby="ai-diagrams-heading">
-      <div class="diagrams-head">
-        <h2 id="ai-diagrams-heading">AI-Generated Diagrams (10)</h2>
-        <p>Infographics and visualizations for visual exploration. Click any image to zoom.</p>
-      </div>
-      <div class="ai-disclaimer" id="ai-disclaimer" role="note">
-        <strong>Visual exploration and entertainment</strong>
-        These AI-generated infographics and visualizations are for visual exploration and entertainment purposes. AI does not always translate the underlying math accurately into infographics, so details should be taken with a grain of salt. Refer to the Lean 4 proofs in <a href="lean/Base9GeometricOrigin_v4.lean">lean/</a> and the original <a href="#diagrams">hand-drawn diagrams</a> for exact math.
-      </div>
-      <div class="ai-diagram-grid">
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="the 9 → 1 circle decomposition fencepost closure docs/ai-diagrams/01-circle-decomposition-fencepost-closure.jpg" aria-label="Open The 9 → 1 Circle Decomposition &amp; Fencepost Closure">
-          <strong>The 9 → 1 Circle Decomposition &amp; Fencepost Closure</strong>
-          <img src="docs/ai-diagrams/01-circle-decomposition-fencepost-closure.jpg" alt="The 9 → 1 Circle Decomposition &amp; Fencepost Closure" width="864" height="1152" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="the crystallographic restriction 12-spoke symmetry docs/ai-diagrams/02-crystallographic-restriction-12-spoke-symmetry.jpg" aria-label="Open The Crystallographic Restriction &amp; 12-Spoke Symmetry">
-          <strong>The Crystallographic Restriction &amp; 12-Spoke Symmetry</strong>
-          <img src="docs/ai-diagrams/02-crystallographic-restriction-12-spoke-symmetry.jpg" alt="The Crystallographic Restriction &amp; 12-Spoke Symmetry" width="864" height="1152" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="harmonic spiral geometric lattice golden docs/ai-diagrams/03-golden-harmonic-spiral-geometry.jpg" aria-label="Open Harmonic Spiral &amp; Geometric Lattice">
-          <strong>Harmonic Spiral &amp; Geometric Lattice</strong>
-          <img src="docs/ai-diagrams/03-golden-harmonic-spiral-geometry.jpg" alt="Harmonic Spiral &amp; Geometric Lattice" width="864" height="1152" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="1-1000 base-12 prime lattice even-square geometry docs/ai-diagrams/04-base12-prime-lattice-even-square-geometry.jpg" aria-label="Open 1–1000 Base-12 Prime Lattice &amp; Even-Square Geometry">
-          <strong>1–1000 Base-12 Prime Lattice &amp; Even-Square Geometry</strong>
-          <img src="docs/ai-diagrams/04-base12-prime-lattice-even-square-geometry.jpg" alt="1–1000 Base-12 Prime Lattice &amp; Even-Square Geometry" width="960" height="1086" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="the 60-base harmonic observer synthesis base 60 docs/ai-diagrams/05-base60-harmonic-observer-synthesis.jpg" aria-label="Open The 60-Base Harmonic Observer Synthesis">
-          <strong>The 60-Base Harmonic Observer Synthesis</strong>
-          <img src="docs/ai-diagrams/05-base60-harmonic-observer-synthesis.jpg" alt="The 60-Base Harmonic Observer Synthesis" width="1080" height="1440" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="base-9 to base-12 observer synthesis docs/ai-diagrams/06-base9-to-base12-observer-synthesis.jpg" aria-label="Open Base-9 to Base-12 Observer Synthesis">
-          <strong>Base-9 to Base-12 Observer Synthesis</strong>
-          <img src="docs/ai-diagrams/06-base9-to-base12-observer-synthesis.jpg" alt="Base-9 to Base-12 Observer Synthesis" width="1080" height="1440" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="base-9 geometric origin stage 1 3x3x3 seed 7-strata ruler docs/ai-diagrams/09-stage1-3x3x3-seed-7-strata-ruler.jpg" aria-label="Open Base-9 Geometric Origin — Stage 1: The 3×3×3 Seed &amp; 7-Strata Ruler">
-          <strong>Base-9 Geometric Origin — Stage 1: The 3×3×3 Seed &amp; 7-Strata Ruler</strong>
-          <img src="docs/ai-diagrams/09-stage1-3x3x3-seed-7-strata-ruler.jpg" alt="Base-9 Geometric Origin — Stage 1: The 3×3×3 Seed &amp; 7-Strata Ruler" width="1080" height="1348" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="base-9 geometric origin stage 5 fibonacci pisano-24 loop 3-axis standing wave docs/ai-diagrams/08-stage5-fibonacci-pisano-24-standing-wave.jpg" aria-label="Open Base-9 Geometric Origin — Stage 5: Fibonacci Pisano-24 Loop &amp; 3-Axis Standing Wave">
-          <strong>Base-9 Geometric Origin — Stage 5: Fibonacci Pisano-24 Loop &amp; 3-Axis Standing Wave</strong>
-          <img src="docs/ai-diagrams/08-stage5-fibonacci-pisano-24-standing-wave.jpg" alt="Base-9 Geometric Origin — Stage 5: Fibonacci Pisano-24 Loop &amp; 3-Axis Standing Wave" width="1080" height="1375" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="base-9 geometric origin stage 6 7 analytic reflection toroidal closure docs/ai-diagrams/07-stage6-7-analytic-reflection-toroidal-closure.jpg" aria-label="Open Base-9 Geometric Origin — Stage 6 &amp; 7: Analytic Reflection &amp; Toroidal Closure">
-          <strong>Base-9 Geometric Origin — Stage 6 &amp; 7: Analytic Reflection &amp; Toroidal Closure</strong>
-          <img src="docs/ai-diagrams/07-stage6-7-analytic-reflection-toroidal-closure.jpg" alt="Base-9 Geometric Origin — Stage 6 &amp; 7: Analytic Reflection &amp; Toroidal Closure" width="1080" height="1360" loading="lazy" decoding="async">
-        </button>
-        <button type="button" class="ai-diagram-card" data-diagram-set="ai" data-search="toroidal harmonic mesh visualization sculpture docs/ai-diagrams/10-toroidal-harmonic-mesh-sculpture.jpg" aria-label="Open Toroidal Harmonic Mesh Visualization">
-          <strong>Toroidal Harmonic Mesh Visualization</strong>
-          <img src="docs/ai-diagrams/10-toroidal-harmonic-mesh-sculpture.jpg" alt="Toroidal Harmonic Mesh Visualization" width="1290" height="839" loading="lazy" decoding="async">
-        </button>
-      </div>
-    </section>
-
-    <p class="empty" id="empty">No demos match that filter.</p>
+    <div class="tape" aria-hidden="true"></div>
   </main>
-
-
-  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
-    <div class="lightbox-panel">
-      <div class="lightbox-bar">
-        <p class="lightbox-title" id="lightbox-title"></p>
-        <button type="button" id="lightbox-close" aria-label="Close diagram viewer">Close</button>
-      </div>
-      <div class="lightbox-stage">
-        <img id="lightbox-image" alt="">
-      </div>
-      <div class="lightbox-nav">
-        <button type="button" id="lightbox-prev" aria-label="Previous diagram">Prev</button>
-        <span class="lightbox-count" id="lightbox-count"></span>
-        <button type="button" id="lightbox-next" aria-label="Next diagram">Next</button>
-        <a class="orig" id="lightbox-original" href="#" target="_blank" rel="noopener">Open original</a>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    <div class="wrap">
-      Independent research gallery for the Universal Constant Model. Formal proofs live in the Lean 4 files; sketches are in the hand-drawn and AI-generated diagram viewers.
-      <span aria-hidden="true"> · </span>
-      <a href="https://github.com/Sigh-Mod9/UCM">GitHub</a>
-      <span aria-hidden="true"> · </span>
-      <a href="https://x.com/Sol_Sigh">X (@Sol_Sigh)</a>
-    </div>
-  </footer>
-
-  <script>
-    const buttons = [...document.querySelectorAll(".filters button")];
-    const sections = [...document.querySelectorAll("main section[data-group]:not([data-group='diagrams']):not([data-group='ai-diagrams'])")];
-    const query = document.getElementById("q");
-    const empty = document.getElementById("empty");
-    const diagrams = document.getElementById("diagrams");
-    const aiDiagrams = document.getElementById("ai-diagrams");
-    const diagramCards = [...document.querySelectorAll(".diagram-card")];
-    const aiDiagramCards = [...document.querySelectorAll(".ai-diagram-card")];
-    const lightbox = document.getElementById("lightbox");
-    const lightboxImage = document.getElementById("lightbox-image");
-    const lightboxTitle = document.getElementById("lightbox-title");
-    const lightboxCount = document.getElementById("lightbox-count");
-    const lightboxOriginal = document.getElementById("lightbox-original");
-    let filter = "all";
-    let lightboxIndex = 0;
-    let lightboxSet = "hand-drawn";
-    let lastFocus = null;
-
-    function cardsForSet(set) {
-      return set === "ai" ? aiDiagramCards : diagramCards;
-    }
-
-    function visibleDiagrams() {
-      return cardsForSet(lightboxSet).filter((card) => !card.hidden);
-    }
-
-    function apply() {
-      const q = query.value.trim().toLowerCase();
-      let visible = 0;
-      const diagramsOnly = filter === "diagrams";
-      const aiOnly = filter === "ai-diagrams";
-      const galleryOnly = diagramsOnly || aiOnly;
-      sections.forEach((section) => {
-        const groupOk = !galleryOnly && (filter === "all" || section.dataset.group === filter);
-        let sectionVisible = 0;
-        section.querySelectorAll(".card").forEach((card) => {
-          const hay = (card.textContent + " " + (card.dataset.search || "")).toLowerCase();
-          const show = groupOk && (!q || hay.includes(q));
-          card.hidden = !show;
-          if (show) {
-            sectionVisible += 1;
-            visible += 1;
-          }
-        });
-        section.hidden = sectionVisible === 0;
-      });
-      let diagramVisible = 0;
-      const showDiagrams = filter === "all" || diagramsOnly;
-      diagramCards.forEach((card) => {
-        const hay = (card.textContent + " " + (card.dataset.search || "")).toLowerCase();
-        const show = showDiagrams && (!q || hay.includes(q));
-        card.hidden = !show;
-        if (show) diagramVisible += 1;
-      });
-      diagrams.hidden = diagramVisible === 0;
-      let aiVisible = 0;
-      const showAi = filter === "all" || aiOnly;
-      aiDiagramCards.forEach((card) => {
-        const hay = (card.textContent + " " + (card.dataset.search || "")).toLowerCase();
-        const show = showAi && (!q || hay.includes(q));
-        card.hidden = !show;
-        if (show) aiVisible += 1;
-      });
-      aiDiagrams.hidden = aiVisible === 0;
-      empty.style.display = (visible || diagramVisible || aiVisible) ? "none" : "block";
-      empty.textContent = galleryOnly ? "No diagrams match that search." : "No demos match that filter.";
-    }
-
-    function openLightbox(index, set) {
-      if (set) lightboxSet = set;
-      const cards = visibleDiagrams();
-      if (!cards.length) return;
-      lightboxIndex = (index + cards.length) % cards.length;
-      const card = cards[lightboxIndex];
-      const img = card.querySelector("img");
-      lastFocus = document.activeElement;
-      lightboxImage.src = img.getAttribute("src");
-      lightboxImage.alt = img.alt;
-      lightboxTitle.textContent = card.querySelector("strong").textContent;
-      lightboxCount.textContent = (lightboxIndex + 1) + " / " + cards.length;
-      lightboxOriginal.href = img.getAttribute("src");
-      lightbox.hidden = false;
-      lightbox.classList.add("open");
-      document.body.style.overflow = "hidden";
-      document.getElementById("lightbox-close").focus();
-    }
-
-    function closeLightbox() {
-      lightbox.classList.remove("open");
-      lightbox.hidden = true;
-      lightboxImage.removeAttribute("src");
-      document.body.style.overflow = "";
-      if (lastFocus && lastFocus.focus) lastFocus.focus();
-    }
-
-    function stepLightbox(delta) {
-      const cards = visibleDiagrams();
-      if (!cards.length) return;
-      const current = cards[lightboxIndex];
-      const nextCard = cards[(lightboxIndex + delta + cards.length) % cards.length];
-      openLightbox(cards.indexOf(nextCard));
-      lastFocus = current;
-    }
-
-    buttons.forEach((button) => {
-      button.addEventListener("click", () => {
-        filter = button.dataset.filter;
-        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-        apply();
-        if (filter === "diagrams") diagrams.scrollIntoView({ behavior: "smooth", block: "start" });
-        if (filter === "ai-diagrams") aiDiagrams.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-    query.addEventListener("input", apply);
-    diagramCards.forEach((card) => {
-      card.addEventListener("click", () => {
-        lightboxSet = "hand-drawn";
-        openLightbox(visibleDiagrams().indexOf(card), "hand-drawn");
-      });
-    });
-    aiDiagramCards.forEach((card) => {
-      card.addEventListener("click", () => {
-        lightboxSet = "ai";
-        openLightbox(visibleDiagrams().indexOf(card), "ai");
-      });
-    });
-    document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
-    document.getElementById("lightbox-prev").addEventListener("click", () => stepLightbox(-1));
-    document.getElementById("lightbox-next").addEventListener("click", () => stepLightbox(1));
-    lightbox.addEventListener("click", (event) => {
-      if (event.target === lightbox) closeLightbox();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (!lightbox.classList.contains("open")) return;
-      if (event.key === "Escape") closeLightbox();
-      if (event.key === "ArrowLeft") stepLightbox(-1);
-      if (event.key === "ArrowRight") stepLightbox(1);
-    });
-    function activateGallery(nextFilter, hash, section) {
-      filter = nextFilter;
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === nextFilter)));
-      apply();
-      history.replaceState(null, "", hash);
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-    document.querySelectorAll('a[href="#diagrams"]').forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        activateGallery("diagrams", "#diagrams", diagrams);
-      });
-    });
-    document.querySelectorAll('a[href="#ai-diagrams"]').forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        activateGallery("ai-diagrams", "#ai-diagrams", aiDiagrams);
-      });
-    });
-    if (location.hash === "#diagrams") {
-      filter = "diagrams";
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === "diagrams")));
-    }
-    if (location.hash === "#ai-diagrams") {
-      filter = "ai-diagrams";
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === "ai-diagrams")));
-    }
-    apply();
-    if (location.hash === "#diagrams") {
-      diagrams.scrollIntoView({ block: "start" });
-    }
-    if (location.hash === "#ai-diagrams") {
-      aiDiagrams.scrollIntoView({ block: "start" });
-    }
-  </script>
 </body>
 </html>
