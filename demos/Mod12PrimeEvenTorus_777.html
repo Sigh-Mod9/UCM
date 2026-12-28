@@ -787,7 +787,8 @@
   }
 
   function ringOf(n) {
-    return Math.floor((n - 1) / 12) + 1;
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
   }
 
   const primeValues = firstPrimes(PRIME_COUNT);
@@ -837,7 +838,7 @@
   }
 
   function mappedY(globalRing) {
-    return (globalRing - 1) * RING_SPACING;
+    return globalRing * RING_SPACING;
   }
 
   const POLOIDAL_MIN = 1;
@@ -1258,7 +1259,7 @@
   }
 
   function spokeAngle(spoke, twistRing) {
-    return (spoke * 30 + (twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
+    return (spoke * 30 + Math.max(0, twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
   }
 
   function helixXYZ(spoke, y, radius, twistRing) {
@@ -1311,7 +1312,7 @@
     return bendXYZ(cyl.x, cyl.y, cyl.z);
   }
 
-  function clipPrimeTipToCenter(xyz) {
+  function clipClosureToCenter(xyz) {
     if (torusMorph <= 1e-5) return xyz;
     const t = easeInOutCubic(torusMorph);
     return {
@@ -1322,13 +1323,13 @@
   }
 
   function primePoint(p) {
-    const xyz = pointFromRing(p.spoke, p.ring, RADIUS);
-    if (p && p.n === 5903) return clipPrimeTipToCenter(xyz);
-    return xyz;
+    return pointFromRing(p.spoke, p.ring, RADIUS);
   }
 
   function evenPoint(e) {
-    return pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    const xyz = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    if (e && e.n === MAX_EVEN_N) return clipClosureToCenter(xyz);
+    return xyz;
   }
 
   function oddCompositePoint(c) {
@@ -1336,7 +1337,7 @@
   }
 
   function node0Rim() {
-    return helixXYZ(0, 0, RADIUS, 1);
+    return helixXYZ(0, mappedY(0), RADIUS, 0);
   }
 
   function node0Point() {
@@ -1352,16 +1353,17 @@
   }
 
   function node1Point() {
-    return bendXYZ(helixXYZ(1, 0, RADIUS, 1).x, 0, helixXYZ(1, 0, RADIUS, 1).z);
+    const y = mappedY(1);
+    return bendXYZ(helixXYZ(1, y, RADIUS, 1).x, y, helixXYZ(1, y, RADIUS, 1).z);
   }
 
   function stemAxis(t) {
-    const a = helixXYZ(t, 0, RADIUS, 1);
+    const a = helixXYZ(t, mappedY(1), RADIUS, 1);
     return bendXYZ(a.x, a.y, a.z);
   }
 
   function stemStrandPoint(t, strand) {
-    const c = helixXYZ(t, 0, RADIUS, 1);
+    const c = helixXYZ(t, mappedY(1), RADIUS, 1);
     const a = spokeAngle(t, 1);
     const rx = Math.sin(a);
     const rz = Math.cos(a);
@@ -1430,7 +1432,7 @@
     ctx.beginPath();
     for (let s = 0; s <= 72; s++) {
       const a = spokeAngle((s / 72) * 12, 1);
-      const bent = bendXYZ(Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS);
+      const bent = bendXYZ(Math.sin(a) * RADIUS, mappedY(1), Math.cos(a) * RADIUS);
       const p = project3D(bent.x, bent.y, bent.z);
       if (s === 0) ctx.moveTo(p.px, p.py);
       else ctx.lineTo(p.px, p.py);
@@ -1440,8 +1442,8 @@
     ctx.stroke();
 
     for (let s = 0; s < 12; s++) {
-      const inner = helixXYZ(s, 0, RADIUS * 0.92, 1);
-      const outer = helixXYZ(s, 0, RADIUS, 1);
+      const inner = helixXYZ(s, mappedY(1), RADIUS * 0.92, 1);
+      const outer = helixXYZ(s, mappedY(1), RADIUS, 1);
       const ib = bendXYZ(inner.x, inner.y, inner.z);
       const ob = bendXYZ(outer.x, outer.y, outer.z);
       const a = project3D(ib.x, ib.y, ib.z);
@@ -1494,7 +1496,7 @@
     if (!closed || true) {
       marks.push({
         xyz: node0Point(),
-        label: (torusMorph >= 0.45) ? "Polar Lock (0)" : "0",
+        label: (torusMorph >= 0.45) ? "Polar Lock 0 · p+1 (S12)" : "0",
         color: closed ? "#ffffff" : "#e2e8f0",
         always: closed
       });
@@ -1504,9 +1506,6 @@
     }
     for (let i = 0; i < marks.length; i++) {
       const m = marks[i];
-      if (!m.always && torusMorph > 0.92 && m.label === "1") {
-        // keep 1 visible as a live strand node
-      }
       const p = project3D(m.xyz.x, m.xyz.y, m.xyz.z);
       const r = m.always
         ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
@@ -1551,6 +1550,15 @@
     return e.n <= ceilN;
   }
 
+  function drawClosureLink(wholeK) {
+    if (!showLinework() || wholeK < PRIME_COUNT || torusMorph <= 1e-5) return;
+    const closurePrime = primes[PRIME_COUNT - 1];
+    const closureEven = evenNodes[evenNodes.length - 1];
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
+    strokeMapped(primePoint(closurePrime), evenPoint(closureEven), pathSteps(2));
+  }
+
   function drawLadderLines(visible) {
     if (!showLinework() || !showInterior()) return;
     ctx.lineWidth = torusMorph > 0.35 ? 1.55 : 1.85;
@@ -1567,21 +1575,12 @@
       for (let j = 0; j < strand.length - 1; j++) {
         const a = strand[j];
         const b = strand[j + 1];
-        if (spoke === 11 && b.n === 5903 && torusMorph > 1e-5) {
-          const aXYZ = a.k ? primePoint(a) : node1Point();
-          strokeMapped(aXYZ, primePoint(b), pathSteps(Math.abs(b.ring - a.ring)));
-        } else {
-          strokeHelixRing(spoke, a.ring, b.ring, RADIUS);
-        }
+        strokeHelixRing(spoke, a.ring, b.ring, RADIUS);
       }
       if (torusMorph > 0.55 && strand.length >= 1) {
         const last = strand[strand.length - 1];
         const first = strand[0];
-        if (spoke === 11 && last.n === 5903) {
-          strokeMapped(primePoint(last), node1Point(), pathSteps(2));
-        } else {
-          strokeHelixRing(spoke, last.ring, morphTopRing, RADIUS);
-        }
+        strokeHelixRing(spoke, last.ring, morphTopRing, RADIUS);
         strokeHelixRing(spoke, 1, first.ring, RADIUS);
       }
       ctx.globalAlpha = 1;
@@ -1848,6 +1847,16 @@
           const pr = project3D(xyz.x, xyz.y, xyz.z);
           return { n: prime.n, px: pr.px, py: pr.py };
         })(),
+        closingPrime: (() => {
+          const prime = primes[PRIME_COUNT - 1];
+          const xyz = primePoint(prime);
+          return { n: prime.n, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
+        closureNode: (() => {
+          const even = evenNodes[evenNodes.length - 1];
+          const xyz = evenPoint(even);
+          return { n: even.n, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
         primeReadout: primeVal.textContent
       };
@@ -1989,6 +1998,7 @@
     }
 
     drawLadderLines(visible);
+    drawClosureLink(wholeK);
 
     const lineNodes = showInterior() ? primeLineNodes(wholeK) : [];
     if (showLinework() && showInterior() && lineNodes.length) {
