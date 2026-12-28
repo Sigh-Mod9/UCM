@@ -20,23 +20,22 @@
     touch-action: none;
     overscroll-behavior: none;
   }
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
   canvas {
     display: block;
-    position: fixed;
+    position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    width: 100dvw;
-    height: 100dvh;
     cursor: grab;
     touch-action: none;
   }
   canvas:active { cursor: grabbing; }
   .gallery-back {
-    position: fixed;
-    top: 6px;
-    left: 8px;
-    z-index: 1000;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -51,6 +50,7 @@
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    flex: 0 0 auto;
   }
   .gallery-back:hover,
   .gallery-back:focus-visible {
@@ -63,17 +63,23 @@
   }
   .topbar {
     position: fixed;
-    top: 34px;
+    top: 8px;
     left: 8px;
     right: 8px;
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: stretch;
     pointer-events: none;
   }
-  .topbar .seed-card { padding-right: 12px; }
+  .top-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .topbar .seed-card { padding: 6px 8px; }
   .card {
     background: rgba(11, 17, 32, 0.86);
     border: 1px solid rgba(148, 163, 184, 0.16);
@@ -108,8 +114,9 @@
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    margin-top: 6px;
+    margin-top: 5px;
   }
+  .top-main + .seed-row { margin-top: 5px; }
   .seed-row input[type="number"] {
     width: 108px;
     background: rgba(15, 23, 42, 0.9);
@@ -180,13 +187,15 @@
   }
   .panel {
     position: fixed;
-    top: 214px;
+    top: 168px;
     right: 8px;
     z-index: 20;
     width: min(268px, calc(100vw - 16px));
-    max-height: calc(100dvh - 292px);
-    overflow: auto;
+    max-height: calc(100dvh - 248px);
+    overflow-x: hidden;
+    overflow-y: auto;
     pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .panel.collapsed { display: none; }
   .ctrl { margin-top: 8px; }
@@ -244,16 +253,91 @@
     margin-bottom: 2px;
   }
   .scrub-meta b { color: #38bdf8; font-variant-numeric: tabular-nums; }
-  @media (max-width: 860px) {
-    .topbar { top: 34px; }
-    .panel {
-      top: auto;
-      bottom: 78px;
-      max-height: 42dvh;
+  .below { display: contents; }
+  .mobile-meta, .export-bar { display: none; }
+  .export-bar {
+    gap: 8px;
+  }
+  @media (max-width: 820px) {
+    html, body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      height: auto;
+      min-height: 100%;
+      min-height: 100dvh;
+      touch-action: pan-y;
+      overscroll-behavior: auto;
     }
-    .topbar { top: 32px; }
-    .gallery-back { top: 6px; }
-    input[type="range"] { height: 24px; }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      left: auto;
+      right: auto;
+      padding: 6px 8px 4px;
+      background: rgba(7, 11, 20, 0.96);
+      pointer-events: auto;
+    }
+    .topbar .seed-card {
+      width: 100%;
+      flex: 1 1 auto;
+      padding: 6px 8px;
+    }
+    .title { font-size: 11px; }
+    .desktop-meta { display: none; }
+    .stage {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 65dvh;
+      min-height: 280px;
+      flex: 0 0 auto;
+    }
+    .below {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 8px 18px;
+    }
+    .scrubber {
+      position: static;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      pointer-events: auto;
+    }
+    .scrubber .card { width: 100%; }
+    .mobile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .panel {
+      position: static;
+      top: auto;
+      right: auto;
+      width: 100%;
+      max-height: none;
+      overflow: visible;
+    }
+    .panel.collapsed { display: block; }
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .export-bar .hud-btn { flex: 1 1 140px; }
+    .toggle-grid .toggle-btn { min-height: 36px; }
+    #dropBtn { grid-column: 1 / -1; }
+    input[type="range"] {
+      height: 28px;
+      touch-action: none;
+    }
+    button.hud-btn, button.preset-btn, button.toggle-btn {
+      min-height: 34px;
+    }
   }
 </style>
 <script type="importmap">
@@ -266,14 +350,16 @@
 </script>
 </head>
 <body>
-<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <div class="topbar">
   <div class="card seed-card">
-    <div class="title">
-      SPOKE-11 SEED-TO-TORUS
-      <span class="badge">p ≡ 11 mod 12</span>
+    <div class="top-main">
+      <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+      <div class="title">
+        SPOKE-11 SEED-TO-TORUS
+        <span class="badge">p ≡ 11 mod 12</span>
+      </div>
     </div>
-    <div class="seed-row">
+    <div class="seed-row" id="seedRow">
       <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous spoke-11 prime">Prev</button>
       <input id="seedInput" type="number" min="11" step="1" value="5903" aria-label="Spoke-11 prime seed" />
       <button type="button" class="hud-btn" id="nextBtn" aria-label="Next spoke-11 prime">Next</button>
@@ -282,30 +368,44 @@
       <button type="button" class="hud-btn" id="pngBtn">Export PNG</button>
       <button type="button" class="hud-btn" id="jsonBtn">Export JSON</button>
     </div>
-    <div class="preset-row" id="presetRow">
-      <button type="button" class="preset-btn" data-p="23">23</button>
-      <button type="button" class="preset-btn" data-p="71">71</button>
-      <button type="button" class="preset-btn active" data-p="5903">5903</button>
-      <button type="button" class="preset-btn" data-p="35423">35423</button>
-      <button type="button" class="preset-btn" data-p="100019">100019</button>
-    </div>
-    <div class="readout" id="readout">
-      <span>p <b id="roP">5903</b></span>
-      <span>#<b id="roK">777</b></span>
-      <span>primes <b id="roN">777</b></span>
-      <span>twin rungs <b id="roT">0</b></span>
-      <span>p mod 12 = <b id="roM">11</b></span>
-    </div>
-    <div class="legend">
-      <span><i class="dot" style="background:#38bdf8"></i>S1</span>
-      <span><i class="dot" style="background:#f59e0b"></i>S5</span>
-      <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
-      <span><i class="dot" style="background:#ec4899"></i>S11</span>
-      <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
-      <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+    <div class="desktop-meta" id="desktopMeta">
+      <div class="preset-row" id="presetRow">
+        <button type="button" class="preset-btn" data-p="23">23</button>
+        <button type="button" class="preset-btn" data-p="71">71</button>
+        <button type="button" class="preset-btn active" data-p="5903">5903</button>
+        <button type="button" class="preset-btn" data-p="35423">35423</button>
+        <button type="button" class="preset-btn" data-p="100019">100019</button>
+      </div>
+      <div class="readout" id="readout">
+        <span>p <b id="roP">5903</b></span>
+        <span>#<b id="roK">777</b></span>
+        <span>primes <b id="roN">777</b></span>
+        <span>twin rungs <b id="roT">0</b></span>
+        <span>p mod 12 = <b id="roM">11</b></span>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="dot" style="background:#38bdf8"></i>S1</span>
+        <span><i class="dot" style="background:#f59e0b"></i>S5</span>
+        <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
+        <span><i class="dot" style="background:#ec4899"></i>S11</span>
+        <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+      </div>
     </div>
   </div>
 </div>
+<div class="stage" id="stage"></div>
+<div class="below" id="below">
+<div class="scrubber">
+  <div class="card">
+    <div class="scrub-meta">
+      <span>Spoke-11 log scrubber</span>
+      <span><b id="scrubVal">5903</b> · 23 → <b id="scrubMax">1299743</b></span>
+    </div>
+    <input type="range" id="scrubSlider" min="0" max="10000" step="1" value="0" aria-label="Logarithmic spoke-11 prime scrubber" />
+  </div>
+</div>
+<div class="mobile-meta card" id="mobileMeta"></div>
 <aside class="panel card" id="panel">
   <div class="ctrl">
     <label>Torus Bend <span id="bendVal">1.00</span></label>
@@ -336,14 +436,7 @@
     <button type="button" class="toggle-btn active" id="dropBtn" aria-pressed="true">Drop Closing Prime to Center</button>
   </div>
 </aside>
-<div class="scrubber">
-  <div class="card">
-    <div class="scrub-meta">
-      <span>Spoke-11 log scrubber</span>
-      <span><b id="scrubVal">5903</b> · 23 → <b id="scrubMax">1299743</b></span>
-    </div>
-    <input type="range" id="scrubSlider" min="0" max="10000" step="1" value="0" aria-label="Logarithmic spoke-11 prime scrubber" />
-  </div>
+<div class="export-bar card" id="exportBar"></div>
 </div>
 <script type="module">
 import * as THREE from "three";
@@ -394,16 +487,15 @@ let twinCount = 0;
 let primeCount = 0;
 let topRing = 1;
 
-const canvasHost = document.body;
+const stage = document.getElementById("stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x070b14, 1);
 renderer.domElement.id = "scene";
-canvasHost.insertBefore(renderer.domElement, canvasHost.firstChild.nextSibling);
+stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 20000);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 20000);
 camera.position.set(210, 150, 250);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -951,7 +1043,44 @@ document.getElementById("presetRow").addEventListener("click", (event) => {
   if (!btn) return;
   applySeed(Number(btn.dataset.p), true);
 });
+function isMobileLayout() {
+  return window.matchMedia("(max-width: 820px)").matches;
+}
+
+function placeChrome() {
+  const mobile = isMobileLayout();
+  const desktopMeta = document.getElementById("desktopMeta");
+  const mobileMeta = document.getElementById("mobileMeta");
+  const seedRow = document.getElementById("seedRow");
+  const exportBar = document.getElementById("exportBar");
+  const presetRow = document.getElementById("presetRow");
+  const readout = document.getElementById("readout");
+  const legend = document.getElementById("legend");
+  const pngBtn = document.getElementById("pngBtn");
+  const jsonBtn = document.getElementById("jsonBtn");
+  if (mobile) {
+    mobileMeta.append(presetRow, readout, legend);
+    exportBar.append(pngBtn, jsonBtn);
+    panel.classList.remove("collapsed");
+  } else {
+    desktopMeta.append(presetRow, readout, legend);
+    seedRow.append(pngBtn, jsonBtn);
+  }
+}
+
+function resizeRenderer() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+
 panelBtn.addEventListener("click", () => {
+  if (isMobileLayout()) {
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   const open = panel.classList.toggle("collapsed") === false;
   panelBtn.classList.toggle("active", open);
   panelBtn.setAttribute("aria-pressed", String(open));
@@ -999,9 +1128,8 @@ document.getElementById("pngBtn").addEventListener("click", exportPng);
 document.getElementById("jsonBtn").addEventListener("click", exportJson);
 
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  placeChrome();
+  resizeRenderer();
 });
 
 function getPosition(n) {
@@ -1041,6 +1169,8 @@ window.Spoke11SeedTorus = {
   nearestSpoke11
 };
 
+placeChrome();
+resizeRenderer();
 rebuildSeed(DEFAULT_P);
 resetView();
 window.Spoke11SeedTorus.ready = true;
