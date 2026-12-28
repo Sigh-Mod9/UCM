@@ -456,7 +456,7 @@
   const PRIMES_1728 = ALL_PRIMES.slice(0, 1728);
   const P144 = PRIMES_1728[143];
   const P1728 = PRIMES_1728[1727];
-  const RING_144 = Math.floor((P144 - 1) / 12) + 1;
+  const RING_144 = Math.ceil(P144 / 12);
   const SPOKE_144 = P144 % 12;
 
   function rail12(p) {

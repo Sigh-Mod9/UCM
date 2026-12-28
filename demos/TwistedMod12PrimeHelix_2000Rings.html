@@ -302,14 +302,14 @@
       MOD-12 PRIME–EVEN LADDER
       <span class="badge" id="stepBadge">777 PRIMES · 3 FOLDS</span>
     </div>
-    <div class="subtitle">0 on S0 → 1 on S1 stem · even shell · fractal 11/12 hinges</div>
+    <div class="subtitle">Zero-Ring · 0 on S12 → 1 on S1 stem · even shell · fractal 11/12 hinges</div>
     <div class="legend">
       <span><i class="dot" style="background:#38bdf8"></i>D#·S1</span>
       <span><i class="dot" style="background:#f59e0b"></i>G·S5</span>
       <span><i class="dot" style="background:#2dd4bf"></i>A·S7</span>
       <span><i class="dot" style="background:#ec4899"></i>C#·S11</span>
       <span><i class="dot" style="background:#c4b5fd"></i>Even shell</span>
-      <span><i class="dot" style="background:#ddd6fe"></i>0/12·S0</span>
+      <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
     </div>
   </div>
 
@@ -533,7 +533,12 @@
   }
 
   function ringOf(n) {
-    return Math.floor((n - 1) / 12) + 1;
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
+  }
+
+  function spokeLabel(spoke) {
+    return spoke === 0 ? 12 : spoke;
   }
 
   const primeValues = firstPrimes(PRIME_COUNT);
@@ -1214,7 +1219,7 @@
     primeVal.textContent = `#${shownK} · p = ${current.n} · even ${evenCeil}`;
     primeReadout.textContent = `#${shownK} / ${PRIME_COUNT}`;
     valueReadout.textContent = String(current.n);
-    ringReadout.textContent = `R${current.ring} · S${current.spoke}`;
+    ringReadout.textContent = `R${current.ring} · S${spokeLabel(current.spoke)}`;
     foldReadout.textContent = `F${foldCount}`;
 
     ctx.fillStyle = "#070b14";

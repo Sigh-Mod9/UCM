@@ -63,17 +63,19 @@ Every prime `p > 3` occupies one of the four residues coprime to `12`: spokes `{
 
 - **Ring 0** holds **only `0`**, on spoke 12 (`0 mod 12`).
 - **Ring 1** holds `1–12`.
-- For every `n >= 1`, `ring(n) = ceil(n / 12)`.
+- For every `n >= 1`, `ring(n) = ceil(n / 12)`, equivalently `(n + 11) / 12` in integer division.
 
 The step `0 → 1` is a ring-up seam, identical to every later `12k → 12k + 1` crossing: `12 → 13`, `24 → 25`, …, `5904 → 5905`.
 
-The updated Zero-Ring / Spoke-12 visualizers use this indexing: [`RecursiveSeedZoomTorus.html`](https://sigh-mod9.github.io/UCM/demos/RecursiveSeedZoomTorus.html), [`Spoke11SeedTorus.html`](https://sigh-mod9.github.io/UCM/demos/Spoke11SeedTorus.html), [`Mod12Clock3Hands137.html`](https://sigh-mod9.github.io/UCM/demos/Mod12Clock3Hands137.html), [`VortexCorkscrewTorus.html`](https://sigh-mod9.github.io/UCM/demos/VortexCorkscrewTorus.html), [`Mod12PrimeEvenTorus_777.html`](https://sigh-mod9.github.io/UCM/demos/Mod12PrimeEvenTorus_777.html), and [`Mod12PrimeEvenTorus_35423.html`](https://sigh-mod9.github.io/UCM/demos/Mod12PrimeEvenTorus_35423.html).
+The Zero-Ring / Spoke-12 visualizers use this indexing: [`RecursiveSeedZoomTorus.html`](https://sigh-mod9.github.io/UCM/demos/RecursiveSeedZoomTorus.html), [`Spoke11SeedTorus.html`](https://sigh-mod9.github.io/UCM/demos/Spoke11SeedTorus.html), [`Mod12Clock3Hands137.html`](https://sigh-mod9.github.io/UCM/demos/Mod12Clock3Hands137.html), [`VortexCorkscrewTorus.html`](https://sigh-mod9.github.io/UCM/demos/VortexCorkscrewTorus.html), [`Mod12PrimeEvenTorus_777.html`](https://sigh-mod9.github.io/UCM/demos/Mod12PrimeEvenTorus_777.html), [`Mod12PrimeEvenTorus_35423.html`](https://sigh-mod9.github.io/UCM/demos/Mod12PrimeEvenTorus_35423.html), [`PrimeLadder144_RGB.html`](https://sigh-mod9.github.io/UCM/demos/PrimeLadder144_RGB.html), [`TwistedMod12PrimeHelix_2000Rings.html`](https://sigh-mod9.github.io/UCM/demos/TwistedMod12PrimeHelix_2000Rings.html), and [`Mod12TorusTrigChords.html`](https://sigh-mod9.github.io/UCM/demos/Mod12TorusTrigChords.html).
 
 ### Proper Spoke-12 (`p + 1`) Polar Lock Closure
 
 A closing spoke-11 prime `p` (for example `71`, `5,903`, `35,423`, `100,019`) stays on its true spoke. Every prime, including that closing prime, remains on `{1, 5, 7, 11}`.
 
 The closing **spoke-12 even node `p + 1` (`0 mod 12`)** drops to `(0, 0, 0)`. The lone initial `0` on Ring 0 slides in and locks onto that node. Spoke 11 keeps zero distortion: `p` is never pulled off its lane to fake the center.
+
+`p + 1 = 12k` is the center anchor because it is divisible by `2`, `3`, `4`, and `6` (halves, thirds, quarters, and sixths on the 12-spoke clock). The integer `12k` still encodes its exact ring `k = (p + 1) / 12`, spoke-12 position, and the ladder configuration up to `p`. Ring recovery is `(p + 1) / 12 = ring(p)` and `ring(p + 1) = ring(p)`.
 
 [`RecursiveSeedZoomTorus.html`](https://sigh-mod9.github.io/UCM/demos/RecursiveSeedZoomTorus.html) then treats that locked center as a tiny sphere-torus and zooms sphere-to-sphere down the nested seeds.
 
@@ -107,11 +109,11 @@ There are **19** HTML demos in [`demos/`](demos/). Each link below is the live G
 
 ### Other Mod-12 ladders, helices, and tori
 
-- [Mod-12 Fractal Prime–Even Ladder](https://sigh-mod9.github.io/UCM/demos/TwistedMod12PrimeHelix_2000Rings.html) — Prime–even double helix through `#777`, with three `11/12` folds and a helical twist slider.
-- [Prime Ladder 144 RGB](https://sigh-mod9.github.io/UCM/demos/PrimeLadder144_RGB.html) — 12-spoke clock that splits at `1` into even, odd-placeholder, and prime strands through the 144th prime, `827`.
+- [Mod-12 Fractal Prime–Even Ladder](https://sigh-mod9.github.io/UCM/demos/TwistedMod12PrimeHelix_2000Rings.html) — Zero-Ring prime–even double helix through `#777`, with three `11/12` folds and a helical twist slider. Ring 0 holds only `0` on spoke 12.
+- [Prime Ladder 144 RGB](https://sigh-mod9.github.io/UCM/demos/PrimeLadder144_RGB.html) — Zero-Ring 12-spoke clock that splits at `1` into even, odd-placeholder, and prime strands through the 144th prime, `827`. Ring 0 holds only `0`; `ring(n) = ceil(n / 12)`.
 - [3D Toroidal Prime Standing Wave](https://sigh-mod9.github.io/UCM/demos/ToroidalPrimeStandingWave_3D.html) — Mod-12 prime strands on a torus, with twin chords and a `120°` spin lock.
 - [Toroidal Closure & Inner Vortex](https://sigh-mod9.github.io/UCM/demos/ToroidalClosureInnerVortex.html) — Mod-12 helical strands, `120°` spine, and an inner-vortex particle field. The vortex reading is metaphor.
-- [Mod-12 Torus Trig Chords](https://sigh-mod9.github.io/UCM/demos/Mod12TorusTrigChords.html) — Closed 12-spoke torus. Tap two nodes to read spoke angle, sine, cosine, and chord length.
+- [Mod-12 Torus Trig Chords](https://sigh-mod9.github.io/UCM/demos/Mod12TorusTrigChords.html) — Closed 12-spoke torus on Zero-Ring indexing. Tap two nodes to read spoke angle, sine, cosine, and chord length.
 
 ---
 
@@ -119,7 +121,7 @@ There are **19** HTML demos in [`demos/`](demos/). Each link below is the live G
 
 Live check: [Base9GeometricOrigin_v4.lean](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean)
 
-The current `v4` file contains **22 theorems** (21 component theorems chained into one master synthesis). Every theorem is checked with zero `sorry`, zero `native_decide`, and only the standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`).
+The current `v4` file contains **36 theorems**: 21 Mod-9 component theorems chained into one master synthesis, plus 14 Zero-Ring / Spoke-12 theorems. Every theorem is checked with zero `sorry`, zero `native_decide`, and only the standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 Companion files in [`lean/`](lean/) cover atomic shells, dimensional ladders, Russell octave waves, and `SU(3)` partitions.
 
@@ -136,7 +138,7 @@ GitHub Actions ([`.github/workflows/lean-ci.yml`](.github/workflows/lean-ci.yml)
 
 ### Active modules
 
-- [`lean/Base9GeometricOrigin_v4.lean`](lean/Base9GeometricOrigin_v4.lean) — Ground-up formalization: visual seed through Golden Ratio / `2π` closure.
+- [`lean/Base9GeometricOrigin_v4.lean`](lean/Base9GeometricOrigin_v4.lean) — Ground-up formalization: visual seed through Golden Ratio / `2π` closure, plus Zero-Ring indexing and Spoke-12 (`p + 1`) center-lock.
 - [`lean/AtomicAndHinge_Standalone.lean`](lean/AtomicAndHinge_Standalone.lean) — Shell capacities `2n²`, `<5>`-hinge symmetry, prime `137` on the active circuit.
 - [`lean/DimensionalShells_Standalone.lean`](lean/DimensionalShells_Standalone.lean) — Mod 3 → Mod 6 → Mod 9 ladder, nested-square `36` vertices, spherical-shell inward flux.
 - [`lean/RussellHarmonicOctave_Standalone.lean`](lean/RussellHarmonicOctave_Standalone.lean) — 9-step octave wave, coupled-pendulum energy conservation, cube–sphere enclosure.
@@ -159,8 +161,9 @@ GitHub Actions ([`.github/workflows/lean-ci.yml`](.github/workflows/lean-ci.yml)
 8. **Infinite Strata** — fractal cascade `10^{-(d+1)}` and phase-locked speciation.
 9. **Golden Ratio & Pi** — `φ² = φ + 1`, Golden Angle, `2π` seal.
 10. **Unified Synthesis** — master theorem `unified_base9_geometric_origin`.
+11. **Zero-Ring & Spoke-12** — `zeroRing 0 = 0`; for `n ≥ 1`, `zeroRing n = (n + 11) / 12`; seam `zeroRing (12k + 1) = k + 1`; `p % 12 = 11 → (p + 1) % 12 = 0`; `p + 1` divisible by `2`, `3`, `4`, and `6`; ring recovery `(p + 1) / 12 = zeroRing p` and `zeroRing (p + 1) = zeroRing p`. Checked by `zero_ring_holds_only_zero`, `zero_ring_eq_ceil_div`, `seam_step`, `spoke_eleven_plus_one_mod`, `closure_divisible_by_two_three_four_six`, and `closure_ring_recovery`.
 
-The Lean corpus checks the Mod-9 register. Zero-Ring indexing and Spoke-12 Polar Lock are the December 2026 visualizer spec.
+Companion files in [`lean/`](lean/) remain Mod-9 modules. Zero-Ring indexing and Spoke-12 Polar Lock are machine-checked in `v4`.
 
 ---
 
