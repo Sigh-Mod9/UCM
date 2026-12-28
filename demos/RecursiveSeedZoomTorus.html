@@ -333,8 +333,8 @@
     <input type="range" id="depthSlider" min="0" max="777" step="0.01" value="0" aria-label="Dive Depth" />
   </div>
   <div class="ctrl">
-    <label>Auto-Dive Speed <span id="speedVal">0.35</span></label>
-    <input type="range" id="speedSlider" min="0.08" max="48" step="0.01" value="0.35" aria-label="Auto-Dive Speed" />
+    <label>Dive Speed <span id="speedVal">1.00×</span></label>
+    <input type="range" id="speedSlider" min="0.05" max="3" step="0.01" value="1" aria-label="Dive Speed" />
   </div>
   <div class="ctrl">
     <label>Twist <span id="twistVal">137</span></label>
@@ -365,6 +365,12 @@ const SEED_HEX = 0xffe08a;
 const SEED_RADIUS = 11.5;
 const DEFAULT_TWIST = 137;
 const DEFAULT_POLOIDAL = 11;
+const BASE_DIVE_RATE = 0.35;
+const DEFAULT_DIVE_SPEED = 1;
+const MIN_DIVE_SPEED = 0.05;
+const MAX_DIVE_SPEED = 3;
+const INNER_REST_OPACITY = 0.22;
+const SEED_REST_OPACITY = 0.94;
 
 const flags = sieve(SIEVE_LIMIT);
 const primes = collectPrimes(flags);
@@ -374,7 +380,7 @@ const ringLevels = buildRingLevels();
 const state = {
   mode: "prime",
   diveDepth: 0,
-  diveSpeed: 0.35,
+  diveSpeed: DEFAULT_DIVE_SPEED,
   twist: DEFAULT_TWIST,
   poloidal: DEFAULT_POLOIDAL,
   playing: false
@@ -388,7 +394,7 @@ renderer.domElement.id = "scene";
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 1, 0.02, 12000);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.004, 12000);
 camera.position.set(210, 148, 248);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -495,6 +501,24 @@ const seedGlow = new THREE.Mesh(
 );
 seedGlow.scale.setScalar(SEED_RADIUS * 1.55);
 scene.add(seedGlow);
+
+const innerSeedCore = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 36, 28),
+  seedCore.material.clone()
+);
+innerSeedCore.material.opacity = 0;
+innerSeedCore.visible = false;
+innerSeedCore.scale.setScalar(SEED_RADIUS);
+scene.add(innerSeedCore);
+
+const innerSeedGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 28, 20),
+  seedGlow.material.clone()
+);
+innerSeedGlow.material.opacity = 0;
+innerSeedGlow.visible = false;
+innerSeedGlow.scale.setScalar(SEED_RADIUS * 1.55);
+scene.add(innerSeedGlow);
 
 const originMark = new THREE.Mesh(
   new THREE.SphereGeometry(1, 24, 18),
@@ -730,6 +754,19 @@ function nestScale() {
   return SEED_RADIUS / torusShape(state.poloidal).outer;
 }
 
+function zoomGain(frac) {
+  const nest = nestScale();
+  return Math.exp(-frac * Math.log(nest));
+}
+
+function diveRate() {
+  return BASE_DIVE_RATE * state.diveSpeed;
+}
+
+function clampDiveSpeed(value) {
+  return Math.min(MAX_DIVE_SPEED, Math.max(MIN_DIVE_SPEED, Number(value)));
+}
+
 function torusPoint(level, i, twist, poloidal, scale) {
   const n = level.n[i];
   if (level.count === 0 || n === 0 || isClosureNode(level, n)) return { x: 0, y: 0, z: 0 };
@@ -848,10 +885,18 @@ function writeStrands(obj, level, xyz, opacity) {
 
 function restCamera() {
   const dist = camera.aspect < 0.95 ? 340 : 268;
-  camera.near = 0.02;
-  camera.far = 12000;
-  camera.updateProjectionMatrix();
   return { x: dist * 0.72, y: dist * 0.48, z: dist * 0.86, lookX: 0, lookY: 0, lookZ: 0 };
+}
+
+function syncClipPlanes() {
+  const dist = Math.max(1, camera.position.length());
+  const near = Math.max(0.0008, dist * 0.000012);
+  const far = Math.max(16000, dist * 64);
+  if (Math.abs(camera.near - near) > 1e-9 || Math.abs(camera.far - far) > 1e-6) {
+    camera.near = near;
+    camera.far = far;
+    camera.updateProjectionMatrix();
+  }
 }
 
 function applyCameraPose(pose, snap) {
@@ -862,20 +907,6 @@ function applyCameraPose(pose, snap) {
     controls.target.copy(lookGoal);
     controls.update();
   }
-}
-
-function cameraForDepth(depth) {
-  const rest = restCamera();
-  const z = smoothstep(0, 1, fracOf(depth));
-  const scale = lerp(1, nestScale(), z);
-  return {
-    x: rest.x * scale,
-    y: rest.y * scale,
-    z: rest.z * scale,
-    lookX: 0,
-    lookY: 0,
-    lookZ: 0
-  };
 }
 
 function setMode(mode) {
@@ -922,13 +953,13 @@ function pullBack() {
 function resetAll() {
   state.mode = "prime";
   state.diveDepth = 0;
-  state.diveSpeed = 0.35;
+  state.diveSpeed = DEFAULT_DIVE_SPEED;
   state.twist = DEFAULT_TWIST;
   state.poloidal = DEFAULT_POLOIDAL;
   state.playing = false;
   animTarget = null;
   depthSlider.max = String(MAX_PRIMES);
-  speedSlider.value = "0.35";
+  speedSlider.value = String(DEFAULT_DIVE_SPEED);
   twistSlider.value = String(DEFAULT_TWIST);
   polSlider.value = String(DEFAULT_POLOIDAL);
   applyCameraPose(restCamera(), true);
@@ -944,46 +975,60 @@ function updateScene(now) {
   const atEnd = depth >= maxDepth() - 1e-6;
   const twist = state.twist;
   const poloidal = state.poloidal;
-  const innerScale = nestScale();
-  const zoom = smoothstep(0, 1, f);
+  const nest = nestScale();
+  const gain = atEnd ? 1 : zoomGain(f);
+  const outerScale = gain;
+  const innerScaleNow = nest * gain;
+  const deepScaleNow = nest * nest * gain;
 
-  const outerOpacity = atEnd ? 1 : lerp(1, 0.08, smoothstep(0.72, 0.98, f));
-  const innerOpacity = incoming.count === 0 ? 0 : lerp(0.34, 1, smoothstep(0.04, 0.78, f));
-  const deepOpacity = nested.count === 0 ? 0 : lerp(0.12, 0.62, zoom);
+  const outerOpacity = atEnd ? 1 : 1 - smoothstep(0.28, 0.62, f);
+  const innerOpacity = incoming.count === 0 ? 0 : lerp(INNER_REST_OPACITY, 1, smoothstep(0.05, 0.72, f));
+  const deepOpacity = nested.count === 0 ? 0 : lerp(0, INNER_REST_OPACITY, smoothstep(0.34, 0.94, f));
 
-  outerXyz = fillPositions(outerXyz, current, twist, poloidal, 1);
-  writePoints(outerPoints, outerXyz, current, outerOpacity, nodeSizeFor(current.count));
+  outerXyz = fillPositions(outerXyz, current, twist, poloidal, outerScale);
+  writePoints(outerPoints, outerXyz, current, outerOpacity, nodeSizeFor(current.count) * outerScale);
   writeLine(outerLine, outerXyz, current.n.length, outerOpacity * 0.72);
   writeStrands(strandLine, current, outerXyz, outerOpacity * 0.9);
 
-  innerXyz = fillPositions(innerXyz, incoming, twist, poloidal, innerScale);
-  writePoints(innerPoints, innerXyz, incoming, innerOpacity, Math.max(1.2, nodeSizeFor(incoming.count) * innerScale * 2.4));
-  writeLine(innerLine, innerXyz, incoming.n.length, innerOpacity * 0.7);
-  writeStrands(innerStrandLine, incoming, innerXyz, innerOpacity * 0.86);
+  innerXyz = fillPositions(innerXyz, incoming, twist, poloidal, innerScaleNow);
+  writePoints(innerPoints, innerXyz, incoming, innerOpacity, nodeSizeFor(incoming.count) * innerScaleNow);
+  innerLineMat.linewidth = lerp(1.2, 1.45, f);
+  innerLineMat.needsUpdate = true;
+  writeLine(innerLine, innerXyz, incoming.n.length, innerOpacity * lerp(0.7, 0.72, f));
+  writeStrands(innerStrandLine, incoming, innerXyz, innerOpacity * lerp(0.86, 0.9, f));
 
-  deepXyz = fillPositions(deepXyz, nested, twist, poloidal, innerScale * innerScale);
-  writePoints(deepPoints, deepXyz, nested, deepOpacity, 1.35);
+  deepXyz = fillPositions(deepXyz, nested, twist, poloidal, deepScaleNow);
+  writePoints(deepPoints, deepXyz, nested, deepOpacity, nodeSizeFor(nested.count) * deepScaleNow);
+  deepLineMat.linewidth = lerp(1.05, 1.2, f);
+  deepLineMat.needsUpdate = true;
   writeLine(deepLine, deepXyz, nested.n.length, deepOpacity * 0.7);
 
-  const seedOpacity = atEnd || incoming.count === 0 ? 0 : lerp(0.94, 0.02, smoothstep(0.22, 0.72, f));
+  const seedOpacity = atEnd || incoming.count === 0 ? (atEnd && current.count > 0 ? SEED_REST_OPACITY : 0) : lerp(SEED_REST_OPACITY, 0, smoothstep(0.08, 0.56, f));
   seedCore.material.opacity = seedOpacity;
-  seedCore.visible = seedOpacity > 0.03;
+  seedCore.visible = seedOpacity > 0.02;
   seedGlow.material.opacity = 0.18 * seedOpacity;
   seedGlow.visible = seedCore.visible;
-  seedLight.intensity = 1.1 + 1.6 * Math.max(seedOpacity, atEnd ? 0.7 : 0);
+
+  const innerSeedOpacity = atEnd || incoming.count === 0 ? 0 : lerp(0, SEED_REST_OPACITY, smoothstep(0.38, 0.96, f));
+  innerSeedCore.material.opacity = innerSeedOpacity;
+  innerSeedCore.visible = innerSeedOpacity > 0.02;
+  innerSeedGlow.material.opacity = 0.18 * innerSeedOpacity;
+  innerSeedGlow.visible = innerSeedCore.visible;
+  seedLight.intensity = 1.1 + 1.6 * Math.max(seedOpacity, innerSeedOpacity, atEnd ? 0.7 : 0);
 
   const showOrigin = current.count === 0 || (incoming.count === 0 && f > 0.55);
   originMark.visible = showOrigin;
   originMark.material.opacity = showOrigin ? 0.95 : 0.0;
+  originMark.scale.setScalar(3.4 * (current.count === 0 ? 1 : gain));
 
-  const pose = cameraForDepth(depth);
+  const pose = restCamera();
   const driving = state.playing || animTarget !== null || f > 0.001 || performance.now() < cameraFollowUntil;
   if (driving && !state.playing) {
     applyCameraPose(pose, true);
   } else {
     applyCameraPose(pose, false);
     if (driving) {
-      const follow = Math.min(0.62, 0.18 + state.diveSpeed * 0.012);
+      const follow = Math.min(0.62, 0.18 + diveRate() * 0.012);
       camera.position.lerp(camGoal, follow);
       controls.target.lerp(lookGoal, Math.min(0.7, follow + 0.04));
     }
@@ -994,9 +1039,11 @@ function updateScene(now) {
     seedCore.scale.setScalar(SEED_RADIUS * pulse);
     seedGlow.scale.setScalar(SEED_RADIUS * 1.55 * pulse);
   } else {
-    seedCore.scale.setScalar(SEED_RADIUS);
-    seedGlow.scale.setScalar(SEED_RADIUS * 1.55);
+    seedCore.scale.setScalar(SEED_RADIUS * outerScale);
+    seedGlow.scale.setScalar(SEED_RADIUS * 1.55 * outerScale);
   }
+  innerSeedCore.scale.setScalar(SEED_RADIUS * innerScaleNow);
+  innerSeedGlow.scale.setScalar(SEED_RADIUS * 1.55 * innerScaleNow);
 }
 
 function syncHud() {
@@ -1008,7 +1055,7 @@ function syncHud() {
   document.getElementById("roR").textContent = String(shown.topRing);
   document.getElementById("roPhase").textContent = phaseOf(state.diveDepth);
   document.getElementById("depthVal").textContent = state.diveDepth.toFixed(2) + " / " + String(max);
-  document.getElementById("speedVal").textContent = state.diveSpeed.toFixed(2);
+  document.getElementById("speedVal").textContent = state.diveSpeed.toFixed(2) + "×";
   document.getElementById("twistVal").textContent = String(state.twist);
   document.getElementById("polVal").textContent = String(state.poloidal);
   depthSlider.max = String(max);
@@ -1075,7 +1122,7 @@ depthSlider.addEventListener("input", () => {
   setDepth(Number(depthSlider.value), true);
 });
 speedSlider.addEventListener("input", () => {
-  state.diveSpeed = Number(speedSlider.value);
+  state.diveSpeed = clampDiveSpeed(speedSlider.value);
   syncHud();
 });
 twistSlider.addEventListener("input", () => {
@@ -1124,6 +1171,33 @@ window.RecursiveSeedZoomTorus = {
       ring: shown.topRing,
       phase: document.getElementById("roPhase").textContent,
       nestScale: nestScale(),
+      frac: fracOf(state.diveDepth),
+      zoomGain: state.diveDepth >= maxDepth() - 1e-6 ? 1 : zoomGain(fracOf(state.diveDepth)),
+      cameraNear: camera.near,
+      cameraFar: camera.far,
+      cameraPos: [camera.position.x, camera.position.y, camera.position.z],
+      outerOpacity: outerPoints.material.opacity,
+      innerOpacity: innerPoints.material.opacity,
+      deepOpacity: deepPoints.material.opacity,
+      seedOpacity: seedCore.material.opacity,
+      innerSeedOpacity: innerSeedCore.material.opacity,
+      outerSamplePos: (() => {
+        for (let i = 0; i < current.n.length; i++) {
+          if (current.n[i] > 0 && !isClosureNode(current, current.n[i])) {
+            return [outerXyz[i * 3], outerXyz[i * 3 + 1], outerXyz[i * 3 + 2]];
+          }
+        }
+        return null;
+      })(),
+      innerSamplePos: (() => {
+        const incoming = nextLevel(state.diveDepth);
+        for (let i = 0; i < incoming.n.length; i++) {
+          if (incoming.n[i] > 0 && !isClosureNode(incoming, incoming.n[i])) {
+            return [innerXyz[i * 3], innerXyz[i * 3 + 1], innerXyz[i * 3 + 2]];
+          }
+        }
+        return null;
+      })(),
       closingPrimePos: (() => {
         for (let i = 0; i < current.n.length; i++) {
           if (current.n[i] === current.p) return [outerXyz[i * 3], outerXyz[i * 3 + 1], outerXyz[i * 3 + 2]];
@@ -1144,7 +1218,7 @@ window.RecursiveSeedZoomTorus = {
   },
   setMode,
   setSpeed(value) {
-    state.diveSpeed = Math.min(48, Math.max(0.08, Number(value)));
+    state.diveSpeed = clampDiveSpeed(value);
     speedSlider.value = String(state.diveSpeed);
     syncHud();
   },
@@ -1174,7 +1248,7 @@ function frame(now) {
   const dt = lastFrameMs ? Math.min(0.05, (t - lastFrameMs) / 1000) : 0;
   lastFrameMs = t;
   if (state.playing) {
-    state.diveDepth = clampDepth(state.diveDepth + state.diveSpeed * dt);
+    state.diveDepth = clampDepth(state.diveDepth + diveRate() * dt);
     if (state.diveDepth >= maxDepth() - 1e-6) {
       state.diveDepth = maxDepth();
       state.playing = false;
@@ -1182,7 +1256,7 @@ function frame(now) {
     syncHud();
   } else if (animTarget !== null) {
     const dir = Math.sign(animTarget - state.diveDepth);
-    const step = Math.max(0.12, state.diveSpeed) * dt;
+    const step = diveRate() * dt;
     if (Math.abs(animTarget - state.diveDepth) <= step) {
       state.diveDepth = animTarget;
       animTarget = null;
@@ -1193,6 +1267,7 @@ function frame(now) {
   }
   updateScene(t);
   controls.update();
+  syncClipPlanes();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
