@@ -573,8 +573,8 @@
   const PRIME_COUNT = 777;
   const TWO_PI = Math.PI * 2;
   const RADIUS = 68;
-  const EVEN_RADIUS = 84;
-  const ODD_RADIUS = 100;
+  const EVEN_RADIUS = RADIUS;
+  const ODD_RADIUS = RADIUS;
   const RING_SPACING = 1.18;
   const STEM_TURNS = 2.55;
   const STEM_RAD = 3.15;
@@ -1802,7 +1802,7 @@
     consider(node1Point());
     const samples = torusMorph > 0.2 ? 28 : 16;
     const sampleTop = Math.max(topRing, 2);
-    const boundRadius = showOdds() ? ODD_RADIUS : EVEN_RADIUS;
+    const boundRadius = RADIUS;
     for (let i = 0; i <= samples; i++) {
       const ring = 1 + (sampleTop - 1) * (i / samples);
       for (let s = 0; s < 12; s++) {
