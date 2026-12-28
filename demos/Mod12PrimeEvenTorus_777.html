@@ -1116,7 +1116,7 @@
     lookX = 0;
     lookY = 0;
     lookZ = 0;
-    const q = quatFromEulerYX(0, Math.PI / 2);
+    const q = quatFromEulerYX(0, -Math.PI / 2);
     orient = q;
     targetOrient = q;
     cameraDragging = false;
@@ -1609,7 +1609,7 @@
       ctx.lineWidth = dense ? 1.0 : 1.28;
       ctx.strokeStyle = rgba(EVEN_LINE, dense ? 0.46 : 0.62);
       const first = evenShellPoint(shown[0]);
-      strokeMapped(n1, first, pathSteps(1));
+      if (torusMorph < 0.55) strokeMapped(n1, first, pathSteps(1));
       const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
       ctx.beginPath();
       let started = false;
@@ -2085,7 +2085,7 @@
     drawLadderLines(visible);
 
     const lineNodes = showInterior() ? primeLineNodes(wholeK) : [];
-    if (showLinework() && showInterior() && lineNodes.length) {
+    if (showLinework() && showInterior() && lineNodes.length && torusMorph < 0.92) {
       ctx.strokeStyle = "rgba(226, 232, 240, 0.62)";
       ctx.lineWidth = 1.4;
       strokeMapped(node1Point(), primePoint(lineNodes[0]), pathSteps(1));
