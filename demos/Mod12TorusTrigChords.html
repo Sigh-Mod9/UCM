@@ -354,7 +354,8 @@
   }
 
   function ringOf(n) {
-    return Math.floor((n - 1) / 12) + 1;
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
   }
 
   const primeValues = firstPrimes(PRIME_COUNT);

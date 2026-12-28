@@ -22,6 +22,7 @@ Ground-up formalization ordered strictly from geometric seed to Golden Ratio, Go
 8. `Base9StrataSpeciation`: "Hiding in Plane Sight" (`1 * 1 = 1`), infinite fractal strata `10^-(d+1)`, & phase-locked lineage speciation
 9. `Base9GoldenPi`: Golden Ratio (`φ^2 = φ + 1`), unit partition (`1/φ + 1/φ^2 = 1`), Golden Angle (`2π/φ^2`), & `2π` circle seal
 10. `Base9UnifiedSynthesis`: Master theorem chaining all layers with `#check` and `#print axioms` verification
+11. `Base12ZeroRing`: Canonical Zero-Ring indexing, quarter-mark Base-12 clock, & Spoke-12 (`p + 1`) center-lock closure
 -/
 
 namespace Base9VisualOrigin
@@ -875,3 +876,133 @@ theorem unified_base9_geometric_origin
 #print axioms unified_base9_geometric_origin
 
 end Base9UnifiedSynthesis
+
+namespace Base12ZeroRing
+
+/-- Canonical Zero-Ring index. Ring 0 holds only `0`. For `n ≥ 1`,
+`ring n = ⌈n / 12⌉ = (n + 11) / 12`. -/
+def zeroRing (n : ℕ) : ℕ :=
+  if n = 0 then 0 else (n + 11) / 12
+
+/-- Clock spoke of `n` on the 12-spoke wheel. Residue `0` is spoke 12. -/
+def spoke (n : ℕ) : ℕ :=
+  let r := n % 12
+  if r = 0 then 12 else r
+
+/-- Theorem 16.1 (Ring 0 Holds Only Zero): `zeroRing n = 0` if and only if `n = 0`. -/
+theorem zero_ring_holds_only_zero (n : ℕ) : zeroRing n = 0 ↔ n = 0 := by
+  constructor
+  · intro h
+    by_cases hn : n = 0
+    · exact hn
+    · have hpos : 1 ≤ n := Nat.succ_le_of_lt (Nat.pos_of_ne_zero hn)
+      have hform : zeroRing n = (n + 11) / 12 := by simp [zeroRing, hn]
+      have hge : 12 ≤ n + 11 := Nat.add_le_add_right hpos 11
+      have hone : 1 ≤ (n + 11) / 12 :=
+        (Nat.le_div_iff_mul_le (by decide : 0 < 12)).2 (by simpa using hge)
+      have : (1 : ℕ) ≤ 0 := by
+        calc
+          1 ≤ (n + 11) / 12 := hone
+          _ = zeroRing n := hform.symm
+          _ = 0 := h
+      exact (Nat.not_succ_le_zero 0 this).elim
+  · intro h
+    simp [h, zeroRing]
+
+/-- Ring 0 is the singleton `{0}` on spoke 12. -/
+theorem ring_zero_is_zero_on_spoke_twelve :
+    zeroRing 0 = 0 ∧ spoke 0 = 12 := by
+  decide
+
+/-- For every `n ≥ 1`, Zero-Ring indexing is integer `⌈n / 12⌉ = (n + 11) / 12`. -/
+theorem zero_ring_eq_ceil_div (n : ℕ) (hn : 1 ≤ n) :
+    zeroRing n = (n + 11) / 12 := by
+  have : n ≠ 0 := Nat.ne_of_gt hn
+  simp [zeroRing, this]
+
+/-- Ring 1 holds `1..12`. -/
+theorem ring_one_holds_one_through_twelve :
+    (∀ n : ℕ, 1 ≤ n → n ≤ 12 → zeroRing n = 1) ∧ zeroRing 13 = 2 := by
+  refine ⟨?_, by decide⟩
+  intro n hn1 hn12
+  rw [zero_ring_eq_ceil_div n hn1]
+  omega
+
+/-- Seam step: `ring (12k + 1) = k + 1`, so `0 → 1` matches every later `12k → 12k + 1`. -/
+theorem seam_step (k : ℕ) : zeroRing (12 * k + 1) = k + 1 := by
+  have hform := zero_ring_eq_ceil_div (12 * k + 1) (Nat.succ_le_succ (Nat.zero_le _))
+  have hsum : 12 * k + 1 + 11 = 12 * (k + 1) := by ring
+  rw [hform, hsum, Nat.mul_div_cancel_left _ (by decide : 0 < 12)]
+
+/-- The step `0 → 1` is a ring-up, identical to every later `12k → 12k + 1`. -/
+theorem zero_to_one_ring_up : zeroRing 0 + 1 = zeroRing 1 := by
+  decide
+
+theorem twelve_k_ring_up (k : ℕ) (hk : 1 ≤ k) :
+    zeroRing (12 * k) + 1 = zeroRing (12 * k + 1) := by
+  have h12k : 1 ≤ 12 * k := by omega
+  rw [zero_ring_eq_ceil_div (12 * k) h12k, seam_step]
+  omega
+
+/-- Theorem 16.2 (Quarter-Mark Base-12 Clock): `12` is the unique clock size
+divisible by `4` whose quarter marks are `3`, `6`, and `9`. -/
+theorem twelve_is_quarter_mark_clock :
+    4 ∣ 12 ∧ 12 / 4 = 3 ∧ 12 / 2 = 6 ∧ (3 * 12) / 4 = 9 := by
+  decide
+
+theorem quarter_mark_clock_unique (n : ℕ)
+    (hdiv : 4 ∣ n) (_h4 : n / 4 = 3) (h2 : n / 2 = 6) (_h34 : (3 * n) / 4 = 9) :
+    n = 12 := by
+  obtain ⟨k, hk⟩ := hdiv
+  omega
+
+/-- Theorem 16.3 (Spoke-12 Center-Lock Closure): a spoke-11 value `p` stays on
+spoke 11, and `p + 1` lands on spoke 12 (`0 mod 12`). -/
+theorem spoke_eleven_stays (p : ℕ) (hp : p % 12 = 11) : spoke p = 11 := by
+  simp [spoke, hp]
+
+theorem spoke_eleven_plus_one_mod (p : ℕ) (hp : p % 12 = 11) :
+    (p + 1) % 12 = 0 := by
+  omega
+
+theorem spoke_twelve_closure_node (p : ℕ) (hp : p % 12 = 11) :
+    spoke (p + 1) = 12 := by
+  have h0 : (p + 1) % 12 = 0 := spoke_eleven_plus_one_mod p hp
+  simp [spoke, h0]
+
+/-- `p + 1 = 12k` is divisible by `2`, `3`, `4`, and `6`. -/
+theorem closure_divisible_by_two_three_four_six (p : ℕ) (hp : p % 12 = 11) :
+    2 ∣ (p + 1) ∧ 3 ∣ (p + 1) ∧ 4 ∣ (p + 1) ∧ 6 ∣ (p + 1) := by
+  have h0 : (p + 1) % 12 = 0 := spoke_eleven_plus_one_mod p hp
+  have h12 : 12 ∣ (p + 1) := Nat.dvd_of_mod_eq_zero h0
+  exact ⟨dvd_trans (by decide : 2 ∣ 12) h12,
+    dvd_trans (by decide : 3 ∣ 12) h12,
+    dvd_trans (by decide : 4 ∣ 12) h12,
+    dvd_trans (by decide : 6 ∣ 12) h12⟩
+
+/-- Ring recovery: `(p + 1) / 12 = ring p` and `ring (p + 1) = ring p`. -/
+theorem closure_ring_recovery (p : ℕ) (hp : p % 12 = 11) :
+    (p + 1) / 12 = zeroRing p ∧ zeroRing (p + 1) = zeroRing p := by
+  have hp1 : 1 ≤ p := by omega
+  have hp1' : 1 ≤ p + 1 := by omega
+  rw [zero_ring_eq_ceil_div p hp1, zero_ring_eq_ceil_div (p + 1) hp1']
+  omega
+
+#check zero_ring_holds_only_zero
+#check ring_zero_is_zero_on_spoke_twelve
+#check zero_ring_eq_ceil_div
+#check ring_one_holds_one_through_twelve
+#check seam_step
+#check zero_to_one_ring_up
+#check twelve_k_ring_up
+#check twelve_is_quarter_mark_clock
+#check quarter_mark_clock_unique
+#check spoke_eleven_stays
+#check spoke_eleven_plus_one_mod
+#check spoke_twelve_closure_node
+#check closure_divisible_by_two_three_four_six
+#check closure_ring_recovery
+
+#print axioms closure_ring_recovery
+
+end Base12ZeroRing

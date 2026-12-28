@@ -549,7 +549,7 @@
       MOD-12 PRIME–EVEN TORUS
       <span class="badge" id="stepBadge">#3773 MERGE</span>
     </div>
-    <div class="subtitle">Straight #1 → #3773 ladder · Merge closes the torus · 0 to center</div>
+    <div class="subtitle">Straight #1 → #3773 ladder · Merge closes the torus · p+1 to center</div>
     <div class="legend" id="legend" data-color="spoke">
       <span data-legend="spoke"><i class="dot" style="background:#38bdf8"></i>Interior D#·S1</span>
       <span data-legend="spoke"><i class="dot" style="background:#f59e0b"></i>Interior G·S5</span>
@@ -557,7 +557,7 @@
       <span data-legend="spoke"><i class="dot" style="background:#ec4899"></i>Interior C#·S11</span>
       <span data-legend="mode" id="legendMode"><i class="dot" id="legendModeDot" style="background:#38bdf8"></i><span id="legendModeText">Spoke</span></span>
       <span data-legend="shell"><i class="dot" id="legendShellDot" style="background:#c4b5fd"></i>Shell</span>
-      <span data-legend="s0"><i class="dot" id="legendS0Dot" style="background:#ddd6fe"></i>0/12·S0</span>
+      <span data-legend="s0"><i class="dot" id="legendS0Dot" style="background:#ddd6fe"></i>0/12·S12</span>
       <span data-legend="center"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
     </div>
   </div>
@@ -908,7 +908,7 @@
   function primeReadoutText(k) {
     const shownK = clamp(Math.round(k), 1, PRIME_COUNT);
     const current = primes[shownK - 1];
-    return `#${shownK} · ${current.n} · R${current.ring} · S${current.spoke}`;
+    return `#${shownK} · ${current.n} · R${current.ring} · S${current.spoke === 0 ? 12 : current.spoke}`;
   }
 
   function showDots() {

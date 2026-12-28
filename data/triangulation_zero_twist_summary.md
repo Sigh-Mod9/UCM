@@ -5,6 +5,7 @@ Numerical note for the Universal Constant Model. This file records only the veri
 ## Methodology
 
 - Closures: spoke-11 primes `71`, `5,903`, `35,423`, and `100,019`.
+- Indexing: canonical Zero-Ring, with Ring 0 holding only `0` and `ring(n) = ceil(n / 12)` for `n >= 1`.
 - Prime counts on those ladders: `20`, `777`, `3,773`, and `9,594`.
 - Controls: 10 Cramér-random controls per scale, drawn as random `{1, 5, 7, 11} mod 12`.
 - Precision: `float64`.
