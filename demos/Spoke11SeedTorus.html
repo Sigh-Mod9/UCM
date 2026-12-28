@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Spoke-11 Seed-to-Torus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .gallery-back {
+    position: fixed;
+    top: 6px;
+    left: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  .topbar {
+    position: fixed;
+    top: 34px;
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  .topbar .seed-card { padding-right: 12px; }
+  .card {
+    background: rgba(11, 17, 32, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .seed-card { flex: 1 1 520px; min-width: 0; }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(236, 72, 153, 0.16);
+    color: #ec4899;
+    border: 1px solid rgba(236, 72, 153, 0.34);
+  }
+  .seed-row, .preset-row, .export-row, .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .seed-row input[type="number"] {
+    width: 108px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .seed-row input[type="number"]:focus {
+    outline: none;
+    border-color: #38bdf8;
+  }
+  button.hud-btn, button.preset-btn, button.toggle-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 6px 10px;
+    min-height: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.hud-btn:hover, button.hud-btn:focus-visible,
+  button.preset-btn:hover, button.preset-btn:focus-visible,
+  button.toggle-btn:hover, button.toggle-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.preset-btn.active, button.toggle-btn.active, button.hud-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.hud-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+  }
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 6px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+  }
+  .readout b { color: #38bdf8; font-weight: 700; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .panel {
+    position: fixed;
+    top: 214px;
+    right: 8px;
+    z-index: 20;
+    width: min(268px, calc(100vw - 16px));
+    max-height: calc(100dvh - 292px);
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .panel.collapsed { display: none; }
+  .ctrl { margin-top: 8px; }
+  .ctrl:first-child { margin-top: 0; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="number"] { user-select: text; touch-action: manipulation; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    touch-action: none;
+  }
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .toggle-grid .toggle-btn { width: 100%; }
+  .scrubber {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .scrubber .card {
+    width: min(920px, 100%);
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  .scrub-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-bottom: 2px;
+  }
+  .scrub-meta b { color: #38bdf8; font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) {
+    .topbar { top: 34px; }
+    .panel {
+      top: auto;
+      bottom: 78px;
+      max-height: 42dvh;
+    }
+    .topbar { top: 32px; }
+    .gallery-back { top: 6px; }
+    input[type="range"] { height: 24px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<div class="topbar">
+  <div class="card seed-card">
+    <div class="title">
+      SPOKE-11 SEED-TO-TORUS
+      <span class="badge">p ≡ 11 mod 12</span>
+    </div>
+    <div class="seed-row">
+      <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous spoke-11 prime">Prev</button>
+      <input id="seedInput" type="number" min="11" step="1" value="5903" aria-label="Spoke-11 prime seed" />
+      <button type="button" class="hud-btn" id="nextBtn" aria-label="Next spoke-11 prime">Next</button>
+      <button type="button" class="hud-btn" id="panelBtn" aria-pressed="true">Controls</button>
+      <button type="button" class="hud-btn" id="resetBtn">Reset View</button>
+      <button type="button" class="hud-btn" id="pngBtn">Export PNG</button>
+      <button type="button" class="hud-btn" id="jsonBtn">Export JSON</button>
+    </div>
+    <div class="preset-row" id="presetRow">
+      <button type="button" class="preset-btn" data-p="23">23</button>
+      <button type="button" class="preset-btn" data-p="71">71</button>
+      <button type="button" class="preset-btn active" data-p="5903">5903</button>
+      <button type="button" class="preset-btn" data-p="35423">35423</button>
+      <button type="button" class="preset-btn" data-p="100019">100019</button>
+    </div>
+    <div class="readout" id="readout">
+      <span>p <b id="roP">5903</b></span>
+      <span>#<b id="roK">777</b></span>
+      <span>primes <b id="roN">777</b></span>
+      <span>twin rungs <b id="roT">0</b></span>
+      <span>p mod 12 = <b id="roM">11</b></span>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>S11</span>
+      <span><i class="dot" style="background:#fbbf24"></i>Twin rungs</span>
+      <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+    </div>
+  </div>
+</div>
+<aside class="panel card" id="panel">
+  <div class="ctrl">
+    <label>Torus Bend <span id="bendVal">1.00</span></label>
+    <input type="range" id="bendSlider" min="0" max="1" step="0.01" value="1" />
+  </div>
+  <div class="ctrl">
+    <label>Poloidal Loops <span id="polVal">1</span></label>
+    <input type="range" id="polSlider" min="1" max="12" step="1" value="1" />
+  </div>
+  <div class="ctrl">
+    <label>Twist (deg) <span id="twistVal">0</span></label>
+    <input type="range" id="twistSlider" min="-360" max="360" step="1" value="0" />
+  </div>
+  <div class="ctrl">
+    <label>Prime Radius <span id="radVal">68</span></label>
+    <input type="range" id="radSlider" min="0" max="200" step="0.5" value="68" />
+  </div>
+  <div class="ctrl">
+    <label>Node Size <span id="sizeVal">1.90</span></label>
+    <input type="range" id="sizeSlider" min="0.12" max="6" step="0.02" value="1.9" />
+  </div>
+  <div class="toggle-grid">
+    <button type="button" class="toggle-btn active" id="s1Btn" aria-pressed="true">S1</button>
+    <button type="button" class="toggle-btn active" id="s5Btn" aria-pressed="true">S5</button>
+    <button type="button" class="toggle-btn active" id="s7Btn" aria-pressed="true">S7</button>
+    <button type="button" class="toggle-btn active" id="s11Btn" aria-pressed="true">S11</button>
+    <button type="button" class="toggle-btn active" id="twinBtn" aria-pressed="true">Twin Rungs</button>
+    <button type="button" class="toggle-btn active" id="dropBtn" aria-pressed="true">Drop Closing Prime to Center</button>
+  </div>
+</aside>
+<div class="scrubber">
+  <div class="card">
+    <div class="scrub-meta">
+      <span>Spoke-11 log scrubber</span>
+      <span><b id="scrubVal">5903</b> · 23 → <b id="scrubMax">1299743</b></span>
+    </div>
+    <input type="range" id="scrubSlider" min="0" max="10000" step="1" value="0" aria-label="Logarithmic spoke-11 prime scrubber" />
+  </div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const TWO_PI = Math.PI * 2;
+const RING_SPACING = 1.18;
+const SIEVE_LIMIT = 1299743;
+const DEFAULT_P = 5903;
+const SPOKE_HEX = { 1: 0x38bdf8, 5: 0xf59e0b, 7: 0x2dd4bf, 11: 0xec4899 };
+const NODE0_HEX = 0xffffff;
+const SMALL_HEX = 0xe2e8f0;
+const TWIN_HEX = 0xfbbf24;
+const CLOSURE_HEX = 0xffe08a;
+
+const flags = sieve(SIEVE_LIMIT);
+const primes = collectPrimes(flags);
+const spoke11 = primes.filter((p) => p % 12 === 11);
+const primeIndex = new Map();
+for (let i = 0; i < primes.length; i++) primeIndex.set(primes[i], i + 1);
+const maxSpoke11 = spoke11[spoke11.length - 1];
+const minScrub = 23;
+
+const state = {
+  p: DEFAULT_P,
+  bend: 1,
+  poloidal: 1,
+  twist: 0,
+  radius: 68,
+  nodeSize: 1.9,
+  showS1: true,
+  showS5: true,
+  showS7: true,
+  showS11: true,
+  twinRungs: true,
+  dropClosing: true,
+  userSized: false
+};
+
+let nodesN = new Int32Array(0);
+let nodesK = new Int32Array(0);
+let nodesSpoke = new Int32Array(0);
+let nodesRing = new Int32Array(0);
+let twinA = new Int32Array(0);
+let twinB = new Int32Array(0);
+let xyz = new Float64Array(0);
+let twinCount = 0;
+let primeCount = 0;
+let topRing = 1;
+
+const canvasHost = document.body;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x070b14, 1);
+renderer.domElement.id = "scene";
+canvasHost.insertBefore(renderer.domElement, canvasHost.firstChild.nextSibling);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 20000);
+camera.position.set(210, 150, 250);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 0.55);
+key.position.set(80, 120, 90);
+scene.add(key);
+
+const dotTex = makeDotTexture();
+const pointsMat = new THREE.PointsMaterial({
+  size: 2.4,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  sizeAttenuation: true,
+  alphaTest: 0.12
+});
+const twinMat = new THREE.LineBasicMaterial({
+  color: TWIN_HEX,
+  transparent: true,
+  opacity: 0.78
+});
+const markMat = new THREE.PointsMaterial({
+  size: 4.2,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  sizeAttenuation: true,
+  alphaTest: 0.12
+});
+let pointsObj = null;
+let twinObj = null;
+let zeroObj = null;
+let closeObj = null;
+
+const seedInput = document.getElementById("seedInput");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const panelBtn = document.getElementById("panelBtn");
+const panel = document.getElementById("panel");
+const bendSlider = document.getElementById("bendSlider");
+const polSlider = document.getElementById("polSlider");
+const twistSlider = document.getElementById("twistSlider");
+const radSlider = document.getElementById("radSlider");
+const sizeSlider = document.getElementById("sizeSlider");
+const scrubSlider = document.getElementById("scrubSlider");
+const s1Btn = document.getElementById("s1Btn");
+const s5Btn = document.getElementById("s5Btn");
+const s7Btn = document.getElementById("s7Btn");
+const s11Btn = document.getElementById("s11Btn");
+const twinBtn = document.getElementById("twinBtn");
+const dropBtn = document.getElementById("dropBtn");
+
+document.getElementById("scrubMax").textContent = String(maxSpoke11);
+
+function sieve(limit) {
+  const out = new Uint8Array(limit + 1);
+  out.fill(1);
+  out[0] = 0;
+  out[1] = 0;
+  const r = Math.floor(Math.sqrt(limit));
+  for (let i = 2; i <= r; i++) {
+    if (!out[i]) continue;
+    for (let j = i * i; j <= limit; j += i) out[j] = 0;
+  }
+  return out;
+}
+
+function collectPrimes(mark) {
+  const list = [];
+  for (let n = 2; n < mark.length; n++) if (mark[n]) list.push(n);
+  return list;
+}
+
+function makeDotTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.55, "rgba(255,255,255,0.95)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function nearestSpoke11(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return state.p;
+  if (n <= spoke11[0]) return spoke11[0];
+  if (n >= maxSpoke11) return maxSpoke11;
+  let lo = 0;
+  let hi = spoke11.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (spoke11[mid] < n) lo = mid + 1;
+    else hi = mid;
+  }
+  const hiP = spoke11[lo];
+  const loP = spoke11[Math.max(0, lo - 1)];
+  return Math.abs(n - loP) <= Math.abs(hiP - n) ? loP : hiP;
+}
+
+function spoke11Index(p) {
+  let lo = 0;
+  let hi = spoke11.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (spoke11[mid] < p) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function primeCountUpTo(p) {
+  let lo = 0;
+  let hi = primes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (primes[mid] <= p) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function hexToRgb(hex) {
+  return {
+    r: ((hex >> 16) & 255) / 255,
+    g: ((hex >> 8) & 255) / 255,
+    b: (hex & 255) / 255
+  };
+}
+
+function colorFor(n, spoke) {
+  if (n === 0) return hexToRgb(NODE0_HEX);
+  if (n === state.p && state.dropClosing) return hexToRgb(CLOSURE_HEX);
+  if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
+  return hexToRgb(SMALL_HEX);
+}
+
+function spokeVisible(spoke) {
+  if (spoke === 1) return state.showS1;
+  if (spoke === 5) return state.showS5;
+  if (spoke === 7) return state.showS7;
+  if (spoke === 11) return state.showS11;
+  return true;
+}
+
+function defaultNodeSize(count) {
+  const s = Math.pow(777 / Math.max(count, 1), 0.3);
+  return Math.min(1.9, Math.max(0.16, 1.9 * s));
+}
+
+function rebuildSeed(p) {
+  state.p = p;
+  primeCount = primeCountUpTo(p);
+  topRing = Math.floor((p + 1) / 12);
+  const count = primeCount + 1;
+  nodesN = new Int32Array(count);
+  nodesK = new Int32Array(count);
+  nodesSpoke = new Int32Array(count);
+  nodesRing = new Int32Array(count);
+  nodesN[0] = 0;
+  nodesK[0] = 0;
+  nodesSpoke[0] = 0;
+  nodesRing[0] = 0;
+  for (let i = 0; i < primeCount; i++) {
+    const n = primes[i];
+    nodesN[i + 1] = n;
+    nodesK[i + 1] = i + 1;
+    nodesSpoke[i + 1] = n % 12;
+    nodesRing[i + 1] = Math.floor((n - 1) / 12) + 1;
+  }
+  const ta = [];
+  const tb = [];
+  for (let i = 0; i < primeCount; i++) {
+    const a = primes[i];
+    const b = a + 2;
+    if (b <= p && b <= SIEVE_LIMIT && flags[b]) {
+      ta.push(i + 1);
+      tb.push(primeIndex.get(b));
+    }
+  }
+  twinA = Int32Array.from(ta);
+  twinB = Int32Array.from(tb);
+  twinCount = twinA.length;
+  xyz = new Float64Array(count * 3);
+  if (!state.userSized) {
+    state.nodeSize = defaultNodeSize(primeCount);
+    sizeSlider.value = String(state.nodeSize);
+  }
+  computePositions();
+  rebuildGraphics();
+  syncHud();
+}
+
+function computePositions() {
+  const bend = state.bend;
+  const poloidal = state.poloidal;
+  const twistDeg = state.twist;
+  const radius = state.radius;
+  const span = Math.max(1, topRing - 1);
+  const locked = Math.round(span * twistDeg / 360) * 360 / span;
+  const tw = twistDeg + (locked - twistDeg) * bend;
+  const H = Math.max(RING_SPACING, (topRing - 1) * RING_SPACING);
+  const pp = (poloidal - 1) / 11;
+  const rMinor = 46 + (58 - 46) * pp;
+  const rMajor = rMinor * (2.55 + (1.06 - 2.55) * pp);
+  const count = nodesN.length;
+  for (let i = 0; i < count; i++) {
+    const n = nodesN[i];
+    if (n === 0) {
+      xyz[i * 3] = 0;
+      xyz[i * 3 + 1] = 0;
+      xyz[i * 3 + 2] = 0;
+      continue;
+    }
+    const spoke = nodesSpoke[i];
+    const ring = nodesRing[i];
+    const a = (spoke * 30 + (ring - 1) * tw) * Math.PI / 180;
+    const hx = Math.sin(a) * radius;
+    const hy = (ring - 1) * RING_SPACING;
+    const hz = Math.cos(a) * radius;
+    const t = Math.min(1, Math.max(0, hy / H));
+    const tube = Math.hypot(hx, hz);
+    const theta = Math.atan2(hx, hz);
+    const u = t * TWO_PI;
+    const v = theta + t * TWO_PI * poloidal;
+    const cx = rMajor + tube * Math.cos(v);
+    const tx = cx * Math.cos(u);
+    const ty = tube * Math.sin(v);
+    const tz = cx * Math.sin(u);
+    let x = hx + (tx - hx) * bend;
+    let y = hy + (ty - hy) * bend;
+    let z = hz + (tz - hz) * bend;
+    if (state.dropClosing && n === state.p) {
+      x = 0;
+      y = 0;
+      z = 0;
+    }
+    xyz[i * 3] = x;
+    xyz[i * 3 + 1] = y;
+    xyz[i * 3 + 2] = z;
+  }
+}
+
+function disposeObj(obj) {
+  if (!obj) return;
+  scene.remove(obj);
+  if (obj.geometry) obj.geometry.dispose();
+}
+
+function rebuildGraphics() {
+  disposeObj(pointsObj);
+  disposeObj(twinObj);
+  disposeObj(zeroObj);
+  disposeObj(closeObj);
+  pointsObj = null;
+  twinObj = null;
+  zeroObj = null;
+  closeObj = null;
+
+  const vis = [];
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesN[i] === state.p) continue;
+    if (!spokeVisible(nodesSpoke[i])) continue;
+    vis.push(i);
+  }
+  const pCount = vis.length;
+  const pPos = new Float32Array(pCount * 3);
+  const pCol = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    const idx = vis[i];
+    pPos[i * 3] = xyz[idx * 3];
+    pPos[i * 3 + 1] = xyz[idx * 3 + 1];
+    pPos[i * 3 + 2] = xyz[idx * 3 + 2];
+    const c = colorFor(nodesN[idx], nodesSpoke[idx]);
+    pCol[i * 3] = c.r;
+    pCol[i * 3 + 1] = c.g;
+    pCol[i * 3 + 2] = c.b;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+  pointsObj = new THREE.Points(pGeo, pointsMat);
+  pointsObj.frustumCulled = false;
+  scene.add(pointsObj);
+
+  const zGeo = new THREE.BufferGeometry();
+  zGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
+  const zCol = hexToRgb(NODE0_HEX);
+  zGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([zCol.r, zCol.g, zCol.b]), 3));
+  zeroObj = new THREE.Points(zGeo, markMat);
+  zeroObj.frustumCulled = false;
+  scene.add(zeroObj);
+
+  if (spokeVisible(11)) {
+    const cGeo = new THREE.BufferGeometry();
+    const closeIndex = nodesN.length - 1;
+    cGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([
+      xyz[closeIndex * 3], xyz[closeIndex * 3 + 1], xyz[closeIndex * 3 + 2]
+    ]), 3));
+    const cc = colorFor(state.p, 11);
+    cGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([cc.r, cc.g, cc.b]), 3));
+    closeObj = new THREE.Points(cGeo, markMat);
+    closeObj.frustumCulled = false;
+    scene.add(closeObj);
+  }
+
+  if (state.twinRungs && twinCount) {
+    const segs = [];
+    for (let i = 0; i < twinCount; i++) {
+      const ia = twinA[i];
+      const ib = twinB[i];
+      if (!spokeVisible(nodesSpoke[ia]) || !spokeVisible(nodesSpoke[ib])) continue;
+      segs.push(ia, ib);
+    }
+    const tPos = new Float32Array(segs.length * 3);
+    for (let i = 0; i < segs.length; i++) {
+      const idx = segs[i];
+      tPos[i * 3] = xyz[idx * 3];
+      tPos[i * 3 + 1] = xyz[idx * 3 + 1];
+      tPos[i * 3 + 2] = xyz[idx * 3 + 2];
+    }
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+    twinObj = new THREE.LineSegments(tGeo, twinMat);
+    twinObj.frustumCulled = false;
+    scene.add(twinObj);
+  }
+
+  pointsMat.size = Math.max(0.8, state.nodeSize * 1.55);
+  pointsMat.needsUpdate = true;
+  markMat.size = Math.max(2.4, state.nodeSize * 2.4);
+  markMat.needsUpdate = true;
+}
+
+function updateGraphicsPositions() {
+  computePositions();
+  if (!pointsObj) {
+    rebuildGraphics();
+    return;
+  }
+  const pos = pointsObj.geometry.getAttribute("position");
+  let w = 0;
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesN[i] === state.p) continue;
+    if (!spokeVisible(nodesSpoke[i])) continue;
+    pos.array[w * 3] = xyz[i * 3];
+    pos.array[w * 3 + 1] = xyz[i * 3 + 1];
+    pos.array[w * 3 + 2] = xyz[i * 3 + 2];
+    w += 1;
+  }
+  pos.needsUpdate = true;
+  if (closeObj) {
+    const cpos = closeObj.geometry.getAttribute("position");
+    const closeIndex = nodesN.length - 1;
+    cpos.array[0] = xyz[closeIndex * 3];
+    cpos.array[1] = xyz[closeIndex * 3 + 1];
+    cpos.array[2] = xyz[closeIndex * 3 + 2];
+    cpos.needsUpdate = true;
+  }
+  if (twinObj) {
+    const tpos = twinObj.geometry.getAttribute("position");
+    let s = 0;
+    for (let i = 0; i < twinCount; i++) {
+      const ia = twinA[i];
+      const ib = twinB[i];
+      if (!spokeVisible(nodesSpoke[ia]) || !spokeVisible(nodesSpoke[ib])) continue;
+      tpos.array[s * 3] = xyz[ia * 3];
+      tpos.array[s * 3 + 1] = xyz[ia * 3 + 1];
+      tpos.array[s * 3 + 2] = xyz[ia * 3 + 2];
+      tpos.array[s * 3 + 3] = xyz[ib * 3];
+      tpos.array[s * 3 + 4] = xyz[ib * 3 + 1];
+      tpos.array[s * 3 + 5] = xyz[ib * 3 + 2];
+      s += 2;
+    }
+    tpos.needsUpdate = true;
+  }
+  pointsMat.size = Math.max(0.8, state.nodeSize * 1.55);
+  markMat.size = Math.max(2.4, state.nodeSize * 2.4);
+}
+
+function sceneBounds() {
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < nodesN.length; i++) {
+    const x = xyz[i * 3];
+    const y = xyz[i * 3 + 1];
+    const z = xyz[i * 3 + 2];
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (z < minZ) minZ = z;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+    if (z > maxZ) maxZ = z;
+  }
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  let radius = 1;
+  for (let i = 0; i < nodesN.length; i++) {
+    const r = Math.hypot(xyz[i * 3] - cx, xyz[i * 3 + 1] - cy, xyz[i * 3 + 2] - cz);
+    if (r > radius) radius = r;
+  }
+  return { cx, cy, cz, radius };
+}
+
+function resetView() {
+  const box = sceneBounds();
+  const dist = Math.max(90, box.radius * 2.45);
+  camera.position.set(box.cx + dist * 0.72, box.cy + dist * 0.48, box.cz + dist * 0.86);
+  camera.near = Math.max(0.05, dist / 400);
+  camera.far = dist * 24;
+  camera.updateProjectionMatrix();
+  controls.target.set(box.cx, box.cy, box.cz);
+  controls.update();
+}
+
+function scrubToP(t) {
+  const u = Math.min(1, Math.max(0, t));
+  const logMin = Math.log(minScrub);
+  const logMax = Math.log(maxSpoke11);
+  const raw = Math.exp(logMin + u * (logMax - logMin));
+  return nearestSpoke11(raw);
+}
+
+function pToScrub(p) {
+  const clamped = Math.min(maxSpoke11, Math.max(minScrub, p));
+  const logMin = Math.log(minScrub);
+  const logMax = Math.log(maxSpoke11);
+  return (Math.log(clamped) - logMin) / (logMax - logMin);
+}
+
+function setToggle(btn, on) {
+  btn.classList.toggle("active", on);
+  btn.setAttribute("aria-pressed", String(on));
+}
+
+function syncHud() {
+  seedInput.value = String(state.p);
+  document.getElementById("roP").textContent = String(state.p);
+  document.getElementById("roK").textContent = String(primeIndex.get(state.p) || primeCount);
+  document.getElementById("roN").textContent = String(primeCount);
+  document.getElementById("roT").textContent = String(twinCount);
+  document.getElementById("roM").textContent = String(state.p % 12);
+  document.getElementById("bendVal").textContent = state.bend.toFixed(2);
+  document.getElementById("polVal").textContent = String(state.poloidal);
+  document.getElementById("twistVal").textContent = String(state.twist);
+  document.getElementById("radVal").textContent = String(state.radius);
+  document.getElementById("sizeVal").textContent = state.nodeSize.toFixed(2);
+  document.getElementById("scrubVal").textContent = String(state.p);
+  scrubSlider.value = String(Math.round(pToScrub(state.p) * 10000));
+  const idx = spoke11Index(state.p);
+  prevBtn.disabled = idx <= 0;
+  nextBtn.disabled = idx >= spoke11.length - 1;
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.p) === state.p);
+  });
+  setToggle(s1Btn, state.showS1);
+  setToggle(s5Btn, state.showS5);
+  setToggle(s7Btn, state.showS7);
+  setToggle(s11Btn, state.showS11);
+  setToggle(twinBtn, state.twinRungs);
+  setToggle(dropBtn, state.dropClosing);
+}
+
+function applySeed(raw, fit) {
+  const p = nearestSpoke11(raw);
+  rebuildSeed(p);
+  if (fit) resetView();
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportPng() {
+  renderer.render(scene, camera);
+  renderer.domElement.toBlob((blob) => {
+    if (blob) downloadBlob(blob, "Spoke11SeedTorus_" + state.p + ".png");
+  });
+}
+
+function exportJson() {
+  const payload = {
+    seed: state.p,
+    primeIndex: primeIndex.get(state.p) || primeCount,
+    primeCount,
+    twinRungCount: twinCount,
+    pMod12: state.p % 12,
+    torusBend: state.bend,
+    poloidalLoops: state.poloidal,
+    twistDeg: state.twist,
+    primeRadius: state.radius,
+    nodeSize: state.nodeSize,
+    showS1: state.showS1,
+    showS5: state.showS5,
+    showS7: state.showS7,
+    showS11: state.showS11,
+    twinRungs: state.twinRungs,
+    dropClosingPrimeToCenter: state.dropClosing
+  };
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "Spoke11SeedTorus_" + state.p + ".json");
+}
+
+function liveUpdate() {
+  updateGraphicsPositions();
+  syncHud();
+}
+
+prevBtn.addEventListener("click", () => {
+  const idx = spoke11Index(state.p);
+  if (idx > 0) applySeed(spoke11[idx - 1], true);
+});
+nextBtn.addEventListener("click", () => {
+  const idx = spoke11Index(state.p);
+  if (idx < spoke11.length - 1) applySeed(spoke11[idx + 1], true);
+});
+seedInput.addEventListener("change", () => applySeed(seedInput.value, true));
+seedInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    applySeed(seedInput.value, true);
+    seedInput.blur();
+  }
+});
+document.getElementById("presetRow").addEventListener("click", (event) => {
+  const btn = event.target.closest(".preset-btn");
+  if (!btn) return;
+  applySeed(Number(btn.dataset.p), true);
+});
+panelBtn.addEventListener("click", () => {
+  const open = panel.classList.toggle("collapsed") === false;
+  panelBtn.classList.toggle("active", open);
+  panelBtn.setAttribute("aria-pressed", String(open));
+});
+bendSlider.addEventListener("input", () => {
+  state.bend = Number(bendSlider.value);
+  liveUpdate();
+});
+polSlider.addEventListener("input", () => {
+  state.poloidal = Number(polSlider.value);
+  liveUpdate();
+});
+twistSlider.addEventListener("input", () => {
+  state.twist = Number(twistSlider.value);
+  liveUpdate();
+});
+radSlider.addEventListener("input", () => {
+  state.radius = Number(radSlider.value);
+  liveUpdate();
+});
+sizeSlider.addEventListener("input", () => {
+  state.userSized = true;
+  state.nodeSize = Number(sizeSlider.value);
+  liveUpdate();
+});
+scrubSlider.addEventListener("input", () => {
+  applySeed(scrubToP(Number(scrubSlider.value) / 10000), false);
+});
+function bindToggle(btn, key) {
+  btn.addEventListener("click", () => {
+    state[key] = !state[key];
+    computePositions();
+    rebuildGraphics();
+    syncHud();
+  });
+}
+bindToggle(s1Btn, "showS1");
+bindToggle(s5Btn, "showS5");
+bindToggle(s7Btn, "showS7");
+bindToggle(s11Btn, "showS11");
+bindToggle(twinBtn, "twinRungs");
+bindToggle(dropBtn, "dropClosing");
+document.getElementById("resetBtn").addEventListener("click", resetView);
+document.getElementById("pngBtn").addEventListener("click", exportPng);
+document.getElementById("jsonBtn").addEventListener("click", exportJson);
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function getPosition(n) {
+  if (n === 0) return [xyz[0], xyz[1], xyz[2]];
+  for (let i = 1; i < nodesN.length; i++) {
+    if (nodesN[i] === n) return [xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]];
+  }
+  return null;
+}
+
+window.Spoke11SeedTorus = {
+  ready: false,
+  getState() {
+    return {
+      p: state.p,
+      primeIndex: primeIndex.get(state.p) || primeCount,
+      primeCount,
+      twinRungCount: twinCount,
+      pMod12: state.p % 12,
+      torusBend: state.bend,
+      poloidalLoops: state.poloidal,
+      twistDeg: state.twist,
+      primeRadius: state.radius,
+      nodeSize: state.nodeSize,
+      showS1: state.showS1,
+      showS5: state.showS5,
+      showS7: state.showS7,
+      showS11: state.showS11,
+      twinRungs: state.twinRungs,
+      dropClosingPrimeToCenter: state.dropClosing,
+      maxSpoke11,
+      polarLock: getPosition(0),
+      closingPrime: getPosition(state.p)
+    };
+  },
+  getPosition,
+  nearestSpoke11
+};
+
+rebuildSeed(DEFAULT_P);
+resetView();
+window.Spoke11SeedTorus.ready = true;
+
+function frame() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
