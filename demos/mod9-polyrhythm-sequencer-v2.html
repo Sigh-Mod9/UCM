@@ -450,6 +450,17 @@
   let bpm = 110;
   let lastTime = performance.now();
   let gateFlash = 0;
+  let nextBeatTime = 0;
+  let schedBeatTime = 0;
+  let scheduledUntil = 0;
+  let schedulerTimer = 0;
+  let pending = null;
+  let pendingApplyTime = 0;
+  let schedBpm = 110;
+  const lookahead = 0.15;
+  const scheduledNodes = [];
+  const visualHits = [];
+  const schedLayers = [];
 
   const layers = [
     {
@@ -461,7 +472,9 @@
       dir: 1,
       offsetDeg: 0,
       phaseCycles: 0,
+      clockTime: 0,
       lastStepIndex: -1,
+      nextStep: 0,
       muted: false,
       hits: 0,
       flash: 0
@@ -475,7 +488,9 @@
       dir: -1,
       offsetDeg: 0,
       phaseCycles: 0,
+      clockTime: 0,
       lastStepIndex: -1,
+      nextStep: 0,
       muted: false,
       hits: 0,
       flash: 0
@@ -489,7 +504,9 @@
       dir: 1,
       offsetDeg: 45,
       phaseCycles: 0,
+      clockTime: 0,
       lastStepIndex: -1,
+      nextStep: 0,
       muted: false,
       hits: 0,
       flash: 0
@@ -505,9 +522,13 @@
     }
   }
 
-  function playDrum(type) {
+  function trackNode(node, time) {
+    scheduledNodes.push({ node: node, time: time });
+  }
+
+  function playDrum(type, when) {
     if (!audioCtx || !isPlaying) return;
-    const now = audioCtx.currentTime;
+    const now = Math.max(when, audioCtx.currentTime);
 
     if (type === 'Kick') {
       const osc = audioCtx.createOscillator();
@@ -521,6 +542,7 @@
       gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.29);
+      trackNode(osc, now);
     } else if (type === 'Snare') {
       const bufferSize = audioCtx.sampleRate * 0.16;
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -542,6 +564,7 @@
       filter.connect(noiseGain);
       noiseGain.connect(audioCtx.destination);
       noise.start(now);
+      trackNode(noise, now);
 
       const osc = audioCtx.createOscillator();
       const oscGain = audioCtx.createGain();
@@ -554,6 +577,7 @@
       oscGain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.11);
+      trackNode(osc, now);
     } else if (type === 'Hat') {
       const bufferSize = audioCtx.sampleRate * 0.06;
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -575,34 +599,311 @@
       filter.connect(gain);
       gain.connect(audioCtx.destination);
       noise.start(now);
+      trackNode(noise, now);
     }
   }
 
+  function beatDuration(bpmValue) {
+    return 60 / bpmValue;
+  }
+
+  function layerPhaseAt(layer, time, bpmValue) {
+    const elapsed = Math.max(0, time - layer.clockTime);
+    return layer.phaseCycles + elapsed * ((bpmValue / 60) * layer.mult) / layer.sides;
+  }
+
+  function vertexPosAt(layer, time, bpmValue) {
+    return (layerPhaseAt(layer, time, bpmValue) + layer.offsetDeg / 360) * layer.sides;
+  }
+
+  function snapshotLayer(layer, time, bpmValue) {
+    layer.phaseCycles = layerPhaseAt(layer, time, bpmValue);
+    layer.clockTime = time;
+  }
+
   function syncStepTracker(layer) {
-    const offsetCycles = layer.offsetDeg / 360;
-    const vertexPosition = (layer.phaseCycles + offsetCycles) * layer.sides;
+    const vertexPosition = vertexPosAt(layer, layer.clockTime, bpm);
     layer.lastStepIndex = Math.floor(vertexPosition + 1e-6);
+    layer.nextStep = layer.lastStepIndex + 1;
+  }
+
+  function nextStepAfter(layer, time, bpmValue) {
+    const pos = vertexPosAt(layer, time, bpmValue);
+    const nearest = Math.round(pos);
+    if (Math.abs(pos - nearest) < 1e-7) return nearest + 1;
+    return Math.floor(pos + 1e-7) + 1;
+  }
+
+  function stepIndexAt(layer, time, bpmValue) {
+    const pos = vertexPosAt(layer, time, bpmValue);
+    const nearest = Math.round(pos);
+    if (Math.abs(pos - nearest) < 1e-6) return nearest;
+    return Math.floor(pos + 1e-6) + 1;
+  }
+
+  function stepTime(layer, step, bpmValue) {
+    const pos = vertexPosAt(layer, layer.clockTime, bpmValue);
+    const rate = (bpmValue / 60) * layer.mult;
+    return layer.clockTime + (step - pos) / rate;
+  }
+
+  function copyLayerState(from, to) {
+    to.sides = from.sides;
+    to.mult = from.mult;
+    to.dir = from.dir;
+    to.offsetDeg = from.offsetDeg;
+    to.muted = from.muted;
+    to.phaseCycles = from.phaseCycles;
+    to.clockTime = from.clockTime;
+    to.nextStep = from.nextStep;
+    to.lastStepIndex = from.lastStepIndex;
+  }
+
+  function readControls() {
+    return {
+      bpm: parseInt(document.getElementById('bpmSlider').value, 10),
+      layers: layers.map(layer => ({
+        sides: parseInt(document.getElementById('sides' + layer.id).value, 10),
+        mult: parseFloat(document.getElementById('mult' + layer.id).value),
+        dir: parseInt(document.getElementById('dir' + layer.id).value, 10),
+        offsetDeg: parseInt(document.getElementById('offset' + layer.id).value, 10),
+        muted: document.getElementById('mute' + layer.id).classList.contains('active-mute')
+      }))
+    };
+  }
+
+  function applyStateToLayers(state, time) {
+    const prevBpm = bpm;
+    layers.forEach(layer => snapshotLayer(layer, time, prevBpm));
+    bpm = state.bpm;
+    layers.forEach((layer, i) => {
+      const next = state.layers[i];
+      layer.sides = next.sides;
+      layer.mult = next.mult;
+      layer.dir = next.dir;
+      layer.offsetDeg = next.offsetDeg;
+      layer.muted = next.muted;
+      layer.clockTime = time;
+      syncStepTracker(layer);
+    });
+  }
+
+  function queueControls() {
+    if (isPlaying && audioCtx) {
+      const now = audioCtx.currentTime;
+      commitIfDue(now);
+      pending = readControls();
+      pendingApplyTime = nextBeatTime;
+      rebuildSchedule(now);
+    }
+  }
+
+  function commitIfDue(now) {
+    if (!isPlaying) return;
+    while (now + 1e-9 >= nextBeatTime) {
+      layers.forEach(layer => snapshotLayer(layer, nextBeatTime, bpm));
+      if (pending && Math.abs(nextBeatTime - pendingApplyTime) < 1e-6) {
+        applyStateToLayers(pending, nextBeatTime);
+      }
+      nextBeatTime += beatDuration(bpm);
+    }
+    if (pending && schedBeatTime > pendingApplyTime + 1e-6 && nextBeatTime > pendingApplyTime + 1e-6) {
+      pending = null;
+    }
+  }
+
+  function cancelFuture(now) {
+    for (let i = scheduledNodes.length - 1; i >= 0; i--) {
+      if (scheduledNodes[i].time > now) {
+        try { scheduledNodes[i].node.stop(); } catch (e) {}
+        scheduledNodes.splice(i, 1);
+      }
+    }
+    for (let i = visualHits.length - 1; i >= 0; i--) {
+      if (visualHits[i].time > now) visualHits.splice(i, 1);
+    }
+  }
+
+  function scheduleHit(layer, liveLayer, time) {
+    visualHits.push({ id: liveLayer.id, time: time });
+    if (!layer.muted) playDrum(liveLayer.id, time);
+    layer.lastStepIndex = layer.nextStep;
+    layer.nextStep += 1;
+  }
+
+  function scheduleLayerUntil(layer, liveLayer, endTime, bpmValue) {
+    let guard = 0;
+    while (guard++ < 64) {
+      const time = stepTime(layer, layer.nextStep, bpmValue);
+      if (time >= endTime - 1e-9) break;
+      if (time > scheduledUntil + 1e-9) scheduleHit(layer, liveLayer, time);
+      else {
+        layer.lastStepIndex = layer.nextStep;
+        layer.nextStep += 1;
+      }
+    }
+  }
+
+  function applyPendingToSched(time, state) {
+    schedLayers.forEach(layer => snapshotLayer(layer, time, schedBpm));
+    schedBpm = state.bpm;
+    schedLayers.forEach((layer, i) => {
+      const next = state.layers[i];
+      layer.sides = next.sides;
+      layer.mult = next.mult;
+      layer.dir = next.dir;
+      layer.offsetDeg = next.offsetDeg;
+      layer.muted = next.muted;
+      layer.clockTime = time;
+      layer.nextStep = stepIndexAt(layer, time, schedBpm);
+    });
+  }
+
+  function resetSchedFromLive(now) {
+    schedLayers.length = 0;
+    schedBpm = bpm;
+    layers.forEach(layer => {
+      snapshotLayer(layer, now, bpm);
+      const sched = {};
+      copyLayerState(layer, sched);
+      sched.nextStep = nextStepAfter(sched, now, bpm);
+      schedLayers.push(sched);
+    });
+    scheduledUntil = now;
+    schedBeatTime = nextBeatTime;
+  }
+
+  function rebuildSchedule(now) {
+    cancelFuture(now);
+    resetSchedFromLive(now);
+    schedulerTick();
+  }
+
+  function schedulerTick() {
+    if (!isPlaying || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    commitIfDue(now);
+    if (!schedLayers.length || scheduledUntil < now - 0.02) resetSchedFromLive(now);
+
+    const horizon = now + lookahead;
+
+    while (scheduledUntil < horizon) {
+      const segmentEnd = Math.min(horizon, schedBeatTime);
+      const atBeat = Math.abs(segmentEnd - schedBeatTime) < 1e-9;
+      schedLayers.forEach((layer, i) => {
+        scheduleLayerUntil(layer, layers[i], segmentEnd, schedBpm);
+      });
+      scheduledUntil = segmentEnd;
+      if (atBeat && schedBeatTime <= horizon + 1e-9) {
+        schedLayers.forEach(layer => snapshotLayer(layer, schedBeatTime, schedBpm));
+        if (pending && Math.abs(schedBeatTime - pendingApplyTime) < 1e-6) {
+          applyPendingToSched(schedBeatTime, pending);
+        } else {
+          schedLayers.forEach(layer => {
+            layer.nextStep = stepIndexAt(layer, schedBeatTime, schedBpm);
+          });
+        }
+        schedLayers.forEach((layer, i) => {
+          const hitAtBeat = stepTime(layer, layer.nextStep, schedBpm);
+          if (Math.abs(hitAtBeat - schedBeatTime) < 1e-6) scheduleHit(layer, layers[i], schedBeatTime);
+        });
+        schedBeatTime += beatDuration(schedBpm);
+      } else {
+        break;
+      }
+    }
+  }
+
+  function startScheduler() {
+    stopScheduler();
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 25);
+  }
+
+  function stopScheduler() {
+    if (schedulerTimer) {
+      clearInterval(schedulerTimer);
+      schedulerTimer = 0;
+    }
+  }
+
+  function startPlayback() {
+    const now = audioCtx.currentTime + 0.05;
+    layers.forEach(layer => {
+      layer.clockTime = now;
+      if (layer.lastStepIndex < 0) {
+        visualHits.push({ id: layer.id, time: now });
+        if (!layer.muted) playDrum(layer.id, now);
+        layer.lastStepIndex = Math.floor(vertexPosAt(layer, now, bpm) + 1e-6);
+        layer.nextStep = layer.lastStepIndex + 1;
+      } else {
+        layer.nextStep = nextStepAfter(layer, now, bpm);
+      }
+    });
+    nextBeatTime = now + beatDuration(bpm);
+    schedBeatTime = nextBeatTime;
+    scheduledUntil = now;
+    resetSchedFromLive(now);
+    startScheduler();
+  }
+
+  function pausePlayback() {
+    const now = audioCtx.currentTime;
+    commitIfDue(now);
+    layers.forEach(layer => snapshotLayer(layer, now, bpm));
+    cancelFuture(now);
+    if (pending) applyStateToLayers(pending, now);
+    pending = null;
+    pendingApplyTime = 0;
+    stopScheduler();
+    visualHits.length = 0;
   }
 
   function resetAll() {
     layers.forEach(layer => {
       layer.phaseCycles = 0;
+      layer.clockTime = isPlaying && audioCtx ? audioCtx.currentTime + 0.05 : 0;
       layer.lastStepIndex = -1;
+      layer.nextStep = 0;
       layer.hits = 0;
       layer.flash = 0;
       document.getElementById('tel' + layer.id + 'Hits').textContent = 'Triggers: 0';
     });
     gateFlash = 0;
+    visualHits.length = 0;
+    if (isPlaying && audioCtx) {
+      const now = audioCtx.currentTime + 0.05;
+      cancelFuture(audioCtx.currentTime);
+      if (pending) applyStateToLayers(pending, now);
+      pending = null;
+      pendingApplyTime = 0;
+      nextBeatTime = now + beatDuration(bpm);
+      schedBeatTime = nextBeatTime;
+      layers.forEach(layer => {
+        visualHits.push({ id: layer.id, time: now });
+        if (!layer.muted) playDrum(layer.id, now);
+        layer.lastStepIndex = Math.floor(vertexPosAt(layer, now, bpm) + 1e-6);
+        layer.nextStep = layer.lastStepIndex + 1;
+      });
+      resetSchedFromLive(now);
+      schedulerTick();
+    }
   }
 
   // Bind UI controls
   const playBtn = document.getElementById('playBtn');
   playBtn.addEventListener('click', () => {
     ensureAudio();
-    isPlaying = !isPlaying;
+    if (isPlaying) {
+      pausePlayback();
+      isPlaying = false;
+    } else {
+      isPlaying = true;
+      startPlayback();
+    }
     playBtn.textContent = isPlaying ? 'Pause' : 'Play Audio';
     playBtn.classList.toggle('primary', !isPlaying);
-    if (isPlaying) lastTime = performance.now();
+    lastTime = performance.now();
   });
 
   document.getElementById('syncBtn').addEventListener('click', () => {
@@ -612,21 +913,27 @@
   const bpmSlider = document.getElementById('bpmSlider');
   const bpmVal = document.getElementById('bpmVal');
   bpmSlider.addEventListener('input', e => {
-    bpm = parseInt(e.target.value, 10);
-    bpmVal.textContent = bpm;
+    bpmVal.textContent = e.target.value;
+    if (isPlaying) queueControls();
+    else bpm = parseInt(e.target.value, 10);
   });
 
   layers.forEach(layer => {
     const id = layer.id;
     document.getElementById('sides' + id).addEventListener('change', e => {
-      layer.sides = parseInt(e.target.value, 10);
-      syncStepTracker(layer);
+      if (isPlaying) queueControls();
+      else {
+        layer.sides = parseInt(e.target.value, 10);
+        syncStepTracker(layer);
+      }
     });
     document.getElementById('mult' + id).addEventListener('change', e => {
-      layer.mult = parseFloat(e.target.value);
+      if (isPlaying) queueControls();
+      else layer.mult = parseFloat(e.target.value);
     });
     document.getElementById('dir' + id).addEventListener('change', e => {
-      layer.dir = parseInt(e.target.value, 10);
+      if (isPlaying) queueControls();
+      else layer.dir = parseInt(e.target.value, 10);
     });
 
     const offsetSlider = document.getElementById('offset' + id);
@@ -636,52 +943,52 @@
 
     function setOffsetDeg(newDeg) {
       const clamped = Math.max(0, Math.min(90, Math.round(newDeg)));
-      layer.offsetDeg = clamped;
       offsetSlider.value = clamped;
       offsetVal.textContent = clamped + '°';
-      syncStepTracker(layer);
+      if (isPlaying) queueControls();
+      else {
+        layer.offsetDeg = clamped;
+        syncStepTracker(layer);
+      }
     }
 
     offsetSlider.addEventListener('input', e => {
       setOffsetDeg(parseInt(e.target.value, 10));
     });
     decBtn.addEventListener('click', () => {
-      setOffsetDeg(layer.offsetDeg - 1);
+      setOffsetDeg(parseInt(offsetSlider.value, 10) - 1);
     });
     incBtn.addEventListener('click', () => {
-      setOffsetDeg(layer.offsetDeg + 1);
+      setOffsetDeg(parseInt(offsetSlider.value, 10) + 1);
     });
 
     const muteBtn = document.getElementById('mute' + id);
     muteBtn.addEventListener('click', () => {
-      layer.muted = !layer.muted;
-      muteBtn.classList.toggle('active-mute', layer.muted);
-      muteBtn.textContent = layer.muted ? 'Muted' : 'Mute';
+      const muted = !muteBtn.classList.contains('active-mute');
+      muteBtn.classList.toggle('active-mute', muted);
+      muteBtn.textContent = muted ? 'Muted' : 'Mute';
+      if (isPlaying) queueControls();
+      else layer.muted = muted;
     });
   });
 
+  function flushVisualHits(now) {
+    visualHits.sort((a, b) => a.time - b.time);
+    while (visualHits.length && visualHits[0].time <= now + 1e-4) {
+      const hit = visualHits.shift();
+      const layer = layers.find(l => l.id === hit.id);
+      layer.hits += 1;
+      layer.flash = 1.0;
+      gateFlash = 1.0;
+      document.getElementById('tel' + layer.id + 'Hits').textContent = 'Triggers: ' + layer.hits;
+    }
+  }
+
   function update(dt) {
-    if (isPlaying) {
-      const beatsPerSec = bpm / 60;
-      layers.forEach(layer => {
-        const cyclesPerSec = (beatsPerSec * layer.mult) / layer.sides;
-        layer.phaseCycles += cyclesPerSec * dt;
-
-        const offsetCycles = layer.offsetDeg / 360;
-        const vertexPosition = (layer.phaseCycles + offsetCycles) * layer.sides;
-        const stepIdx = Math.floor(vertexPosition + 1e-6);
-
-        if (stepIdx > layer.lastStepIndex) {
-          layer.lastStepIndex = stepIdx;
-          layer.hits += 1;
-          layer.flash = 1.0;
-          gateFlash = 1.0;
-          document.getElementById('tel' + layer.id + 'Hits').textContent = 'Triggers: ' + layer.hits;
-          if (!layer.muted) {
-            playDrum(layer.id);
-          }
-        }
-      });
+    if (isPlaying && audioCtx) {
+      const now = audioCtx.currentTime;
+      commitIfDue(now);
+      flushVisualHits(now);
     }
 
     layers.forEach(l => { l.flash = Math.max(0, l.flash - dt * 5); });
@@ -761,7 +1068,10 @@
       ctx.stroke();
 
       const offsetCycles = layer.offsetDeg / 360;
-      const totalRad = layer.dir * (layer.phaseCycles + offsetCycles) * TWO_PI;
+      const phaseNow = (isPlaying && audioCtx)
+        ? layerPhaseAt(layer, audioCtx.currentTime, bpm)
+        : layer.phaseCycles;
+      const totalRad = layer.dir * (phaseNow + offsetCycles) * TWO_PI;
       const degDisplay = (((totalRad * 180 / Math.PI) % 360) + 360) % 360;
       document.getElementById('tel' + layer.id + 'Angle').textContent = 'Angle: ' + degDisplay.toFixed(1) + '°';
 
@@ -816,6 +1126,7 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    if (isPlaying) schedulerTick();
     update(dt);
     draw();
     requestAnimationFrame(loop);
