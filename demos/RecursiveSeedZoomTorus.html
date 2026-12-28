@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Recursive Center-Seed Zoom Torus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .gallery-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    flex: 0 0 auto;
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  .topbar {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  .top-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .seed-card { flex: 1 1 520px; min-width: 0; }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(245, 176, 65, 0.16);
+    color: #f5b041;
+    border: 1px solid rgba(245, 176, 65, 0.34);
+  }
+  .btn-row, .mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  button.hud-btn, button.mode-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 6px 10px;
+    min-height: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.hud-btn:hover, button.hud-btn:focus-visible,
+  button.mode-btn:hover, button.mode-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.hud-btn.active, button.mode-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.hud-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+  }
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 6px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+  }
+  .readout b { color: #38bdf8; font-weight: 700; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .panel {
+    position: fixed;
+    top: 148px;
+    right: 8px;
+    z-index: 20;
+    width: min(292px, calc(100vw - 16px));
+    max-height: calc(100dvh - 172px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ctrl { margin-top: 8px; }
+  .ctrl:first-child { margin-top: 0; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    touch-action: none;
+  }
+  .hint {
+    margin-top: 8px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: #94a3b8;
+  }
+  .below { display: contents; }
+  .mobile-meta { display: none; }
+  @media (max-width: 820px) {
+    html, body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      height: auto;
+      min-height: 100%;
+      min-height: 100dvh;
+      touch-action: pan-y;
+      overscroll-behavior: auto;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      left: auto;
+      right: auto;
+      padding: 6px 8px 4px;
+      background: rgba(7, 11, 20, 0.96);
+      pointer-events: auto;
+    }
+    .topbar .seed-card {
+      width: 100%;
+      flex: 1 1 auto;
+      padding: 6px 8px;
+    }
+    .title { font-size: 11px; }
+    .desktop-meta { display: none; }
+    .stage {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 65dvh;
+      min-height: 280px;
+      flex: 0 0 auto;
+    }
+    .below {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 8px 18px;
+    }
+    .mobile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .panel {
+      position: static;
+      top: auto;
+      right: auto;
+      width: 100%;
+      max-height: none;
+      overflow: visible;
+    }
+    input[type="range"] {
+      height: 28px;
+      touch-action: none;
+    }
+    button.hud-btn, button.mode-btn { min-height: 34px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="topbar">
+  <div class="card seed-card">
+    <div class="top-main">
+      <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+      <div class="title">
+        RECURSIVE CENTER-SEED ZOOM TORUS
+        <span class="badge">5903 · 777 primes · 492 rings</span>
+      </div>
+    </div>
+    <div class="btn-row" id="btnRow">
+      <button type="button" class="hud-btn" id="playBtn" aria-pressed="false">Auto-Dive Play</button>
+      <button type="button" class="hud-btn" id="diveBtn">Dive Into Seed</button>
+      <button type="button" class="hud-btn" id="backBtn">Pull Back</button>
+      <button type="button" class="hud-btn" id="resetBtn">Reset</button>
+    </div>
+    <div class="mode-row" id="modeRow">
+      <button type="button" class="mode-btn active" id="primeModeBtn" aria-pressed="true">-1 Prime</button>
+      <button type="button" class="mode-btn" id="ringModeBtn" aria-pressed="false">-1 Ring</button>
+    </div>
+    <div class="desktop-meta" id="desktopMeta">
+      <div class="readout" id="readout">
+        <span>Depth <b id="roDepth">0.00</b></span>
+        <span>Closure Prime <b id="roP">5903</b></span>
+        <span>Prime Count <b id="roN">777</b></span>
+        <span>Ring <b id="roR">492</b></span>
+        <span>Phase <b id="roPhase">Torus</b></span>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="dot" style="background:#38bdf8"></i>S1</span>
+        <span><i class="dot" style="background:#f59e0b"></i>S5</span>
+        <span><i class="dot" style="background:#2dd4bf"></i>S7</span>
+        <span><i class="dot" style="background:#ec4899"></i>S11</span>
+        <span><i class="dot" style="background:#ffe08a"></i>Center Seed</span>
+        <span><i class="dot" style="background:#ffffff"></i>Polar Lock 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="stage" id="stage"></div>
+<div class="below" id="below">
+<div class="mobile-meta card" id="mobileMeta"></div>
+<aside class="panel card" id="panel">
+  <div class="ctrl">
+    <label>Dive Depth <span id="depthVal">0.00 / 777</span></label>
+    <input type="range" id="depthSlider" min="0" max="777" step="0.01" value="0" aria-label="Dive Depth" />
+  </div>
+  <div class="ctrl">
+    <label>Auto-Dive Speed <span id="speedVal">0.35</span></label>
+    <input type="range" id="speedSlider" min="0.08" max="48" step="0.01" value="0.35" aria-label="Auto-Dive Speed" />
+  </div>
+  <div class="ctrl">
+    <label>Manual Unwrap <span id="unwrapVal">0.00</span></label>
+    <input type="range" id="unwrapSlider" min="0" max="1" step="0.01" value="0" aria-label="Manual Unwrap" />
+  </div>
+  <div class="ctrl">
+    <label>Twist <span id="twistVal">0</span></label>
+    <input type="range" id="twistSlider" min="-180" max="180" step="1" value="0" aria-label="Twist" />
+  </div>
+  <div class="ctrl">
+    <label>Poloidal <span id="polVal">1</span></label>
+    <input type="range" id="polSlider" min="1" max="12" step="1" value="1" aria-label="Poloidal" />
+  </div>
+  <p class="hint">Each dive zooms into the closed-sphere center node, unwraps its twist and poloidal loops into the lower-state ladder, bends that ladder into the smaller torus, and reveals the next seed. -1 Prime walks 777 → 0. -1 Ring drops one Mod-12 ring at a time from 492 → 0.</p>
+</aside>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { Line2 } from "three/addons/lines/Line2.js";
+import { LineGeometry } from "three/addons/lines/LineGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+
+const TWO_PI = Math.PI * 2;
+const RING_SPACING = 1.18;
+const SIEVE_LIMIT = 5903;
+const MAX_PRIMES = 777;
+const MAX_RINGS = 492;
+const SPOKE_HEX = { 1: 0x38bdf8, 5: 0xf59e0b, 7: 0x2dd4bf, 11: 0xec4899 };
+const NODE0_HEX = 0xffffff;
+const SMALL_HEX = 0xe2e8f0;
+const SEED_HEX = 0xffe08a;
+const TORUS_RADIUS = 68;
+const SEED_RADIUS = 11.5;
+
+const flags = sieve(SIEVE_LIMIT);
+const primes = collectPrimes(flags);
+const primeLevels = buildPrimeLevels();
+const ringLevels = buildRingLevels();
+
+const state = {
+  mode: "prime",
+  diveDepth: 0,
+  diveSpeed: 0.35,
+  unwrap: 0,
+  twist: 0,
+  poloidal: 1,
+  playing: false,
+  inspecting: false
+};
+
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x070b14, 1);
+renderer.domElement.id = "scene";
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.08, 8000);
+camera.position.set(210, 148, 248);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+const key = new THREE.DirectionalLight(0xffffff, 0.62);
+key.position.set(80, 120, 90);
+scene.add(key);
+const seedLight = new THREE.PointLight(0xffe08a, 2.4, 180, 1.6);
+seedLight.position.set(0, 0, 0);
+scene.add(seedLight);
+
+const dotTex = makeDotTexture();
+const pointsMat = new THREE.PointsMaterial({
+  size: 3.4,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  sizeAttenuation: true,
+  alphaTest: 0.12
+});
+const parentMat = pointsMat.clone();
+const seedPointsMat = pointsMat.clone();
+seedPointsMat.size = 1.7;
+
+const parentPoints = new THREE.Points(new THREE.BufferGeometry(), parentMat);
+parentPoints.frustumCulled = false;
+parentPoints.visible = false;
+scene.add(parentPoints);
+
+const childPoints = new THREE.Points(new THREE.BufferGeometry(), pointsMat);
+childPoints.frustumCulled = false;
+scene.add(childPoints);
+
+const seedPoints = new THREE.Points(new THREE.BufferGeometry(), seedPointsMat);
+seedPoints.frustumCulled = false;
+scene.add(seedPoints);
+
+const parentLineMat = new LineMaterial({
+  color: 0xe2e8f0,
+  linewidth: 1.5,
+  transparent: true,
+  opacity: 0.72,
+  depthWrite: false
+});
+const childLineMat = new LineMaterial({
+  color: 0xe2e8f0,
+  linewidth: 1.15,
+  transparent: true,
+  opacity: 0.42,
+  depthWrite: false
+});
+const seedLineMat = new LineMaterial({
+  color: 0xf8fafc,
+  linewidth: 1.2,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false
+});
+
+const strandLineMat = new LineMaterial({
+  color: 0xffffff,
+  linewidth: 1.55,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.88,
+  depthWrite: false
+});
+
+let parentLine = makeLine(parentLineMat);
+let childLine = makeLine(childLineMat);
+let seedLine = makeLine(seedLineMat);
+let strandLine = makeLine(strandLineMat);
+parentLine.visible = false;
+
+const seedCore = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 36, 28),
+  new THREE.MeshStandardMaterial({
+    color: 0xffe08a,
+    emissive: 0xf5b041,
+    emissiveIntensity: 1.35,
+    roughness: 0.26,
+    metalness: 0.18,
+    transparent: true,
+    opacity: 0.94
+  })
+);
+seedCore.scale.setScalar(SEED_RADIUS);
+scene.add(seedCore);
+
+const seedGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 28, 20),
+  new THREE.MeshBasicMaterial({
+    color: 0xf5b041,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  })
+);
+seedGlow.scale.setScalar(SEED_RADIUS * 1.55);
+scene.add(seedGlow);
+
+const originMark = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 24, 18),
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.85,
+    roughness: 0.3,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.95
+  })
+);
+originMark.scale.setScalar(3.4);
+originMark.visible = false;
+scene.add(originMark);
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const camGoal = new THREE.Vector3();
+const lookGoal = new THREE.Vector3();
+
+let lastFrameMs = 0;
+let animTarget = null;
+let cameraFollowUntil = 0;
+let pointerDown = null;
+let parentXyz = new Float32Array(0);
+let childXyz = new Float32Array(0);
+let seedXyz = new Float32Array(0);
+
+const playBtn = document.getElementById("playBtn");
+const diveBtn = document.getElementById("diveBtn");
+const backBtn = document.getElementById("backBtn");
+const resetBtn = document.getElementById("resetBtn");
+const primeModeBtn = document.getElementById("primeModeBtn");
+const ringModeBtn = document.getElementById("ringModeBtn");
+const depthSlider = document.getElementById("depthSlider");
+const speedSlider = document.getElementById("speedSlider");
+const unwrapSlider = document.getElementById("unwrapSlider");
+const twistSlider = document.getElementById("twistSlider");
+const polSlider = document.getElementById("polSlider");
+
+function sieve(limit) {
+  const out = new Uint8Array(limit + 1);
+  out.fill(1);
+  out[0] = 0;
+  out[1] = 0;
+  const r = Math.floor(Math.sqrt(limit));
+  for (let i = 2; i <= r; i++) {
+    if (!out[i]) continue;
+    for (let j = i * i; j <= limit; j += i) out[j] = 0;
+  }
+  return out;
+}
+
+function collectPrimes(mark) {
+  const list = [];
+  for (let n = 2; n < mark.length; n++) if (mark[n]) list.push(n);
+  return list;
+}
+
+function ringOf(n) {
+  if (n <= 0) return 0;
+  return Math.floor((n - 1) / 12) + 1;
+}
+
+function buildLevelFromList(list) {
+  const count = list.length;
+  const nodes = count + 1;
+  const n = new Int32Array(nodes);
+  const spoke = new Int32Array(nodes);
+  const ring = new Int32Array(nodes);
+  n[0] = 0;
+  spoke[0] = 0;
+  ring[0] = 0;
+  for (let i = 0; i < count; i++) {
+    n[i + 1] = list[i];
+    spoke[i + 1] = list[i] % 12;
+    ring[i + 1] = ringOf(list[i]);
+  }
+  const p = count ? list[count - 1] : 0;
+  return {
+    p,
+    count,
+    topRing: count ? ringOf(p) : 0,
+    n,
+    spoke,
+    ring
+  };
+}
+
+function buildPrimeLevels() {
+  const out = [];
+  for (let step = 0; step <= MAX_PRIMES; step++) {
+    out.push(buildLevelFromList(primes.slice(0, MAX_PRIMES - step)));
+  }
+  return out;
+}
+
+function buildRingLevels() {
+  const out = [];
+  for (let step = 0; step <= MAX_RINGS; step++) {
+    const keepRing = MAX_RINGS - step;
+    const list = [];
+    for (let i = 0; i < primes.length; i++) {
+      if (ringOf(primes[i]) <= keepRing) list.push(primes[i]);
+    }
+    out.push(buildLevelFromList(list));
+  }
+  return out;
+}
+
+function makeDotTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.55, "rgba(255,255,255,0.95)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeLine(mat) {
+  const geo = new LineGeometry();
+  geo.setPositions([0, 0, 0, 0, 0, 0]);
+  const obj = new Line2(geo, mat);
+  obj.frustumCulled = false;
+  scene.add(obj);
+  return obj;
+}
+
+function hexToRgb(hex) {
+  return {
+    r: ((hex >> 16) & 255) / 255,
+    g: ((hex >> 8) & 255) / 255,
+    b: (hex & 255) / 255
+  };
+}
+
+function colorFor(n, spoke, closing) {
+  if (n === 0) return hexToRgb(NODE0_HEX);
+  if (closing) return hexToRgb(SEED_HEX);
+  if (SPOKE_HEX[spoke] !== undefined) return hexToRgb(SPOKE_HEX[spoke]);
+  return hexToRgb(SMALL_HEX);
+}
+
+function clamp01(v) {
+  return Math.min(1, Math.max(0, v));
+}
+
+function smoothstep(a, b, x) {
+  const t = clamp01((x - a) / Math.max(1e-6, b - a));
+  return t * t * (3 - 2 * t);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function maxDepth() {
+  return state.mode === "ring" ? MAX_RINGS : MAX_PRIMES;
+}
+
+function levelsForMode() {
+  return state.mode === "ring" ? ringLevels : primeLevels;
+}
+
+function clampDepth(depth) {
+  return Math.min(maxDepth(), Math.max(0, depth));
+}
+
+function stepIndex(depth) {
+  return Math.min(maxDepth(), Math.floor(depth + 1e-9));
+}
+
+function levelAt(depth) {
+  return levelsForMode()[stepIndex(depth)];
+}
+
+function nextLevel(depth) {
+  const next = Math.min(maxDepth(), stepIndex(depth) + 1);
+  return levelsForMode()[next];
+}
+
+function fracOf(depth) {
+  if (depth >= maxDepth() - 1e-9) return 0;
+  const f = depth - Math.floor(depth);
+  return f < 0 ? 0 : f;
+}
+
+function phaseOf(depth) {
+  const f = fracOf(depth);
+  if (f < 0.001) return "Torus";
+  if (f < 0.28) return "Zooming Into Seed";
+  if (f < 0.55) return "Unwrapping Sphere";
+  if (f < 0.82) return "Lower-State Ladder";
+  return "Torus";
+}
+
+function shownLevel(depth) {
+  const f = fracOf(depth);
+  if (f < 0.28) return levelAt(depth);
+  return nextLevel(depth);
+}
+
+function helixPoint(level, i, twist, poloidal, radius) {
+  const n = level.n[i];
+  if (level.count === 0) return { x: 0, y: 0, z: 0 };
+  if (n === 0) return { x: 0, y: -((Math.max(1, level.topRing) - 1) * RING_SPACING) * 0.5, z: 0 };
+  const spoke = level.spoke[i];
+  const ring = level.ring[i];
+  const span = Math.max(1, level.topRing - 1);
+  const a = (spoke * 30 + (ring - 1) * twist) * Math.PI / 180;
+  return {
+    x: Math.sin(a) * radius,
+    y: (ring - 1) * RING_SPACING - span * RING_SPACING * 0.5,
+    z: Math.cos(a) * radius
+  };
+}
+
+function torusPoint(level, i, twist, poloidal, radius) {
+  const n = level.n[i];
+  if (level.count === 0 || n === 0 || n === level.p) return { x: 0, y: 0, z: 0 };
+  const h = helixPoint(level, i, twist, poloidal, radius);
+  const span = Math.max(1, level.topRing - 1);
+  const t = Math.min(1, Math.max(0, (level.ring[i] - 1) / span));
+  const tube = Math.hypot(h.x, h.z);
+  const theta = Math.atan2(h.x, h.z);
+  const u = t * TWO_PI;
+  const v = theta + t * TWO_PI * poloidal;
+  const pp = (poloidal - 1) / 11;
+  const rMinor = 46 + (58 - 46) * pp;
+  const rMajor = rMinor * (2.55 + (1.06 - 2.55) * pp);
+  const cx = rMajor + tube * Math.cos(v);
+  return {
+    x: cx * Math.cos(u),
+    y: tube * Math.sin(v),
+    z: cx * Math.sin(u)
+  };
+}
+
+function spherePoint(level, i, twist, poloidal, radius) {
+  if (level.count === 0) return { x: 0, y: 0, z: 0 };
+  const count = Math.max(1, level.n.length - 1);
+  const t = count <= 1 ? 0.5 : i / count;
+  const turns = 2.4 + Math.abs(twist) / 50 + poloidal * 0.55;
+  const theta = 0.08 + t * (Math.PI - 0.16);
+  const phi = t * turns * TWO_PI + twist * Math.PI / 180;
+  const wobble = 1 + 0.07 * Math.sin(t * TWO_PI * poloidal);
+  const r = radius * wobble;
+  return {
+    x: r * Math.sin(theta) * Math.cos(phi),
+    y: r * Math.cos(theta),
+    z: r * Math.sin(theta) * Math.sin(phi)
+  };
+}
+
+function morphPoint(level, i, unwrap, bend, twist, poloidal, torusRadius, seedRadius) {
+  const s = spherePoint(level, i, twist, poloidal, seedRadius);
+  const h = helixPoint(level, i, twist, poloidal, torusRadius);
+  const t = torusPoint(level, i, twist, poloidal, torusRadius);
+  const u = clamp01(unwrap);
+  const b = clamp01(bend) * u;
+  const lx = lerp(s.x, h.x, u);
+  const ly = lerp(s.y, h.y, u);
+  const lz = lerp(s.z, h.z, u);
+  return {
+    x: lerp(lx, t.x, b),
+    y: lerp(ly, t.y, b),
+    z: lerp(lz, t.z, b)
+  };
+}
+
+function fillPositions(target, level, unwrap, bend, twist, poloidal, torusRadius, seedRadius, dropClose) {
+  const count = level.n.length;
+  if (target.length !== count * 3) target = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const p = morphPoint(level, i, unwrap, bend, twist, poloidal, torusRadius, seedRadius);
+    let x = p.x;
+    let y = p.y;
+    let z = p.z;
+    if (dropClose && (level.n[i] === 0 || level.n[i] === level.p) && bend > 0.92 && unwrap > 0.92) {
+      x = 0;
+      y = 0;
+      z = 0;
+    }
+    target[i * 3] = x;
+    target[i * 3 + 1] = y;
+    target[i * 3 + 2] = z;
+  }
+  return target;
+}
+
+function writePoints(obj, xyz, level, opacity, size) {
+  const count = level.n.length;
+  let posAttr = obj.geometry.getAttribute("position");
+  let colAttr = obj.geometry.getAttribute("color");
+  if (!posAttr || posAttr.count !== count) {
+    obj.geometry.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    obj.geometry = geo;
+    posAttr = geo.getAttribute("position");
+    colAttr = geo.getAttribute("color");
+  }
+  for (let i = 0; i < count; i++) {
+    posAttr.array[i * 3] = xyz[i * 3];
+    posAttr.array[i * 3 + 1] = xyz[i * 3 + 1];
+    posAttr.array[i * 3 + 2] = xyz[i * 3 + 2];
+    const c = colorFor(level.n[i], level.spoke[i], level.n[i] === level.p && level.p !== 0);
+    colAttr.array[i * 3] = c.r;
+    colAttr.array[i * 3 + 1] = c.g;
+    colAttr.array[i * 3 + 2] = c.b;
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+  obj.material.opacity = opacity;
+  obj.material.size = size;
+  obj.material.needsUpdate = true;
+  obj.visible = opacity > 0.02;
+}
+
+function writeLine(obj, xyz, count, opacity) {
+  const flat = [];
+  for (let i = 0; i < count - 1; i++) {
+    flat.push(
+      xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2],
+      xyz[(i + 1) * 3], xyz[(i + 1) * 3 + 1], xyz[(i + 1) * 3 + 2]
+    );
+  }
+  if (!flat.length) flat.push(0, 0, 0, 0, 0, 0);
+  obj.geometry.dispose();
+  const geo = new LineGeometry();
+  geo.setPositions(flat);
+  obj.geometry = geo;
+  obj.material.opacity = opacity;
+  obj.material.needsUpdate = true;
+  obj.visible = opacity > 0.02 && count > 1;
+}
+
+function nodeSizeFor(count) {
+  const s = Math.pow(777 / Math.max(count, 1), 0.28);
+  return Math.min(4.6, Math.max(1.8, 2.7 * s));
+}
+
+function writeStrands(level, xyz, opacity) {
+  const flat = [];
+  const col = [];
+  const lastBySpoke = { 1: -1, 5: -1, 7: -1, 11: -1 };
+  for (let i = 1; i < level.n.length; i++) {
+    const spoke = level.spoke[i];
+    if (lastBySpoke[spoke] === undefined) continue;
+    const prev = lastBySpoke[spoke];
+    if (prev >= 0) {
+      const rgb = hexToRgb(SPOKE_HEX[spoke]);
+      flat.push(
+        xyz[prev * 3], xyz[prev * 3 + 1], xyz[prev * 3 + 2],
+        xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]
+      );
+      col.push(rgb.r, rgb.g, rgb.b, rgb.r, rgb.g, rgb.b);
+    }
+    lastBySpoke[spoke] = i;
+  }
+  if (!flat.length) {
+    flat.push(0, 0, 0, 0, 0, 0);
+    col.push(1, 1, 1, 1, 1, 1);
+  }
+  strandLine.geometry.dispose();
+  const geo = new LineGeometry();
+  geo.setPositions(flat);
+  geo.setColors(col);
+  strandLine.geometry = geo;
+  strandLine.material.opacity = opacity;
+  strandLine.material.needsUpdate = true;
+  strandLine.visible = opacity > 0.02 && level.count > 1;
+}
+
+function restCamera() {
+  const dist = camera.aspect < 0.95 ? 360 : 286;
+  camera.near = 0.08;
+  camera.far = 8000;
+  camera.updateProjectionMatrix();
+  return { x: dist * 0.72, y: dist * 0.48, z: dist * 0.86, lookX: 0, lookY: 0, lookZ: 0 };
+}
+
+function applyCameraPose(pose, snap) {
+  camGoal.set(pose.x, pose.y, pose.z);
+  lookGoal.set(pose.lookX, pose.lookY, pose.lookZ);
+  if (snap) {
+    camera.position.copy(camGoal);
+    controls.target.copy(lookGoal);
+    controls.update();
+  }
+}
+
+function cameraForDepth(depth) {
+  const f = fracOf(depth);
+  const rest = restCamera();
+  if (f < 0.001) return rest;
+  const cruise = state.playing && state.diveSpeed > 6 ? 0.22 : 1;
+  const close = { x: 16, y: 9, z: 24 };
+  const ladder = {
+    x: rest.x * 0.62,
+    y: rest.y * 0.42,
+    z: rest.z * 0.78
+  };
+  if (f < 0.28) {
+    const approach = smoothstep(0, 0.28, f) * cruise;
+    return {
+      x: lerp(rest.x, close.x, approach),
+      y: lerp(rest.y, close.y, approach),
+      z: lerp(rest.z, close.z, approach),
+      lookX: 0,
+      lookY: 0,
+      lookZ: 0
+    };
+  }
+  if (f < 0.56) {
+    const open = smoothstep(0.28, 0.56, f);
+    return {
+      x: lerp(close.x, ladder.x, open),
+      y: lerp(close.y, ladder.y, open),
+      z: lerp(close.z, ladder.z, open),
+      lookX: 0,
+      lookY: 0,
+      lookZ: 0
+    };
+  }
+  const settle = smoothstep(0.56, 0.88, f);
+  return {
+    x: lerp(ladder.x, rest.x, settle),
+    y: lerp(ladder.y, rest.y, settle),
+    z: lerp(ladder.z, rest.z, settle),
+    lookX: 0,
+    lookY: 0,
+    lookZ: 0
+  };
+}
+
+function diveBeats(depth) {
+  const f = fracOf(depth);
+  const approach = smoothstep(0, 0.28, f);
+  const unwrap = f <= 0 ? 0 : smoothstep(0.26, 0.55, f);
+  const bend = f <= 0 ? 1 : smoothstep(0.52, 0.84, f);
+  const reveal = f <= 0 ? 1 : smoothstep(0.80, 0.98, f);
+  return { f, approach, unwrap, bend, reveal };
+}
+
+function setMode(mode) {
+  if (state.mode === mode) return;
+  state.mode = mode;
+  state.diveDepth = 0;
+  state.playing = false;
+  state.inspecting = false;
+  animTarget = null;
+  depthSlider.max = String(maxDepth());
+  depthSlider.value = "0";
+  applyCameraPose(restCamera(), true);
+  syncHud();
+}
+
+function setDepth(depth, fromUser) {
+  state.diveDepth = clampDepth(depth);
+  cameraFollowUntil = performance.now() + 900;
+  if (fromUser) {
+    state.playing = false;
+    animTarget = null;
+    state.inspecting = false;
+  }
+  syncHud();
+}
+
+function startAnim(target) {
+  animTarget = clampDepth(target);
+  state.playing = false;
+  state.inspecting = false;
+  cameraFollowUntil = performance.now() + 900;
+  syncHud();
+}
+
+function diveIntoSeed() {
+  if (state.diveDepth >= maxDepth() - 1e-6) return;
+  const next = Math.min(maxDepth(), Math.floor(state.diveDepth + 1e-6) + 1);
+  startAnim(next);
+}
+
+function pullBack() {
+  const f = fracOf(state.diveDepth);
+  const target = f > 0.001 ? Math.floor(state.diveDepth) : Math.max(0, Math.floor(state.diveDepth) - 1);
+  startAnim(target);
+}
+
+function resetAll() {
+  state.mode = "prime";
+  state.diveDepth = 0;
+  state.diveSpeed = 0.35;
+  state.unwrap = 0;
+  state.twist = 0;
+  state.poloidal = 1;
+  state.playing = false;
+  state.inspecting = false;
+  animTarget = null;
+  depthSlider.max = String(MAX_PRIMES);
+  speedSlider.value = "0.35";
+  unwrapSlider.value = "0";
+  twistSlider.value = "0";
+  polSlider.value = "1";
+  applyCameraPose(restCamera(), true);
+  syncHud();
+}
+
+function updateScene(now) {
+  const depth = state.diveDepth;
+  const beats = diveBeats(depth);
+  const current = levelAt(depth);
+  const incoming = nextLevel(depth);
+  const atEnd = depth >= maxDepth() - 1e-6;
+  const inspecting = state.inspecting && beats.f < 0.001 && !atEnd;
+  const twist = state.twist;
+  const poloidal = state.poloidal;
+
+  let parentOpacity = 0;
+  let parentScale = 1;
+  let childLevel = current;
+  let childUnwrap = 1;
+  let childBend = 1;
+  let childOpacity = 1;
+  let seedOpacity = atEnd ? 0 : 1;
+  let seedScale = SEED_RADIUS;
+  let innerOpacity = 0;
+  let innerUnwrap = state.unwrap;
+
+  if (beats.f < 0.001) {
+    childLevel = current;
+    childUnwrap = 1;
+    childBend = 1;
+    childOpacity = inspecting ? 0.28 : 1;
+    seedOpacity = atEnd ? 0 : (inspecting ? lerp(0.94, 0.08, state.unwrap) : 0.94);
+    seedScale = inspecting ? lerp(SEED_RADIUS, SEED_RADIUS * 1.8, state.unwrap) : SEED_RADIUS;
+    innerOpacity = inspecting && state.unwrap > 0.01 ? 0.95 : 0;
+    innerUnwrap = state.unwrap;
+  } else {
+    parentOpacity = 1 - beats.approach;
+    parentScale = 1 + beats.approach * 2.15;
+    childLevel = incoming;
+    childUnwrap = state.inspecting ? state.unwrap : beats.unwrap;
+    childBend = beats.bend;
+    if (state.inspecting) childBend = Math.min(beats.bend, 1 - state.unwrap * 0.15);
+    childOpacity = beats.approach < 0.18 ? beats.approach / 0.18 : 1;
+    seedOpacity = beats.unwrap < 0.08 ? 0.94 : lerp(0.94, 0, smoothstep(0.08, 0.42, beats.unwrap));
+    if (beats.reveal > 0 && incoming.count > 0) seedOpacity = Math.max(seedOpacity, 0.94 * beats.reveal);
+    seedScale = lerp(SEED_RADIUS, SEED_RADIUS * 2.4, beats.unwrap) * (1 - 0.35 * beats.reveal);
+    if (beats.reveal > 0.2) seedScale = lerp(seedScale, SEED_RADIUS, beats.reveal);
+    if (incoming.count === 0) seedOpacity *= 1 - beats.reveal;
+  }
+
+  parentXyz = fillPositions(parentXyz, current, 1, 1, twist, poloidal, TORUS_RADIUS * parentScale, SEED_RADIUS, true);
+  writePoints(parentPoints, parentXyz, current, parentOpacity, nodeSizeFor(current.count));
+  writeLine(parentLine, parentXyz, current.n.length, parentOpacity * 0.7);
+
+  childXyz = fillPositions(
+    childXyz,
+    childLevel,
+    childUnwrap,
+    childBend,
+    twist,
+    poloidal,
+    TORUS_RADIUS,
+    SEED_RADIUS * 0.92,
+    childBend > 0.92 && childUnwrap > 0.92
+  );
+  writePoints(childPoints, childXyz, childLevel, childOpacity, nodeSizeFor(childLevel.count));
+  writeLine(childLine, childXyz, childLevel.n.length, childOpacity * 0.42);
+  writeStrands(childLevel, childXyz, childOpacity * (childBend > 0.35 ? 0.9 : 0.55));
+
+  seedXyz = fillPositions(seedXyz, incoming, innerUnwrap, 0, twist, poloidal, TORUS_RADIUS * 0.55, SEED_RADIUS * 0.78, false);
+  writePoints(seedPoints, seedXyz, incoming, innerOpacity, Math.max(1.1, nodeSizeFor(incoming.count) * 0.62));
+  writeLine(seedLine, seedXyz, incoming.n.length, innerOpacity * 0.55);
+  seedPoints.visible = innerOpacity > 0.02;
+  seedLine.visible = innerOpacity > 0.02;
+
+  seedCore.material.opacity = seedOpacity;
+  seedCore.visible = seedOpacity > 0.03;
+  seedCore.scale.setScalar(Math.max(4.5, seedScale));
+  seedGlow.material.opacity = 0.18 * seedOpacity;
+  seedGlow.visible = seedCore.visible;
+  seedGlow.scale.setScalar(Math.max(7, seedScale * 1.55));
+  seedLight.intensity = 1.1 + 1.6 * Math.max(seedOpacity, atEnd ? 0.7 : 0);
+
+  const showOrigin = (childLevel.count === 0 && beats.f < 0.001) || (incoming.count === 0 && beats.reveal > 0.55);
+  originMark.visible = showOrigin || current.count === 0;
+  originMark.material.opacity = showOrigin ? 0.95 : 0.0;
+
+  const pose = cameraForDepth(depth);
+  const driving = state.playing || animTarget !== null || beats.f > 0.001 || performance.now() < cameraFollowUntil;
+  applyCameraPose(pose, false);
+  if (driving) {
+    const follow = Math.min(0.62, 0.18 + state.diveSpeed * 0.012);
+    camera.position.lerp(camGoal, follow);
+    controls.target.lerp(lookGoal, Math.min(0.7, follow + 0.04));
+  }
+
+  const pulse = 1 + 0.045 * Math.sin((now || 0) * 0.004);
+  if (seedCore.visible && beats.f < 0.001 && !inspecting) {
+    seedCore.scale.setScalar(SEED_RADIUS * pulse);
+    seedGlow.scale.setScalar(SEED_RADIUS * 1.55 * pulse);
+  }
+}
+
+function syncHud() {
+  const shown = shownLevel(state.diveDepth);
+  const phase = state.inspecting && fracOf(state.diveDepth) < 0.001 && state.unwrap > 0.02
+    ? (state.unwrap < 0.98 ? "Unwrapping Sphere" : "Lower-State Ladder")
+    : phaseOf(state.diveDepth);
+  const max = maxDepth();
+  document.getElementById("roDepth").textContent = state.diveDepth.toFixed(2);
+  document.getElementById("roP").textContent = String(shown.p);
+  document.getElementById("roN").textContent = String(shown.count);
+  document.getElementById("roR").textContent = String(shown.topRing);
+  document.getElementById("roPhase").textContent = phase;
+  document.getElementById("depthVal").textContent = state.diveDepth.toFixed(2) + " / " + String(max);
+  document.getElementById("speedVal").textContent = state.diveSpeed.toFixed(2);
+  document.getElementById("unwrapVal").textContent = state.unwrap.toFixed(2);
+  document.getElementById("twistVal").textContent = String(state.twist);
+  document.getElementById("polVal").textContent = String(state.poloidal);
+  depthSlider.max = String(max);
+  depthSlider.value = String(Math.min(max, state.diveDepth));
+  playBtn.textContent = state.playing ? "Auto-Dive Pause" : "Auto-Dive Play";
+  playBtn.classList.toggle("active", state.playing);
+  playBtn.setAttribute("aria-pressed", String(state.playing));
+  primeModeBtn.classList.toggle("active", state.mode === "prime");
+  ringModeBtn.classList.toggle("active", state.mode === "ring");
+  primeModeBtn.setAttribute("aria-pressed", String(state.mode === "prime"));
+  ringModeBtn.setAttribute("aria-pressed", String(state.mode === "ring"));
+  diveBtn.disabled = state.diveDepth >= max - 1e-6;
+  backBtn.disabled = state.diveDepth <= 1e-6;
+  const beats = diveBeats(state.diveDepth);
+  if (!state.inspecting) {
+    const driven = beats.f < 0.001 ? 0 : beats.unwrap;
+    state.unwrap = driven;
+    unwrapSlider.value = String(driven);
+    document.getElementById("unwrapVal").textContent = driven.toFixed(2);
+  }
+}
+
+function isMobileLayout() {
+  return window.matchMedia("(max-width: 820px)").matches;
+}
+
+function placeChrome() {
+  const mobile = isMobileLayout();
+  const desktopMeta = document.getElementById("desktopMeta");
+  const mobileMeta = document.getElementById("mobileMeta");
+  const readout = document.getElementById("readout");
+  const legend = document.getElementById("legend");
+  if (mobile) mobileMeta.append(readout, legend);
+  else desktopMeta.append(readout, legend);
+}
+
+function resizeRenderer() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  parentLineMat.resolution.set(w, h);
+  childLineMat.resolution.set(w, h);
+  seedLineMat.resolution.set(w, h);
+  strandLineMat.resolution.set(w, h);
+}
+
+function hitSeed(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects([seedCore, seedGlow], false);
+  return hits.length > 0;
+}
+
+playBtn.addEventListener("click", () => {
+  if (state.diveDepth >= maxDepth() - 1e-6) state.diveDepth = 0;
+  state.playing = !state.playing;
+  animTarget = null;
+  if (state.playing) state.inspecting = false;
+  syncHud();
+});
+diveBtn.addEventListener("click", diveIntoSeed);
+backBtn.addEventListener("click", pullBack);
+resetBtn.addEventListener("click", resetAll);
+primeModeBtn.addEventListener("click", () => setMode("prime"));
+ringModeBtn.addEventListener("click", () => setMode("ring"));
+depthSlider.addEventListener("input", () => {
+  setDepth(Number(depthSlider.value), true);
+});
+speedSlider.addEventListener("input", () => {
+  state.diveSpeed = Number(speedSlider.value);
+  syncHud();
+});
+unwrapSlider.addEventListener("input", () => {
+  state.unwrap = Number(unwrapSlider.value);
+  state.inspecting = true;
+  state.playing = false;
+  animTarget = null;
+  syncHud();
+});
+twistSlider.addEventListener("input", () => {
+  state.twist = Number(twistSlider.value);
+  state.inspecting = true;
+  syncHud();
+});
+polSlider.addEventListener("input", () => {
+  state.poloidal = Number(polSlider.value);
+  state.inspecting = true;
+  syncHud();
+});
+
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  pointerDown = { x: event.clientX, y: event.clientY, t: performance.now() };
+});
+renderer.domElement.addEventListener("pointerup", (event) => {
+  if (!pointerDown) return;
+  const dx = event.clientX - pointerDown.x;
+  const dy = event.clientY - pointerDown.y;
+  const dt = performance.now() - pointerDown.t;
+  pointerDown = null;
+  if (dx * dx + dy * dy > 36 || dt > 500) return;
+  if (hitSeed(event)) diveIntoSeed();
+});
+
+window.addEventListener("resize", () => {
+  placeChrome();
+  resizeRenderer();
+});
+
+window.RecursiveSeedZoomTorus = {
+  ready: false,
+  getState() {
+    const shown = shownLevel(state.diveDepth);
+    return {
+      mode: state.mode,
+      diveDepth: state.diveDepth,
+      maxDepth: maxDepth(),
+      diveSpeed: state.diveSpeed,
+      unwrap: state.unwrap,
+      twist: state.twist,
+      poloidal: state.poloidal,
+      playing: state.playing,
+      inspecting: state.inspecting,
+      closurePrime: shown.p,
+      primeCount: shown.count,
+      ring: shown.topRing,
+      phase: document.getElementById("roPhase").textContent
+    };
+  },
+  setDepth(value) {
+    setDepth(Number(value), true);
+  },
+  setMode,
+  setSpeed(value) {
+    state.diveSpeed = Math.min(48, Math.max(0.08, Number(value)));
+    speedSlider.value = String(state.diveSpeed);
+    syncHud();
+  },
+  setUnwrap(value) {
+    state.unwrap = clamp01(Number(value));
+    state.inspecting = true;
+    state.playing = false;
+    animTarget = null;
+    syncHud();
+  },
+  setTwist(value) {
+    state.twist = Number(value);
+    state.inspecting = true;
+    syncHud();
+  },
+  setPoloidal(value) {
+    state.poloidal = Number(value);
+    state.inspecting = true;
+    syncHud();
+  },
+  diveIntoSeed,
+  pullBack,
+  reset: resetAll
+};
+
+placeChrome();
+resizeRenderer();
+applyCameraPose(restCamera(), true);
+syncHud();
+window.RecursiveSeedZoomTorus.ready = true;
+
+function frame(now) {
+  const t = now || 0;
+  const dt = lastFrameMs ? Math.min(0.05, (t - lastFrameMs) / 1000) : 0;
+  lastFrameMs = t;
+  if (state.playing) {
+    state.diveDepth = clampDepth(state.diveDepth + state.diveSpeed * dt);
+    if (state.diveDepth >= maxDepth() - 1e-6) {
+      state.diveDepth = maxDepth();
+      state.playing = false;
+    }
+    syncHud();
+  } else if (animTarget !== null) {
+    const dir = Math.sign(animTarget - state.diveDepth);
+    const step = Math.max(0.12, state.diveSpeed) * dt;
+    if (Math.abs(animTarget - state.diveDepth) <= step) {
+      state.diveDepth = animTarget;
+      animTarget = null;
+    } else {
+      state.diveDepth = clampDepth(state.diveDepth + dir * step);
+    }
+    syncHud();
+  }
+  updateScene(t);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
