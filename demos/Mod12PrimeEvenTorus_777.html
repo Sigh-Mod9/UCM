@@ -1463,69 +1463,80 @@
       ctx.globalAlpha = 1;
     }
 
-    const closed = torusMorph > 0.55;
-    const marks = [];
-    if (torusMorph >= 0.45) {
-      const closureEven = evenNodes[evenNodes.length - 1];
-      marks.push({
-        xyz: evenPoint(closureEven),
-        label: "Polar Lock · 5904",
-        color: "#ffffff",
-        always: closed,
-        polarLabel: true
-      });
-      marks.push({
-        xyz: node0Point(),
-        label: "0 (S12)",
-        color: "#ffffff",
-        always: false,
-        polarLabel: true
-      });
-    } else {
-      marks.push({
-        xyz: node0Point(),
-        label: "0",
-        color: "#e2e8f0",
-        always: false
-      });
-    }
     const node1Alpha = 1 - torusMorph;
     if (built > 0.02 && showDots() && (showInterior() || showShell() || showOdds()) && node1Alpha > 0.02) {
-      marks.push({ xyz: node1Point(), label: "1", color: "#f8fafc", always: false, alpha: node1Alpha });
-    }
-    for (let i = 0; i < marks.length; i++) {
-      const m = marks[i];
-      const p = project3D(m.xyz.x, m.xyz.y, m.xyz.z);
-      const r = m.always
-        ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
-        : clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
+      const xyz = node1Point();
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      const r = clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
       const prevAlpha = ctx.globalAlpha;
-      if (m.alpha != null) ctx.globalAlpha = prevAlpha * m.alpha;
-      if (m.always) {
-        const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
-        glow.addColorStop(0, "rgba(255,255,255,0.95)");
-        glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
-        glow.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.beginPath();
-        ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
-        ctx.fillStyle = glow;
-        ctx.fill();
-      }
+      ctx.globalAlpha = prevAlpha * node1Alpha;
       ctx.beginPath();
       ctx.arc(p.px, p.py, r, 0, TWO_PI);
-      ctx.fillStyle = m.color;
+      ctx.fillStyle = "#f8fafc";
       ctx.fill();
       ctx.lineWidth = 0.8;
       ctx.strokeStyle = "#070b14";
       ctx.stroke();
-      if (torusMorph < 0.45 || m.always || m.polarLabel) {
+      if (torusMorph < 0.45) {
         ctx.font = "700 10px sans-serif";
         ctx.fillStyle = "#e2e8f0";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillText(m.label, p.px, p.py + r + 2);
+        ctx.fillText("1", p.px, p.py + r + 2);
       }
       ctx.globalAlpha = prevAlpha;
+    }
+  }
+
+  function drawPolarLockLabel(text, px, py) {
+    ctx.font = "700 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const tw = ctx.measureText(text).width;
+    const padX = 4;
+    const padY = 2;
+    ctx.fillStyle = "rgba(7, 11, 20, 0.90)";
+    ctx.fillRect(px - tw * 0.5 - padX, py - padY, tw + padX * 2, 14);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = "#070b14";
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(text, px, py);
+  }
+
+  function drawPolarLockNode(xyz, label, locked) {
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const r = locked
+      ? clamp(8.2 * Math.min(p.scale, 1.4), 6.2, 12.5)
+      : clamp(4.6 * Math.min(p.scale, 1.25), 3.4, 6.6);
+    if (locked) {
+      const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
+      glow.addColorStop(0, "rgba(255,255,255,0.95)");
+      glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = locked ? "#ffffff" : "#e2e8f0";
+    ctx.fill();
+    ctx.lineWidth = locked ? 1.85 : 0.8;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    drawPolarLockLabel(label, p.px, p.py + r + 3);
+  }
+
+  function drawPolarLockNodes() {
+    if (torusMorph >= 0.45) {
+      const closureEven = evenNodes[evenNodes.length - 1];
+      drawPolarLockNode(evenPoint(closureEven), "5904", true);
+      drawPolarLockNode(node0Point(), "0", true);
+    } else {
+      drawPolarLockNode(node0Point(), "0", false);
     }
   }
 
@@ -1544,11 +1555,10 @@
 
   function drawClosureLink(wholeK) {
     if (!showLinework() || wholeK < PRIME_COUNT || torusMorph <= 1e-5) return;
-    const closurePrime = primes[PRIME_COUNT - 1];
     const closureEven = evenNodes[evenNodes.length - 1];
     ctx.lineWidth = 1.7;
     ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
-    strokeMapped(primePoint(closurePrime), evenPoint(closureEven), pathSteps(2));
+    strokeMapped(node0Point(), evenPoint(closureEven), pathSteps(2));
   }
 
   function drawLadderLines(visible) {
@@ -2023,7 +2033,6 @@
     }
 
     drawLadderLines(visible);
-    drawClosureLink(wholeK);
 
     const lineNodes = showInterior() ? primeLineNodes(wholeK) : [];
     if (showLinework() && showInterior() && lineNodes.length) {
@@ -2092,7 +2101,7 @@
       const sorted = visible.slice().sort((a, b) => b.z - a.z);
       for (let i = 0; i < sorted.length; i++) {
         const nd = sorted[i];
-        if (nd.k === shownK) continue;
+        if (nd.k === shownK && torusMorph < 0.45) continue;
         const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
         const r = clamp(
           baseR * Math.min(nd.scale, 1.25),
@@ -2109,7 +2118,7 @@
       }
     }
 
-    drawSelectedNode(dense);
+    if (torusMorph < 0.45) drawSelectedNode(dense);
 
     if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
       const lastEven = evenNodes[evenCeil / 2 - 1];
@@ -2123,6 +2132,9 @@
         ctx.fillText(String(lastEven.n), pr.px, pr.py + 6);
       }
     }
+
+    drawClosureLink(wholeK);
+    drawPolarLockNodes();
 
     requestAnimationFrame(frame);
   }
