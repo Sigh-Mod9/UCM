@@ -1216,15 +1216,15 @@
   }
 
   function twistRingSpan() {
-    return Math.max(1, morphTopRing - 1);
+    return Math.max(1, morphTopRing);
   }
 
   function lockedTwistTurns() {
-    return Math.round((twistRingSpan() * twistDeg) / 360);
+    return Math.round((morphTopRing * twistDeg) / 360);
   }
 
   function lockedTwistDeg() {
-    return (lockedTwistTurns() * 360) / twistRingSpan();
+    return (lockedTwistTurns() * 360) / morphTopRing;
   }
 
   function effectiveTwistDeg() {
@@ -1232,7 +1232,8 @@
   }
 
   function spokeAngle(spoke, twistRing) {
-    return (spoke * 30 + Math.max(0, twistRing - 1) * effectiveTwistDeg()) * Math.PI / 180;
+    const ringIdx = lerp(Math.max(0, twistRing - 1), twistRing, torusMorph);
+    return (spoke * 30 + ringIdx * effectiveTwistDeg()) * Math.PI / 180;
   }
 
   function helixXYZ(spoke, y, radius, twistRing) {
@@ -1303,6 +1304,13 @@
     const xyz = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
     if (e && e.n === MAX_EVEN_N) return clipClosureToCenter(xyz);
     return xyz;
+  }
+
+  function evenShellPoint(e) {
+    if (e && e.n === MAX_EVEN_N && torusMorph > 1e-5) {
+      return pointFromRing(0, e.ring, EVEN_RADIUS);
+    }
+    return evenPoint(e);
   }
 
   function oddPoint(c) {
@@ -1600,13 +1608,13 @@
       const n1 = node1Point();
       ctx.lineWidth = dense ? 1.0 : 1.28;
       ctx.strokeStyle = rgba(EVEN_LINE, dense ? 0.46 : 0.62);
-      const first = evenPoint(shown[0]);
+      const first = evenShellPoint(shown[0]);
       strokeMapped(n1, first, pathSteps(1));
       const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
       ctx.beginPath();
       let started = false;
       for (let i = 0; i < shown.length; i++) {
-        const xyz = evenPoint(shown[i]);
+        const xyz = evenShellPoint(shown[i]);
         if (steps === 1) {
           const p = project3D(xyz.x, xyz.y, xyz.z);
           if (!started) {
@@ -1617,7 +1625,7 @@
           const p = project3D(xyz.x, xyz.y, xyz.z);
           ctx.moveTo(p.px, p.py);
         } else {
-          const prev = evenPoint(shown[i - 1]);
+          const prev = evenShellPoint(shown[i - 1]);
           for (let s = 1; s <= steps; s++) {
             const t = s / steps;
             const xyz2 = {
@@ -1631,8 +1639,8 @@
         }
       }
       if (torusMorph > 0.55 && shown.length) {
-        const last = evenPoint(shown[shown.length - 1]);
-        const firstPt = evenPoint(shown[0]);
+        const last = evenShellPoint(shown[shown.length - 1]);
+        const firstPt = evenShellPoint(shown[0]);
         const pLast = project3D(last.x, last.y, last.z);
         if (!started) ctx.moveTo(pLast.px, pLast.py);
         else ctx.lineTo(pLast.px, pLast.py);
@@ -1657,58 +1665,100 @@
     return c.n <= ceilN;
   }
 
+  function oddSpokeNumber(spoke) {
+    return spoke === 0 ? 12 : spoke;
+  }
+
+  function orderOddsCounterClockwise(nodes) {
+    const groups = [];
+    const indexByRing = {};
+    for (let i = 0; i < nodes.length; i++) {
+      const c = nodes[i];
+      const key = String(c.ring);
+      if (indexByRing[key] === undefined) {
+        indexByRing[key] = groups.length;
+        groups.push({ ring: c.ring, nodes: [] });
+      }
+      groups[indexByRing[key]].nodes.push(c);
+    }
+    groups.sort((a, b) => a.ring - b.ring);
+    const ordered = [];
+    for (let g = 0; g < groups.length; g++) {
+      const ringNodes = groups[g].nodes;
+      ringNodes.sort((a, b) => oddSpokeNumber(b.spoke) - oddSpokeNumber(a.spoke));
+      for (let i = 0; i < ringNodes.length; i++) ordered.push(ringNodes[i]);
+    }
+    return ordered;
+  }
+
+  function oddCcwDelta(fromSpoke, toSpoke) {
+    const a = oddSpokeNumber(fromSpoke);
+    const b = oddSpokeNumber(toSpoke);
+    let delta = a - b;
+    while (delta < 0) delta += 12;
+    return delta;
+  }
+
+  function oddArcPoint(a, b, t, wrap) {
+    const delta = oddCcwDelta(a.spoke, b.spoke);
+    const spoke = oddSpokeNumber(a.spoke) - delta * t;
+    let ring;
+    if (!wrap) {
+      ring = lerp(a.ring, b.ring, t);
+    } else {
+      const raw = lerp(a.ring, morphTopRing + b.ring, t);
+      ring = raw > morphTopRing ? raw - morphTopRing : raw;
+    }
+    return pointFromRing(spoke, ring, ODD_RADIUS);
+  }
+
   function drawOddStrand(ceilN, dense) {
     if (!showOdds()) return [];
     const shown = [];
     for (let i = 0; i < oddNodes.length; i++) {
       if (oddVisible(oddNodes[i], ceilN)) shown.push(oddNodes[i]);
     }
+    const strand = orderOddsCounterClockwise(shown);
 
-    if (showLinework() && shown.length) {
+    if (showLinework() && strand.length) {
       ctx.lineWidth = dense ? 1.0 : 1.28;
       ctx.strokeStyle = rgba(ODD_COLOR, dense ? 0.46 : 0.62);
       const steps = torusMorph > 0.15 ? 3 : (dense ? 1 : pathSteps(1));
       ctx.beginPath();
       let started = false;
-      for (let i = 0; i < shown.length; i++) {
-        const xyz = oddPoint(shown[i]);
-        if (steps === 1) {
-          const p = project3D(xyz.x, xyz.y, xyz.z);
-          if (!started) {
-            ctx.moveTo(p.px, p.py);
-            started = true;
-          } else ctx.lineTo(p.px, p.py);
-        } else if (i === 0) {
+      for (let i = 0; i < strand.length; i++) {
+        if (i === 0) {
+          const xyz = oddPoint(strand[0]);
           const p = project3D(xyz.x, xyz.y, xyz.z);
           ctx.moveTo(p.px, p.py);
+          started = true;
         } else {
-          const prev = oddPoint(shown[i - 1]);
-          for (let s = 1; s <= steps; s++) {
-            const t = s / steps;
-            const xyz2 = {
-              x: lerp(prev.x, xyz.x, t),
-              y: lerp(prev.y, xyz.y, t),
-              z: lerp(prev.z, xyz.z, t)
-            };
-            const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+          const prevNode = strand[i - 1];
+          const curNode = strand[i];
+          const linkSteps = Math.max(steps, pathSteps(Math.abs(curNode.ring - prevNode.ring) + 1));
+          if (linkSteps <= 1) {
+            const xyz = oddPoint(curNode);
+            const p = project3D(xyz.x, xyz.y, xyz.z);
             ctx.lineTo(p.px, p.py);
+          } else {
+            for (let s = 1; s <= linkSteps; s++) {
+              const xyz2 = oddArcPoint(prevNode, curNode, s / linkSteps, false);
+              const p = project3D(xyz2.x, xyz2.y, xyz2.z);
+              ctx.lineTo(p.px, p.py);
+            }
           }
         }
       }
-      if (torusMorph > 0.55 && shown.length) {
-        const last = oddPoint(shown[shown.length - 1]);
-        const firstPt = oddPoint(shown[0]);
+      if (torusMorph > 0.55 && strand.length) {
+        const lastNode = strand[strand.length - 1];
+        const firstNode = strand[0];
+        const last = oddPoint(lastNode);
         const pLast = project3D(last.x, last.y, last.z);
         if (!started) ctx.moveTo(pLast.px, pLast.py);
         else ctx.lineTo(pLast.px, pLast.py);
-        const wrapSteps = pathSteps(2);
+        const wrapSteps = Math.max(pathSteps(2), 4);
         for (let s = 1; s <= wrapSteps; s++) {
-          const t = s / wrapSteps;
-          const xyz2 = {
-            x: lerp(last.x, firstPt.x, t),
-            y: lerp(last.y, firstPt.y, t),
-            z: lerp(last.z, firstPt.z, t)
-          };
+          const xyz2 = oddArcPoint(lastNode, firstNode, s / wrapSteps, true);
           const p = project3D(xyz2.x, xyz2.y, xyz2.z);
           ctx.lineTo(p.px, p.py);
         }
