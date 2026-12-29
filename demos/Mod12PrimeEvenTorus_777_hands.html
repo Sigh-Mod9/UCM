@@ -584,7 +584,6 @@
   const ZOOM_MAX = 2.80;
   const DRAG_SENS = 0.0135;
   const PINCH_SENS = 1.22;
-  const VIEW_34 = { rotX: 0.58, rotY: 0.46 };
   const PILLARS = [1, 5, 7, 11];
   const SPOKE_COLOR = {
     0: "#ddd6fe",
@@ -845,10 +844,10 @@
   let smoothZoom = 1;
   let visHeight = targetK <= 0 ? RING_SPACING : mappedY(ringOf(targetK));
   let lookX = 0;
-  let lookY = visHeight * 0.5;
+  let lookY = 0;
   let lookZ = 0;
   let cameraDragging = false;
-  let orient = quatFromEulerYX(VIEW_34.rotY, VIEW_34.rotX);
+  let orient = quatFromEulerYX(0, -Math.PI / 2);
   let targetOrient = orient;
 
   let torusClosed = false;
@@ -1446,6 +1445,8 @@
     e.stopPropagation();
     orientStraightDown();
   });
+  orientStraightDown();
+  window.addEventListener("pageshow", orientStraightDown);
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.target !== canvas || isInteractiveControl(e.target)) return;
