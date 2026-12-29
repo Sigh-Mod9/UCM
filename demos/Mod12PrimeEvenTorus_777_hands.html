@@ -950,7 +950,9 @@
   let oddDrawnRing = Math.floor(targetK / 12);
   let oddSweepRing = 0;
   let oddSweepT = 1;
-  let oddSweepStartSpoke = 11;
+  let oddSweepStartSpoke = 1;
+  let oddSweepTargetN = 0;
+  let oddSweepPendingN = 0;
 
   function isEvenHandN(n) {
     return n >= 2 && n % 2 === 0;
@@ -1025,49 +1027,66 @@
     hand.dur = HAND_DUR + travel * 0.028;
   }
 
-  function completedOddRings(n) {
-    return Math.floor(Math.max(0, n) / 12);
+  function isOddSpokeOne(n) {
+    return n >= 1 && n % 12 === 1;
   }
 
-  function finishOddSweep() {
-    if (oddSweepRing > 0) {
-      const parkN = oddSweepRing * 12 - 1;
-      const currentN = clamp(Math.round(targetK), 0, MAX_N);
-      if (parkN >= 1 && currentN <= oddSweepRing * 12) moveHand(clockHands.odd, parkN, true);
-    }
+  function cancelOddSweep() {
+    oddSweepPendingN = 0;
+    oddSweepTargetN = 0;
     oddSweepRing = 0;
     oddSweepT = 1;
   }
 
-  function startOddSweep(ring) {
+  function finishOddSweep() {
+    const restN = oddSweepTargetN;
+    oddSweepPendingN = 0;
+    oddSweepTargetN = 0;
+    oddSweepRing = 0;
+    oddSweepT = 1;
+    if (restN >= 1) moveHand(clockHands.odd, restN, true);
+  }
+
+  function startOddSweep(n) {
+    const spoke = spokeOfN(n);
+    const ring = handRingOf(n);
+    oddSweepTargetN = n;
     oddSweepRing = ring;
     oddSweepT = 0;
-    const parkN = ring * 12 - 1;
-    const startSpoke = clockHands.odd.shown ? clockHands.odd.spoke : spokeOfN(parkN);
-    oddSweepStartSpoke = startSpoke;
+    oddSweepStartSpoke = spoke;
     clockHands.odd.shown = true;
-    clockHands.odd.n = parkN;
-    clockHands.odd.spoke = startSpoke;
+    clockHands.odd.n = n;
+    clockHands.odd.spoke = spoke;
     clockHands.odd.ring = ring;
-    clockHands.odd.fromSpoke = startSpoke;
+    clockHands.odd.fromSpoke = spoke;
     clockHands.odd.fromRing = ring;
-    clockHands.odd.toSpoke = startSpoke;
+    clockHands.odd.toSpoke = spoke;
     clockHands.odd.toRing = ring;
     clockHands.odd.t = 1;
   }
 
+  function maybeStartOddSweep() {
+    if (!oddSweepPendingN || oddSweepRing) return;
+    const hand = clockHands.odd;
+    if (!hand.shown || hand.n !== oddSweepPendingN || hand.t < 1) return;
+    startOddSweep(oddSweepPendingN);
+    oddSweepPendingN = 0;
+  }
+
   function syncOddStrand(n, snap, prevN) {
-    const complete = completedOddRings(n);
-    if (snap || n < prevN || Math.abs(n - prevN) > 12) {
-      oddSweepRing = 0;
-      oddSweepT = 1;
+    const oddN = lastOddAt(n);
+    if (snap) {
+      cancelOddSweep();
       return;
     }
-    if (n > prevN && n > 0 && n % 12 === 0) {
-      startOddSweep(complete);
-      return;
+    if ((oddSweepRing && oddN !== oddSweepTargetN) || (oddSweepPendingN && oddN !== oddSweepPendingN)) {
+      cancelOddSweep();
     }
-    if (oddSweepRing && n !== oddSweepRing * 12) finishOddSweep();
+    if (oddN !== lastOddAt(prevN) && isOddSpokeOne(oddN)) oddSweepPendingN = oddN;
+  }
+
+  function oddSweepRadius() {
+    return oddSweepTargetN === 1 ? RADIUS : ODD_RADIUS;
   }
 
   function oddSweepPose() {
@@ -1075,11 +1094,12 @@
     return {
       spoke,
       ring: oddSweepRing,
-      xyz: pointFromRing(spoke, oddSweepRing, ODD_RADIUS)
+      xyz: pointFromRing(spoke, oddSweepRing, oddSweepRadius())
     };
   }
 
   function updateOddSweep(dt) {
+    maybeStartOddSweep();
     if (!oddSweepRing) return;
     oddSweepT = Math.min(1, oddSweepT + dt / ODD_SWEEP_DUR);
     const pose = oddSweepPose();
@@ -1166,6 +1186,7 @@
     }
     syncOddStrand(shownN, snap, prevN);
     lastSyncedN = shownN;
+    maybeStartOddSweep();
   }
 
   function updateHands(dt) {
@@ -2377,6 +2398,8 @@
         oddDrawnRing,
         oddSweepRing,
         oddSweepT,
+        oddSweepTargetN,
+        oddSweepPendingN,
         handsVisible: torusMorph <= 1e-5
       };
     },
