@@ -577,7 +577,7 @@
   const ODD_RADIUS = RADIUS;
   const RING_SPACING = 1.18;
   const STEM_TURNS = 2.55;
-  const STEM_RAD = 3.15;
+  const STEM_RAD = 6.4;
   const FOV = 760;
   const CAM_DIST = 520;
   const ZOOM_MIN = 0.45;
@@ -969,6 +969,11 @@
     return n % 12;
   }
 
+  function handRingOf(n) {
+    if (n <= 0) return 1;
+    return ringOf(n);
+  }
+
   function spokeNumber12(spoke) {
     const s = ((spoke % 12) + 12) % 12;
     return s === 0 ? 12 : s;
@@ -995,7 +1000,7 @@
 
   function moveHand(hand, n, snap) {
     const spoke = spokeOfN(n);
-    const ring = ringOf(n);
+    const ring = handRingOf(n);
     if (!hand.shown || snap) {
       hand.n = n;
       hand.shown = true;
@@ -1116,19 +1121,44 @@
     return 1;
   }
 
+  function restHandsAtZero(snap) {
+    moveHand(clockHands.prime, 0, snap);
+    moveHand(clockHands.even, 0, snap);
+    moveHand(clockHands.odd, 0, snap);
+  }
+
+  function pullHandsToOne(snap) {
+    moveHand(clockHands.prime, 1, snap);
+    moveHand(clockHands.even, 1, snap);
+    moveHand(clockHands.odd, 1, snap);
+  }
+
   function syncHandsToN(n, snap) {
     const shownN = clamp(Math.round(n), 0, MAX_N);
     const prevN = lastSyncedN;
-    if (snap) {
-      const primeN = lastPrimeAt(shownN);
-      const evenN = lastEvenAt(shownN);
-      const oddN = lastOddAt(shownN);
-      if (primeN > 0) moveHand(clockHands.prime, primeN, true);
-      else hideHand(clockHands.prime);
-      if (evenN > 0) moveHand(clockHands.even, evenN, true);
-      else hideHand(clockHands.even);
-      if (oddN > 0) moveHand(clockHands.odd, oddN, true);
-      else hideHand(clockHands.odd);
+    if (shownN <= 0) {
+      restHandsAtZero(snap || prevN <= 0);
+    } else if (snap) {
+      if (shownN === 1) {
+        pullHandsToOne(true);
+      } else {
+        const primeN = lastPrimeAt(shownN);
+        const evenN = lastEvenAt(shownN);
+        const oddN = lastOddAt(shownN);
+        if (primeN > 0) moveHand(clockHands.prime, primeN, true);
+        else hideHand(clockHands.prime);
+        if (evenN > 0) moveHand(clockHands.even, evenN, true);
+        else hideHand(clockHands.even);
+        if (oddN > 0) moveHand(clockHands.odd, oddN, true);
+        else hideHand(clockHands.odd);
+      }
+    } else if (prevN <= 0) {
+      pullHandsToOne(false);
+      if (shownN !== 1) {
+        if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
+        if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
+        if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+      }
     } else {
       if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
       if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
@@ -1150,7 +1180,7 @@
       hand.ring = lerp(hand.fromRing, hand.toRing, e);
       if (hand.t >= 1) {
         hand.spoke = spokeOfN(hand.n);
-        hand.ring = ringOf(hand.n);
+        hand.ring = handRingOf(hand.n);
         hand.toSpoke = hand.spoke;
         hand.fromSpoke = hand.spoke;
         hand.fromRing = hand.ring;
@@ -1644,7 +1674,7 @@
   }
 
   function drawBaseRing(built) {
-    if (!showLinework() || built <= 0.02) return;
+    if (!showLinework()) return;
     ctx.beginPath();
     for (let s = 0; s <= 72; s++) {
       const a = spokeAngle((s / 72) * 12, 1);
@@ -1739,7 +1769,7 @@
   function drawStem(built) {
     const stemAlpha = 1 - torusMorph;
     if (showLinework() && stemAlpha > 0.02 && built > 0.02) {
-      ctx.lineWidth = 2.15;
+      ctx.lineWidth = 2.45;
       ctx.lineCap = "round";
       ctx.globalAlpha = stemAlpha;
       if (showShell()) strokeBraid((t) => braidWrapPoint(t, 0), rgba(EVEN_LINE, 0.90));
@@ -2152,7 +2182,9 @@
 
   function handNodePoint(hand) {
     const n = hand.n;
+    if (n <= 0) return pointFromRing(0, 1, handRadius(hand));
     if (hand === clockHands.even) {
+      if (n === 1) return node1Point();
       return evenPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
     }
     if (hand === clockHands.odd) {
@@ -2168,7 +2200,7 @@
     if (hand === clockHands.odd && oddSweepRing) return oddSweepPose().xyz;
     if (hand.t >= 1) return handNodePoint(hand);
     const spoke = ((hand.spoke % 12) + 12) % 12;
-    return pointFromRing(spoke, hand.ring, handRadius(hand));
+    return pointFromRing(spoke, Math.max(hand.ring, 1), handRadius(hand));
   }
 
   function drawOneHand(hand, color, lineWidth) {
