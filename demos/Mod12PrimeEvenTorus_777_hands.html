@@ -942,7 +942,7 @@
   const clockHands = {
     prime: makeHand(false),
     even: makeHand(false),
-    odd: makeHand(true)
+    odd: makeHand(false)
   };
 
   const ODD_SWEEP_DUR = 1.08;
@@ -950,6 +950,7 @@
   let oddDrawnRing = Math.floor(targetK / 12);
   let oddSweepRing = 0;
   let oddSweepT = 1;
+  let oddSweepStartSpoke = 11;
 
   function isEvenHandN(n) {
     return n >= 2 && n % 2 === 0;
@@ -1032,6 +1033,15 @@
     return nodes;
   }
 
+  function ringOddNodesCw(ring) {
+    const nodes = [];
+    const base = (ring - 1) * 12;
+    for (let spoke = 1; spoke <= 11; spoke += 2) {
+      nodes.push({ n: base + spoke, spoke, ring });
+    }
+    return nodes;
+  }
+
   function finishOddSweep() {
     if (oddSweepRing > 0) {
       oddDrawnRing = Math.max(oddDrawnRing, oddSweepRing);
@@ -1046,15 +1056,17 @@
     oddSweepRing = ring;
     oddSweepT = 0;
     oddDrawnRing = Math.max(0, ring - 1);
-    const startNode = ringOddNodesCcw(ring)[0];
+    const parkN = ring * 12 - 1;
+    const startSpoke = clockHands.odd.shown ? clockHands.odd.spoke : spokeOfN(parkN);
+    oddSweepStartSpoke = startSpoke;
     clockHands.odd.shown = true;
-    clockHands.odd.n = startNode.n;
-    clockHands.odd.spoke = startNode.spoke;
-    clockHands.odd.ring = startNode.ring;
-    clockHands.odd.fromSpoke = startNode.spoke;
-    clockHands.odd.fromRing = startNode.ring;
-    clockHands.odd.toSpoke = startNode.spoke;
-    clockHands.odd.toRing = startNode.ring;
+    clockHands.odd.n = parkN;
+    clockHands.odd.spoke = startSpoke;
+    clockHands.odd.ring = ring;
+    clockHands.odd.fromSpoke = startSpoke;
+    clockHands.odd.fromRing = ring;
+    clockHands.odd.toSpoke = startSpoke;
+    clockHands.odd.toRing = ring;
     clockHands.odd.t = 1;
   }
 
@@ -1075,19 +1087,11 @@
   }
 
   function oddSweepPose() {
-    const nodes = ringOddNodesCcw(oddSweepRing);
-    const links = Math.max(1, nodes.length - 1);
-    const prog = clamp(oddSweepT, 0, 1) * links;
-    const i = Math.min(links - 1, Math.floor(prog));
-    const t = prog - i;
-    const a = nodes[i];
-    const b = nodes[Math.min(nodes.length - 1, i + 1)];
-    const spoke = spokeNumber12(a.spoke) - oddCcwDelta(a.spoke, b.spoke) * t;
+    const spoke = oddSweepStartSpoke + 12 * clamp(oddSweepT, 0, 1);
     return {
       spoke,
-      ring: lerp(a.ring, b.ring, t),
-      xyz: oddArcPoint(a, b, t, false),
-      nodeIndex: t >= 1 ? i + 1 : i
+      ring: oddSweepRing,
+      xyz: pointFromRing(spoke, oddSweepRing, ODD_RADIUS)
     };
   }
 
@@ -1826,11 +1830,51 @@
     drawPolarLockLabel(label, p.px, p.py + r + 3);
   }
 
+  function drawClosedZeroNode() {
+    const xyz = node0Point();
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const dense = primeCountUpTo(clamp(Math.round(targetK), 0, MAX_N)) > 220;
+    const base = dense ? 2.15 : 2.85;
+    const r = clamp(base * Math.min(p.scale, 1.25), 1.15, dense ? 4.2 : 5.0);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = S0_COLOR;
+    ctx.fill();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    let dx = p.px - stageCx;
+    let dy = p.py - stageCy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1e-3) {
+      dx = 1;
+      dy = -1;
+    } else {
+      dx /= dist;
+      dy /= dist;
+    }
+    const x1 = p.px + dx * (r + 1.5);
+    const y1 = p.py + dy * (r + 1.5);
+    const x2 = p.px + dx * (r + 14);
+    const y2 = p.py + dy * (r + 14);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.font = "600 10px sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("0", x2 + dx * 6, y2 + dy * 6);
+  }
+
   function drawPolarLockNodes() {
     if (torusMorph >= 0.45) {
       const closureEven = evenNodes[evenNodes.length - 1];
       drawPolarLockNode(evenPoint(closureEven), "5904", true);
-      drawPolarLockNode(node0Point(), "0", true);
+      drawClosedZeroNode();
     } else {
       drawPolarLockNode(node0Point(), "0", false);
     }
@@ -2034,30 +2078,53 @@
     return started;
   }
 
+  function oddCwDelta(fromSpoke, toSpoke) {
+    const a = oddSpokeNumber(fromSpoke);
+    const b = oddSpokeNumber(toSpoke);
+    let delta = b - a;
+    while (delta < 0) delta += 12;
+    return delta;
+  }
+
+  function oddCwArcPoint(a, b, t) {
+    const delta = oddCwDelta(a.spoke, b.spoke);
+    const spoke = oddSpokeNumber(a.spoke) + delta * t;
+    return pointFromRing(spoke, lerp(a.ring, b.ring, t), ODD_RADIUS);
+  }
+
   function strokeOddSweep(dense) {
     if (!oddSweepRing) return;
-    const nodes = ringOddNodesCcw(oddSweepRing);
-    const links = nodes.length - 1;
-    const prog = clamp(oddSweepT, 0, 1) * links;
+    const nodes = ringOddNodesCw(oddSweepRing);
+    const traveled = 12 * clamp(oddSweepT, 0, 1);
     ctx.lineWidth = dense ? 1.0 : 1.28;
     ctx.strokeStyle = rgba(ODD_COLOR, dense ? 0.46 : 0.62);
     if (oddSweepRing > 1) {
       const prevLast = ringOddNodesCcw(oddSweepRing - 1);
-      strokeOddStrandNodes([prevLast[prevLast.length - 1], nodes[0]], dense);
+      strokeOddStrandNodes([prevLast[prevLast.length - 1], ringOddNodesCcw(oddSweepRing)[0]], dense);
     }
-    const full = Math.floor(prog);
-    if (full > 0) strokeOddStrandNodes(nodes.slice(0, full + 1), dense);
-    const frac = prog - full;
-    if (frac > 1e-4 && full < links) {
-      const a = nodes[full];
-      const b = nodes[full + 1];
-      const steps = Math.max(4, pathSteps(1));
+    const passed = [];
+    for (let i = 0; i < nodes.length; i++) {
+      let reach = oddCwDelta(oddSweepStartSpoke, nodes[i].spoke);
+      if (reach === 0 && oddSweepT > 0) reach = 12;
+      if (reach <= traveled + 1e-6) passed.push({ node: nodes[i], reach });
+    }
+    passed.sort((a, b) => a.reach - b.reach);
+    const passedNodes = passed.map((item) => item.node);
+    if (passedNodes.length > 1) {
       ctx.beginPath();
-      for (let s = 0; s <= steps; s++) {
-        const xyz = oddArcPoint(a, b, (s / steps) * frac, false);
-        const p = project3D(xyz.x, xyz.y, xyz.z);
-        if (s === 0) ctx.moveTo(p.px, p.py);
-        else ctx.lineTo(p.px, p.py);
+      for (let i = 0; i < passedNodes.length; i++) {
+        if (i === 0) {
+          const xyz = oddPoint(passedNodes[0]);
+          const p = project3D(xyz.x, xyz.y, xyz.z);
+          ctx.moveTo(p.px, p.py);
+        } else {
+          const steps = Math.max(4, pathSteps(1));
+          for (let s = 1; s <= steps; s++) {
+            const xyz = oddCwArcPoint(passedNodes[i - 1], passedNodes[i], s / steps);
+            const p = project3D(xyz.x, xyz.y, xyz.z);
+            ctx.lineTo(p.px, p.py);
+          }
+        }
       }
       ctx.stroke();
     }
@@ -2223,6 +2290,7 @@
   }
 
   function drawClockHands() {
+    if (torusMorph > 1e-5) return;
     drawOneHand(clockHands.even, EVEN_LINE, 2.35);
     drawOneHand(clockHands.odd, ODD_COLOR, 2.35);
     drawOneHand(clockHands.prime, primeHandColor(clockHands.prime.n), 2.85);
@@ -2369,7 +2437,8 @@
         },
         oddDrawnRing,
         oddSweepRing,
-        oddSweepT
+        oddSweepT,
+        handsVisible: torusMorph <= 1e-5
       };
     },
     setDepth(k) { applyPrime(k, true); },
