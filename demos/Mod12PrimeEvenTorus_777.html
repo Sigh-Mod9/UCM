@@ -532,9 +532,9 @@
       <div class="twist-row">
         <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
         <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
-          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 0.1 degrees">‹</button>
-          <span class="twist-step-label">0.1°</span>
-          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 0.1 degrees">›</button>
+          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 1 degree">‹</button>
+          <span class="twist-step-label">1°</span>
+          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 1 degree">›</button>
         </div>
       </div>
     </div>
@@ -560,7 +560,7 @@
         <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
         <div class="step-readout" id="poloidalVal" aria-live="polite">
           <span class="step-kicker">Poloidal</span>
-          <span class="step-count" id="poloidalCount">9 / 12</span>
+          <span class="step-count" id="poloidalCount">9 / 36</span>
         </div>
         <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
       </div>
@@ -606,7 +606,6 @@
   const MIN_VIS_RINGS = 6;
   const TWIST_MIN = 0;
   const TWIST_MAX = 360;
-  const TWIST_STEP = 0.1;
 
   const canvas = document.getElementById("scene");
   const ctx = canvas.getContext("2d");
@@ -799,8 +798,11 @@
   }
 
   const POLOIDAL_MIN = 1;
-  const POLOIDAL_MAX = 12;
+  const POLOIDAL_MAX = 36;
   const POLOIDAL_DEFAULT = 9;
+  const POLOIDAL_SHAPE_SPAN = 11;
+  const POLOIDAL_INVERT_HOLD = 19;
+  const POLOIDAL_SHAPE_P_END = 1.68;
 
   const params = new URLSearchParams(location.search);
   function parseStartK() {
@@ -959,7 +961,8 @@
   }
 
   function nudgeTwist(dir) {
-    setTwist(Math.round((twistDeg + dir * TWIST_STEP) * 10) / 10);
+    if (dir > 0) setTwist(Math.floor(twistDeg) + 1);
+    else setTwist(Math.ceil(twistDeg) - 1);
   }
 
   twistSlider.addEventListener("input", (e) => {
@@ -985,7 +988,7 @@
     let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
     next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
     poloidalStep = next;
-    poloidalCount.textContent = poloidalStep + " / 12";
+    poloidalCount.textContent = poloidalStep + " / " + POLOIDAL_MAX;
     poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
     poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
     poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
@@ -1247,7 +1250,13 @@
 
   function torusShape() {
     const turns = poloidalStep;
-    const p = (poloidalStep - 1) / 11;
+    const pFull = (poloidalStep - 1) / POLOIDAL_SHAPE_SPAN;
+    const pHold = (POLOIDAL_INVERT_HOLD - 1) / POLOIDAL_SHAPE_SPAN;
+    let p = pFull;
+    if (poloidalStep > POLOIDAL_INVERT_HOLD) {
+      const t = (poloidalStep - POLOIDAL_INVERT_HOLD) / (POLOIDAL_MAX - POLOIDAL_INVERT_HOLD);
+      p = lerp(pHold, POLOIDAL_SHAPE_P_END, t);
+    }
     const rMinor = lerp(46, 58, p);
     const aspect = lerp(2.55, 1.06, p);
     const rMajor = rMinor * aspect;
