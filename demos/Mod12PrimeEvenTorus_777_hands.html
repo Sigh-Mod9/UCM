@@ -562,8 +562,14 @@
       </div>
     </div>
     <div class="ctrl">
-      <label>Divide <span id="divideVal">off</span></label>
-      <input type="range" id="divideSlider" min="0" max="3" step="1" value="0" />
+      <label>Divide</label>
+      <div class="stepper" id="divideStepper" role="group" aria-label="Divide">
+        <button type="button" class="step-btn" id="dividePrev" aria-label="Previous division">‹</button>
+        <div class="step-readout" aria-live="polite">
+          <span class="step-count" id="divideVal">0°</span>
+        </div>
+        <button type="button" class="step-btn" id="divideNext" aria-label="Next division">›</button>
+      </div>
       <div class="divide-readout" id="divideReadout" hidden></div>
     </div>
     <div class="btn-row">
@@ -633,10 +639,18 @@
   const renderSeg = document.getElementById("renderSeg");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
-  const divideSlider = document.getElementById("divideSlider");
+  const dividePrev = document.getElementById("dividePrev");
+  const divideNext = document.getElementById("divideNext");
   const divideVal = document.getElementById("divideVal");
   const divideReadout = document.getElementById("divideReadout");
-  const DIVIDE_STEPS = [0, 2, 3, 4];
+  const DIVIDE_STEPS = [
+    { n: 0, label: "0°" },
+    { n: 2, label: "1/2" },
+    { n: 3, label: "1/3" },
+    { n: 4, label: "1/4" },
+    { n: 6, label: "1/6 = ½ of ⅓" }
+  ];
+  let divideIndex = 0;
   const tapCenterBtn = document.getElementById("tapCenterBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
@@ -1452,8 +1466,11 @@
 
   function syncDivideReadout() {
     const cuts = divideCuts();
-    divideVal.textContent = divideN ? String(divideN) : "off";
-    divideSlider.value = String(Math.max(0, DIVIDE_STEPS.indexOf(divideN)));
+    divideVal.textContent = DIVIDE_STEPS[divideIndex].label;
+    dividePrev.disabled = divideIndex <= 0;
+    divideNext.disabled = divideIndex >= DIVIDE_STEPS.length - 1;
+    dividePrev.setAttribute("aria-disabled", dividePrev.disabled ? "true" : "false");
+    divideNext.setAttribute("aria-disabled", divideNext.disabled ? "true" : "false");
     if (!cuts.length) {
       divideReadout.hidden = true;
       divideReadout.textContent = "";
@@ -1464,14 +1481,21 @@
   }
 
   function setDivideIndex(index) {
-    const i = clamp(Math.round(Number(index) || 0), 0, DIVIDE_STEPS.length - 1);
-    divideN = DIVIDE_STEPS[i];
+    divideIndex = clamp(Math.round(Number(index) || 0), 0, DIVIDE_STEPS.length - 1);
+    divideN = DIVIDE_STEPS[divideIndex].n;
     syncDivideReadout();
     printDivideAngles();
   }
 
-  divideSlider.addEventListener("input", (e) => {
-    setDivideIndex(e.target.value);
+  dividePrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (dividePrev.disabled) return;
+    setDivideIndex(divideIndex - 1);
+  });
+  divideNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (divideNext.disabled) return;
+    setDivideIndex(divideIndex + 1);
   });
   setDivideIndex(0);
 
