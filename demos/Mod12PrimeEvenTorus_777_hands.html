@@ -970,7 +970,7 @@
   }
 
   function handRingOf(n) {
-    if (n <= 0) return 1;
+    if (n <= 0) return 0;
     return ringOf(n);
   }
 
@@ -1623,13 +1623,14 @@
   }
 
   function node0Point() {
-    if (torusMorph <= 1e-5) return { x: 0, y: 0, z: 0 };
+    const seed = pointFromRing(0, 0, RADIUS);
+    if (torusMorph <= 1e-5) return seed;
     const edge = closureShellPoint();
     const t = easeInOutCubic(torusMorph);
     return {
-      x: lerp(0, edge.x, t),
-      y: lerp(0, edge.y, t),
-      z: lerp(0, edge.z, t)
+      x: lerp(seed.x, edge.x, t),
+      y: lerp(seed.y, edge.y, t),
+      z: lerp(seed.z, edge.z, t)
     };
   }
 
@@ -2182,7 +2183,7 @@
 
   function handNodePoint(hand) {
     const n = hand.n;
-    if (n <= 0) return pointFromRing(0, 1, handRadius(hand));
+    if (n <= 0) return pointFromRing(0, 0, handRadius(hand));
     if (hand === clockHands.even) {
       if (n === 1) return node1Point();
       return evenPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
@@ -2200,7 +2201,7 @@
     if (hand === clockHands.odd && oddSweepRing) return oddSweepPose().xyz;
     if (hand.t >= 1) return handNodePoint(hand);
     const spoke = ((hand.spoke % 12) + 12) % 12;
-    return pointFromRing(spoke, Math.max(hand.ring, 1), handRadius(hand));
+    return pointFromRing(spoke, hand.ring, handRadius(hand));
   }
 
   function drawOneHand(hand, color, lineWidth) {
