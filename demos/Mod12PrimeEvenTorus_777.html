@@ -511,19 +511,19 @@
 <div class="hud-bottom">
   <div class="card">
     <div class="ctrl">
-      <label>0 → Prime #777</label>
+      <label>0 → 5904</label>
       <div class="depth-row">
         <div class="stepper depth-stepper" id="depthStepper" role="group" aria-label="Build node">
-          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous node">‹</button>
+          <button type="button" class="step-btn" id="depthPrev" aria-label="Previous number">‹</button>
           <div class="step-readout" aria-live="polite">
-            <span class="step-count depth-count" id="primeVal">0 · R0 · S12</span>
+            <span class="step-count depth-count" id="primeVal">0 · R0 · S12 · composite</span>
           </div>
-          <button type="button" class="step-btn" id="depthNext" aria-label="Next prime">›</button>
+          <button type="button" class="step-btn" id="depthNext" aria-label="Next number">›</button>
         </div>
         <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
           <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
           <button type="button" class="seg-btn" data-step="12" role="tab" aria-selected="false">12</button>
-          <button type="button" class="seg-btn" data-step="259" role="tab" aria-selected="false">259</button>
+          <button type="button" class="seg-btn" data-step="144" role="tab" aria-selected="false">144</button>
         </div>
       </div>
     </div>
@@ -603,6 +603,7 @@
   const ODD_COLOR = "#84cc16";
   const TORUS_DUR = 1.35;
   const MAX_EVEN_N = 5904;
+  const MAX_N = MAX_EVEN_N;
   const MIN_VIS_RINGS = 6;
   const TWIST_MIN = 0;
   const TWIST_MAX = 360;
@@ -763,26 +764,46 @@
     oddNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
   }
 
-  function evenCeilingForPrime(p) {
-    if (p <= 0) return 0;
-    return (p % 2 === 1) ? p + 1 : p;
+  const primeSet = {};
+  for (let i = 0; i < primeValues.length; i++) primeSet[primeValues[i]] = true;
+
+  function isPrimeN(n) {
+    return !!primeSet[n];
   }
 
-  function oddCeilingForPrime(p) {
-    if (p <= 0) return 0;
-    return (p % 2 === 1) ? p : p - 1;
+  function evenCeilingForN(n) {
+    if (n <= 0) return 0;
+    return (n % 2 === 0) ? n : n - 1;
   }
 
-  function currentBuild(k) {
-    const shownK = clamp(Math.round(k), 0, PRIME_COUNT);
-    if (shownK <= 0) return { k: 0, n: 0, spoke: 0, ring: 0 };
-    return primes[shownK - 1];
+  function oddCeilingForN(n) {
+    if (n <= 0) return 0;
+    return (n % 2 === 1) ? n : n - 1;
   }
 
-  function primeReadoutText(k) {
-    const current = currentBuild(k);
-    if (current.k <= 0) return "0 · R0 · S12";
-    return `#${current.k} · ${current.n} · R${current.ring} · S${current.spoke === 0 ? 12 : current.spoke}`;
+  function currentBuild(n) {
+    const shownN = clamp(Math.round(n), 0, MAX_N);
+    if (shownN <= 0) return { k: 0, n: 0, spoke: 0, ring: 0, prime: false };
+    return {
+      k: shownN,
+      n: shownN,
+      spoke: shownN % 12,
+      ring: ringOf(shownN),
+      prime: isPrimeN(shownN)
+    };
+  }
+
+  function primeReadoutText(n) {
+    const current = currentBuild(n);
+    const kind = current.prime ? "prime" : "composite";
+    if (current.n <= 0) return "0 · R0 · S12 · composite";
+    return `${current.n} · R${current.ring} · S${current.spoke === 0 ? 12 : current.spoke} · ${kind}`;
+  }
+
+  function primeCountUpTo(n) {
+    let k = 0;
+    while (k < primes.length && primes[k].n <= n) k += 1;
+    return k;
   }
 
   function showDots() {
@@ -809,7 +830,7 @@
     if (!params.has("k")) return 0;
     const parsed = parseInt(params.get("k"), 10);
     if (!Number.isFinite(parsed)) return 0;
-    return clamp(parsed, 0, PRIME_COUNT);
+    return clamp(parsed, 0, MAX_N);
   }
   let targetK = parseStartK();
   let smoothK = targetK;
@@ -822,7 +843,7 @@
   let showPrimesLayer = true;
   let targetZoom = 1;
   let smoothZoom = 1;
-  let visHeight = targetK <= 0 ? RING_SPACING : mappedY(primes[targetK - 1].ring);
+  let visHeight = targetK <= 0 ? RING_SPACING : mappedY(ringOf(targetK));
   let lookX = 0;
   let lookY = visHeight * 0.5;
   let lookZ = 0;
@@ -837,7 +858,7 @@
   let torusAnimElapsed = TORUS_DUR;
   let mergeBuildClose = false;
   let morphHeight = visHeight;
-  let morphTopRing = targetK <= 0 ? 2 : Math.max(2, primes[targetK - 1].ring);
+  let morphTopRing = targetK <= 0 ? 2 : Math.max(2, ringOf(targetK));
 
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
@@ -845,7 +866,7 @@
   }
 
   function mergeUnlocked(k) {
-    return k >= PRIME_COUNT;
+    return k >= MAX_N;
   }
 
   function syncMergeButton() {
@@ -872,9 +893,9 @@
       startTorusAnim(false);
       return;
     }
-    applyPrime(PRIME_COUNT, false);
+    applyPrime(MAX_N, false);
     mergeBuildClose = true;
-    if (Math.round(targetK) >= PRIME_COUNT && Math.abs(smoothK - PRIME_COUNT) < 0.51) {
+    if (Math.round(targetK) >= MAX_N && Math.abs(smoothK - MAX_N) < 0.51) {
       mergeBuildClose = false;
       startTorusAnim(true);
     }
@@ -890,33 +911,32 @@
   }
 
   function syncDepthStepper() {
-    const k = clamp(Math.round(targetK), 0, PRIME_COUNT);
+    const k = clamp(Math.round(targetK), 0, MAX_N);
     primeVal.textContent = primeReadoutText(k);
     depthPrev.disabled = k <= 0;
-    depthNext.disabled = k >= PRIME_COUNT;
+    depthNext.disabled = k >= MAX_N;
     depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
     depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
     syncStepButtons();
   }
 
   function applyPrime(k, snap) {
-    targetK = clamp(Math.round(k), 0, PRIME_COUNT);
+    targetK = clamp(Math.round(k), 0, MAX_N);
     if (snap) smoothK = targetK;
     if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
-    if (targetK < PRIME_COUNT) mergeBuildClose = false;
+    if (targetK < MAX_N) mergeBuildClose = false;
     syncDepthStepper();
     syncMergeButton();
   }
 
   function setDepthStep(step) {
-    depthStep = step === 12 || step === 259 ? step : 1;
+    depthStep = step === 12 || step === 144 ? step : 1;
     syncStepButtons();
   }
 
   function stepDepth(dir) {
-    const k = clamp(Math.round(targetK), 0, PRIME_COUNT);
-    let next = k + dir * depthStep;
-    if (depthStep === 259 && dir > 0 && k <= 1) next = 259;
+    const k = clamp(Math.round(targetK), 0, MAX_N);
+    const next = k + dir * depthStep;
     applyPrime(next, false);
   }
 
@@ -1571,7 +1591,7 @@
   }
 
   function drawClosureLink(wholeK) {
-    if (!showLinework() || wholeK < PRIME_COUNT || torusMorph <= 1e-5) return;
+    if (!showLinework() || wholeK < MAX_N || torusMorph <= 1e-5) return;
     const closureEven = evenNodes[evenNodes.length - 1];
     ctx.lineWidth = 1.7;
     ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
@@ -1808,17 +1828,30 @@
     }
   }
 
+  function selectedNodePoint(n) {
+    if (n <= 0) return node0Point();
+    if (n === 1) return node1Point();
+    if (n === MAX_N) return evenPoint({ n: MAX_N, spoke: 0, ring: ringOf(MAX_N) });
+    return pointFromRing(n % 12, ringOf(n), RADIUS);
+  }
+
+  function selectedNodeColor(n) {
+    if (n <= 0) return S0_COLOR;
+    if (isPrimeN(n)) return SPOKE_COLOR[n % 12] || "#e2e8f0";
+    if (n % 2 === 0) return (n % 12 === 0) ? S0_COLOR : EVEN_LINE;
+    return ODD_COLOR;
+  }
+
   function drawSelectedNode(dense) {
-    const shownK = clamp(Math.round(targetK), 0, PRIME_COUNT);
-    if (shownK <= 0) return;
-    const prime = primes[shownK - 1];
-    const xyz = primePoint(prime);
+    const shownN = clamp(Math.round(targetK), 0, MAX_N);
+    if (shownN <= 0) return;
+    const xyz = selectedNodePoint(shownN);
     const p = project3D(xyz.x, xyz.y, xyz.z);
     const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
     const r = clamp((baseR + 1.5) * Math.min(p.scale, 1.25), 2.8, 7.4);
     ctx.beginPath();
     ctx.arc(p.px, p.py, r, 0, TWO_PI);
-    ctx.fillStyle = SPOKE_COLOR[prime.spoke] || "#e2e8f0";
+    ctx.fillStyle = selectedNodeColor(shownN);
     ctx.fill();
     ctx.lineWidth = 0.7;
     ctx.strokeStyle = "#070b14";
@@ -1832,13 +1865,14 @@
     ctx.fillStyle = "#f8fafc";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText(String(prime.n), p.px, p.py - r - 5);
+    ctx.fillText(String(shownN), p.px, p.py - r - 5);
   }
 
-  function primeLineNodes(endK) {
+  function primeLineNodes(endN) {
     const nodes = [];
-    for (let i = 0; i < endK; i++) {
+    for (let i = 0; i < primes.length; i++) {
       const p = primes[i];
+      if (p.n > endN) break;
       if (p.n < 5) continue;
       nodes.push(p);
     }
@@ -1899,8 +1933,9 @@
         p: current.n,
         ring: current.ring,
         spoke: current.k <= 0 ? 12 : current.spoke,
-        even: evenCeilingForPrime(current.n),
-        odd: oddCeilingForPrime(current.n),
+        prime: current.prime,
+        even: evenCeilingForN(current.n),
+        odd: oddCeilingForN(current.n),
         torusClosed,
         torusMorph,
         mergeBuildClose,
@@ -1923,7 +1958,7 @@
         node0: { n: 0, ring: 0, spoke: 12, x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
         selectedPrime: (() => {
           if (current.k <= 0) return { n: 0, px: p0.px, py: p0.py };
-          const xyz = primePoint(current);
+          const xyz = selectedNodePoint(current.n);
           const pr = project3D(xyz.x, xyz.y, xyz.z);
           return { n: current.n, px: pr.px, py: pr.py };
         })(),
@@ -2016,10 +2051,10 @@
       torusMorph = torusTo;
     }
 
-    const shownK = clamp(Math.round(targetK), 0, PRIME_COUNT);
+    const shownK = clamp(Math.round(targetK), 0, MAX_N);
     primeVal.textContent = primeReadoutText(shownK);
 
-    if (mergeBuildClose && shownK >= PRIME_COUNT && smoothK >= PRIME_COUNT - 0.02 && !torusClosed) {
+    if (mergeBuildClose && shownK >= MAX_N && smoothK >= MAX_N - 0.02 && !torusClosed) {
       mergeBuildClose = false;
       startTorusAnim(true);
     }
@@ -2042,12 +2077,12 @@
     const stageBot = Math.min(height - 8, botHud.top - 8);
     stageCx = width * 0.5;
     stageCy = (stageTop + stageBot) * 0.5;
-    const builtK = clamp(smoothK, 0, PRIME_COUNT);
-    const wholeK = clamp(Math.floor(builtK + 1e-6), 0, PRIME_COUNT);
+    const builtK = clamp(smoothK, 0, MAX_N);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 0, MAX_N);
     const current = currentBuild(wholeK);
-    const evenCeil = evenCeilingForPrime(current.n);
-    const oddCeil = oddCeilingForPrime(current.n);
-    const topRing = builtK < 1e-4 ? 0 : primes[Math.min(PRIME_COUNT, Math.max(1, Math.ceil(builtK))) - 1].ring;
+    const evenCeil = evenCeilingForN(current.n);
+    const oddCeil = oddCeilingForN(current.n);
+    const topRing = builtK < 1e-4 ? 0 : ringOf(Math.max(1, Math.ceil(builtK)));
     const targetVisHeight = topRing <= 0 ? RING_SPACING : Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
     visHeight += (targetVisHeight - visHeight) * lerpK;
     morphHeight = Math.max(RING_SPACING, mappedY(topRing) || RING_SPACING);
@@ -2070,7 +2105,7 @@
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
-    const dense = wholeK > 220;
+    const dense = primeCountUpTo(wholeK) > 220;
     drawBaseRing(builtK);
     drawPillarGuides(topRing);
 
@@ -2081,8 +2116,9 @@
     drawStem(builtK);
 
     const visible = [];
-    if (showInterior() && wholeK >= 1) {
-      for (let i = 0; i < wholeK; i++) {
+    const shownPrimeK = primeCountUpTo(wholeK);
+    if (showInterior() && shownPrimeK >= 1) {
+      for (let i = 0; i < shownPrimeK; i++) {
         const p = primes[i];
         if (p.n < 5) continue;
         const xyz = primePoint(p);
@@ -2101,9 +2137,9 @@
     }
 
     let growTo = null;
-    if (showInterior() && wholeK < PRIME_COUNT && builtK > wholeK) {
-      const next = primes[wholeK];
-      if (next && next.n >= 5) {
+    if (showInterior() && shownPrimeK < PRIME_COUNT && builtK > wholeK) {
+      const next = primes[shownPrimeK];
+      if (next && next.n >= 5 && next.n === wholeK + 1) {
         const prevPrime = lineNodes.length ? lineNodes[lineNodes.length - 1] : null;
         const a = prevPrime ? primePoint(prevPrime) : node1Point();
         const b = primePoint(next);
@@ -2135,7 +2171,7 @@
       }
     }
 
-    if (showDots() && showInterior() && wholeK >= 3 && wholeK <= 8) {
+    if (showDots() && showInterior() && wholeK >= 5 && wholeK <= 19) {
       const p5 = primes[2];
       const xyz = primePoint(p5);
       const pr = project3D(xyz.x, xyz.y, xyz.z);
@@ -2145,7 +2181,7 @@
       ctx.textBaseline = "bottom";
       ctx.fillText("5", pr.px, pr.py - 7);
     }
-    if (showDots() && showShell() && evenCeil >= 2 && wholeK <= 8) {
+    if (showDots() && showShell() && evenCeil >= 2 && wholeK <= 19) {
       const e2 = evenNodes[0];
       const xyz = evenPoint(e2);
       const pr = project3D(xyz.x, xyz.y, xyz.z);
@@ -2160,7 +2196,7 @@
       const sorted = visible.slice().sort((a, b) => b.z - a.z);
       for (let i = 0; i < sorted.length; i++) {
         const nd = sorted[i];
-        if (nd.k === shownK && torusMorph < 0.45) continue;
+        if (nd.n === shownK && torusMorph < 0.45) continue;
         const baseR = torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7);
         const r = clamp(
           baseR * Math.min(nd.scale, 1.25),
