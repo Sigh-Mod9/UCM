@@ -1341,8 +1341,35 @@
   function divideCuts() {
     if (divideN < 2) return [];
     const cuts = [];
-    for (let k = 1; k <= divideN; k++) cuts.push((k * MAX_EVEN_N) / divideN);
-    if (cuts[cuts.length - 1] !== MAX_EVEN_N) cuts.push(MAX_EVEN_N);
+    for (let k = 1; k <= divideN; k++) {
+      const n = (k * MAX_EVEN_N) / divideN;
+      const exact = n % 12 === 0;
+      const ring = (k / divideN) * 492;
+      const before = exact ? n : Math.floor(ring) * 12;
+      const after = exact ? n : before + 1;
+      cuts.push({
+        k,
+        n,
+        exact,
+        ring: exact ? ringOf(n) : ring,
+        deg: k === divideN ? 0 : (k * 360) / divideN,
+        before: clamp(before, 1, MAX_EVEN_N),
+        after: clamp(after, 1, MAX_EVEN_N),
+        closure: n === MAX_EVEN_N
+      });
+    }
+    if (cuts[cuts.length - 1].n !== MAX_EVEN_N) {
+      cuts.push({
+        k: divideN,
+        n: MAX_EVEN_N,
+        exact: true,
+        ring: 492,
+        deg: 0,
+        before: MAX_EVEN_N,
+        after: MAX_EVEN_N,
+        closure: true
+      });
+    }
     return cuts;
   }
 
@@ -1369,11 +1396,19 @@
     const cuts = divideCuts();
     if (!cuts.length) return null;
     const closureDeg = divideToroidalDeg(MAX_EVEN_N);
-    const rows = cuts.map((n) => {
-      let rel = divideToroidalDeg(n) - closureDeg;
+    const rows = cuts.map((cut) => {
+      let rel = cut.deg - closureDeg;
       rel = ((rel % 360) + 360) % 360;
-      if (n === MAX_EVEN_N) rel = 0;
-      return { n, spoke: divideSpoke(n), ring: ringOf(n), deg: rel };
+      if (cut.closure) rel = 0;
+      return {
+        n: cut.n,
+        exact: cut.exact,
+        spoke: cut.exact ? divideSpoke(cut.n) : 12,
+        ring: cut.ring,
+        before: cut.before,
+        after: cut.after,
+        deg: rel
+      };
     });
     const gaps = [];
     for (let i = 0; i < rows.length; i++) {
@@ -1392,7 +1427,8 @@
     const lines = ["Divide N=" + report.n + " relative to closure " + report.closure + " = 0°"];
     for (let i = 0; i < report.cuts.length; i++) {
       const c = report.cuts[i];
-      lines.push(c.n + " S" + c.spoke + " R" + c.ring + " " + c.deg.toFixed(6) + "°");
+      if (c.exact) lines.push(c.n + " S" + c.spoke + " R" + c.ring + " " + c.deg.toFixed(6) + "°");
+      else lines.push(c.deg.toFixed(6) + "° between " + c.before + " and " + c.after);
     }
     lines.push("gaps " + report.gaps.map((g) => g.toFixed(6) + "°").join(", "));
     console.log(lines.join("\n"));
@@ -1408,7 +1444,10 @@
       return;
     }
     divideReadout.hidden = false;
-    divideReadout.textContent = cuts.map((n) => n + " S" + divideSpoke(n)).join(" · ");
+    divideReadout.textContent = cuts.map((cut) => {
+      if (cut.exact) return cut.n + " S" + divideSpoke(cut.n);
+      return cut.deg + "° " + cut.before + "/" + cut.after;
+    }).join(" · ");
   }
 
   function setDivideIndex(index) {
@@ -2270,8 +2309,13 @@
     return pointFromRing(n % 12, ringOf(n), RADIUS);
   }
 
-  function divideAxisPoint(n) {
-    return bendXYZ(0, mappedY(ringOf(n)), 0);
+  function divideCutPoint(cut) {
+    if (cut.exact) return divideNodePoint(cut.n);
+    return pointFromRing(0, cut.ring, RADIUS);
+  }
+
+  function divideAxisPoint(cut) {
+    return bendXYZ(0, mappedY(cut.ring), 0);
   }
 
   function drawDivideMarker(n, cut, closure) {
@@ -2309,37 +2353,60 @@
     }
   }
 
+  function drawDivideCutMark(cut) {
+    const xyz = divideCutPoint(cut);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const r = clamp(3.4 * Math.min(p.scale, 1.25), 2.4, 5.2);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+  }
+
   function drawDivideOverlay(wholeK) {
     const cuts = divideCuts();
     if (!cuts.length) return;
-    const shown = cuts.filter((n) => n <= wholeK);
+    const shown = cuts.filter((cut) => (cut.exact ? cut.n : cut.after) <= wholeK);
     ctx.lineCap = "round";
     for (let i = 0; i < shown.length; i++) {
-      const n = shown[i];
-      const closure = n === MAX_EVEN_N;
-      const a = divideNodePoint(n);
-      const b = divideAxisPoint(n);
-      ctx.strokeStyle = closure ? "rgba(248, 250, 252, 0.62)" : "rgba(226, 232, 240, 0.28)";
-      ctx.lineWidth = closure ? 1.7 : 1.0;
+      const cut = shown[i];
+      const a = divideCutPoint(cut);
+      const b = divideAxisPoint(cut);
+      ctx.strokeStyle = cut.closure ? "rgba(248, 250, 252, 0.62)" : "rgba(226, 232, 240, 0.28)";
+      ctx.lineWidth = cut.closure ? 1.7 : 1.0;
       strokeMapped(a, b, pathSteps(2));
     }
     if (shown.length === cuts.length && cuts.length >= 2) {
       ctx.strokeStyle = "rgba(248, 250, 252, 0.55)";
       ctx.lineWidth = 1.15;
       for (let i = 0; i < cuts.length; i++) {
-        const a = divideNodePoint(cuts[i]);
-        const b = divideNodePoint(cuts[(i + 1) % cuts.length]);
+        const a = divideCutPoint(cuts[i]);
+        const b = divideCutPoint(cuts[(i + 1) % cuts.length]);
         strokeMapped(a, b, Math.max(8, pathSteps(4)));
       }
     }
     const marked = {};
     for (let i = 0; i < shown.length; i++) {
-      const n = shown[i];
+      const cut = shown[i];
+      if (!cut.exact) {
+        drawDivideCutMark(cut);
+        const sides = [cut.before, cut.after];
+        for (let s = 0; s < sides.length; s++) {
+          const m = sides[s];
+          if (m < 1 || m > MAX_EVEN_N || m > wholeK || marked[m]) continue;
+          marked[m] = true;
+          drawDivideMarker(m, true, false);
+        }
+        continue;
+      }
       for (let d = -1; d <= 1; d++) {
-        const m = n + d;
+        const m = cut.n + d;
         if (m < 1 || m > MAX_EVEN_N || m > wholeK || marked[m]) continue;
         marked[m] = true;
-        drawDivideMarker(m, m === n, n === MAX_EVEN_N && m === n);
+        drawDivideMarker(m, m === cut.n, cut.closure && m === cut.n);
       }
     }
   }
