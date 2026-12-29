@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)</title>
-  <meta name="description" content="The Universal Constant Model hub is live with the Mod-12 Prime–Even Torus (#777). Start from 0 on Ring 0, interlace Primes, Evens, and counter-rotating Odds on the 12 clock spoke tips, and close at Prime #777 (5903) with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
+  <meta name="description" content="The Universal Constant Model hub features the Mod-12 Prime–Even Torus (#777), plus the 2D Harmonic Periodic Wheel and the 3D Helical Periodic Spiral. Start from 0 on Ring 0, interlace Primes, Evens, and counter-rotating Odds on the 12 clock spoke tips, and close at Prime #777 (5903) with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
   <link rel="canonical" href="https://sigh-mod9.github.io/UCM/">
   <meta property="og:title" content="Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)">
-  <meta property="og:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777): Ring 0 seed, interlaced Primes, Evens, and counter-rotating Odds, closing at 5903 with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
+  <meta property="og:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777), with the 2D Harmonic Periodic Wheel and the 3D Helical Periodic Spiral back on the wall.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sigh-mod9.github.io/UCM/">
   <meta property="og:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="Universal Constant Model hub featuring the Mod-12 Prime–Even Torus (#777).">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Universal Constant Model Hub — Mod-12 Prime–Even Torus (#777)">
-  <meta name="twitter:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777): Ring 0 seed, interlaced Primes, Evens, and counter-rotating Odds, closing at 5903 with the 0 ↔ 5904 Polar Lock inversion on Spoke 12.">
+  <meta name="twitter:description" content="Live UCM hub featuring the Mod-12 Prime–Even Torus (#777), with the 2D Harmonic Periodic Wheel and the 3D Helical Periodic Spiral back on the wall.">
   <meta name="twitter:image" content="https://sigh-mod9.github.io/UCM/docs/previews/og-preview.jpg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050811'/%3E%3Ccircle cx='16' cy='16' r='11.2' fill='none' stroke='%2338bdf8' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2.1' fill='%23f5b041'/%3E%3Cg fill='%2338bdf8'%3E%3Ccircle cx='16' cy='5.4' r='1.35'/%3E%3Ccircle cx='24.7' cy='10.2' r='1.35'/%3E%3Ccircle cx='24.7' cy='21.8' r='1.35'/%3E%3Ccircle cx='16' cy='26.6' r='1.35'/%3E%3Ccircle cx='7.3' cy='21.8' r='1.35'/%3E%3Ccircle cx='7.3' cy='10.2' r='1.35'/%3E%3C/g%3E%3Cg fill='%23f5b041'%3E%3Ccircle cx='21.5' cy='6.9' r='1.15'/%3E%3Ccircle cx='26.6' cy='16' r='1.15'/%3E%3Ccircle cx='10.5' cy='25.1' r='1.15'/%3E%3C/g%3E%3C/svg%3E">
   <style>
@@ -183,6 +183,60 @@
       font-size: 0.75rem;
       word-break: break-all;
     }
+    .models {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0 0;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover, .card:focus-visible {
+      border-color: var(--cyan);
+      outline: none;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(8, 18, 36, 0.45);
+    }
+    .card:focus-visible {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan);
+    }
+    .thumb {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #070b14;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px 16px;
+      flex: 1;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      flex: 1;
+    }
     .note {
       margin: 18px 0 0;
       padding: 16px 18px;
@@ -226,6 +280,7 @@
       .preview { border-right: none; border-bottom: 1px solid var(--border); }
       .body { padding: 18px 16px 20px; }
       .cta { width: 100%; }
+      .models { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
       .wrap { width: min(var(--max), calc(100% - 20px)); }
@@ -234,6 +289,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .dot { animation: none; }
+      .card, .thumb { transition: none; }
+      .card:hover { transform: none; }
     }
   </style>
 </head>
@@ -242,7 +299,7 @@
     <header>
       <p class="kicker">Sigh-Mod9 / UCM</p>
       <h1>Universal Constant Model Hub</h1>
-      <p class="lede">One live model is back on the wall. Launch the Mod-12 Prime–Even Torus and watch the 12-spoke clock close.</p>
+      <p class="lede">The Mod-12 Prime–Even Torus stays at the top. The 2D harmonic periodic wheel and the 3D helical periodic spiral are back on the wall.</p>
     </header>
     <main>
       <article class="featured" aria-labelledby="featured-heading">
@@ -261,10 +318,28 @@
           <p class="file">demos/Mod12PrimeEvenTorus_777.html</p>
         </div>
       </article>
-      <p class="note"><strong>Shop floor report</strong>The 777 torus clocked back in. The rest of the UCM models are still being recalibrated: Spoke 12 is getting a talking-to, loose primes are being rounded up, and the remaining models will return one by one.</p>
+      <div class="models">
+        <a class="card" href="demos/HarmonicPeriodicWheel_2D_9Octaves.html">
+          <img class="thumb" src="docs/previews/HarmonicPeriodicWheel_2D_9Octaves.webp" alt="Preview of the 2D harmonic periodic wheel across 9 octaves" width="800" height="450" decoding="async">
+          <div class="card-body">
+            <h3>Harmonic Periodic Wheel — 9 Octaves (2D)</h3>
+            <p>12-spoke D-axis wheel mapping 108 nodes from hydrogen outward, with family labels and stepwise playback.</p>
+            <span class="file">demos/HarmonicPeriodicWheel_2D_9Octaves.html</span>
+          </div>
+        </a>
+        <a class="card" href="demos/HelicalPeriodicSpiral_3D_9Octaves.html">
+          <img class="thumb" src="docs/previews/HelicalPeriodicSpiral_3D_9Octaves.webp" alt="Preview of the 3D helical periodic spiral across 9 octaves" width="800" height="450" decoding="async">
+          <div class="card-body">
+            <h3>3D Helical Periodic Spiral (9 Octaves)</h3>
+            <p>Rotatable 9-octave helix of 108 nodes. Drag to orbit, tap a node to play, and step through the spiral.</p>
+            <span class="file">demos/HelicalPeriodicSpiral_3D_9Octaves.html</span>
+          </div>
+        </a>
+      </div>
+      <p class="note"><strong>Shop floor report</strong>The 777 torus clocked back in, and the 2D and 3D periodic tables are back on the wall. The rest of the UCM models are still being recalibrated: Spoke 12 is getting a talking-to, loose primes are being rounded up, and the remaining models will return one by one.</p>
     </main>
     <footer class="foot">
-      <span>Universal Constant Model · hub live with one model</span>
+      <span>Universal Constant Model · hub live with the 777 torus and both periodic tables</span>
       <a href="https://github.com/Sigh-Mod9/UCM">GitHub repo</a>
     </footer>
   </div>
