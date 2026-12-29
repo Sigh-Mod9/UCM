@@ -648,7 +648,8 @@
     { n: 2, label: "1/2" },
     { n: 3, label: "1/3" },
     { n: 4, label: "1/4" },
-    { n: 6, label: "1/6 = ½ of ⅓" }
+    { n: 6, label: "1/6 = ½ of ⅓" },
+    { n: 8, label: "1/8 = ½ of ¼" }
   ];
   let divideIndex = 0;
   const tapCenterBtn = document.getElementById("tapCenterBtn");
@@ -1363,6 +1364,33 @@
     return sphericalTorusXYZ(Math.sin(rad) * RADIUS, mappedY(ring), Math.cos(rad) * RADIUS, mappedY(492));
   }
 
+  function divideRingIsExact(deg) {
+    const ring = divideNormDeg(deg) / 360 * 492;
+    return Math.abs(ring - Math.round(ring)) < 1e-8;
+  }
+
+  function divideOuterEquatorNodeOnRing(ring) {
+    const target = divideClosedOuterPoint((ring / 492) * 360);
+    let bestN = (ring - 1) * 12 + 1;
+    let bestD = Infinity;
+    for (let n = bestN; n <= ring * 12; n++) {
+      const p = divideClosedNodeXYZ(n);
+      const d = Math.hypot(p.x - target.x, p.y - target.y, p.z - target.z);
+      if (d < bestD) {
+        bestD = d;
+        bestN = n;
+      }
+    }
+    return bestN;
+  }
+
+  function divideNearestOuterEquatorNodes(deg) {
+    const ring = divideNormDeg(deg) / 360 * 492;
+    const a = divideOuterEquatorNodeOnRing(Math.max(1, Math.floor(ring)));
+    const b = divideOuterEquatorNodeOnRing(Math.min(492, Math.ceil(ring)));
+    return a === b ? [a] : [a, b];
+  }
+
   function divideOuterNodeAtAngle(deg) {
     const north = divideNormDeg(deg) < 1e-9 || divideNormDeg(deg) > 360 - 1e-9;
     const ring = north ? 492 : Math.round(divideNormDeg(deg) / 360 * 492);
@@ -1448,6 +1476,11 @@
     return end.north ? "0" : String(end.n);
   }
 
+  function divideEightLabel(end) {
+    if (end.north || divideRingIsExact(end.deg)) return divideEndLabel(end);
+    return divideNormDeg(end.deg) + "° " + divideNearestOuterEquatorNodes(end.deg).join("/");
+  }
+
   function printDivideAngles() {
     const report = divideAngleReport();
     if (!report) return;
@@ -1459,7 +1492,8 @@
     ];
     for (let i = 0; i < report.cuts.length; i++) {
       const c = report.cuts[i];
-      lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
+      if (report.n === 3) lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c));
+      else lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
     }
     console.log(lines.join("\n"));
   }
@@ -1477,7 +1511,13 @@
       return;
     }
     divideReadout.hidden = false;
-    divideReadout.textContent = cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
+    if (divideN === 3) {
+      divideReadout.textContent = cuts.slice().sort((a, b) => a.deg - b.deg).map((cut) => divideEndLabel(cut)).join(" · ");
+    } else if (divideN === 8) {
+      divideReadout.textContent = cuts.map((cut) => divideEightLabel(cut) + " ↔ " + divideEightLabel(cut.inverse)).join(" · ");
+    } else {
+      divideReadout.textContent = cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
+    }
   }
 
   function setDivideIndex(index) {
@@ -2423,22 +2463,143 @@
     if (!cuts.length || wholeK < MAX_EVEN_N) return;
     const drawn = {};
     ctx.lineCap = "round";
+    const core = { x: 0, y: 0, z: 0 };
     for (let i = 0; i < cuts.length; i++) {
       const cut = cuts[i];
       const aDeg = cut.deg;
+      if (divideN === 3) {
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+        ctx.lineWidth = 2.2;
+        strokeMapped(core, divideWallPoint(aDeg), Math.max(8, pathSteps(4)));
+        continue;
+      }
       const bDeg = cut.deg + 180;
       const key = Math.min(divideNormDeg(aDeg), divideNormDeg(bDeg)).toFixed(6);
       if (drawn[key]) continue;
       drawn[key] = true;
-      const north = cut.closure || cut.inverse.north;
-      ctx.strokeStyle = north ? "rgba(248, 250, 252, 0.88)" : "rgba(226, 232, 240, 0.62)";
-      ctx.lineWidth = north ? 2.2 : 1.25;
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+      ctx.lineWidth = 2.2;
       strokeMapped(divideWallPoint(aDeg), divideWallPoint(bDeg), Math.max(8, pathSteps(4)));
     }
     const marked = {};
     for (let i = 0; i < cuts.length; i++) {
-      drawDivideEndMarks(cuts[i], wholeK, marked);
-      drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
+      if (divideN === 8 && !cuts[i].closure && !divideRingIsExact(cuts[i].deg)) {
+        drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].deg), wholeK, marked);
+      } else {
+        drawDivideEndMarks(cuts[i], wholeK, marked);
+      }
+      if (divideN !== 3) {
+        if (divideN === 8 && !cuts[i].inverse.north && !divideRingIsExact(cuts[i].inverse.deg)) {
+          drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].inverse.deg), wholeK, marked);
+        } else {
+          drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
+        }
+      }
+    }
+    drawDivideCardinals();
+  }
+
+  function drawDivideFaintNodes(nodes, wholeK, marked) {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n < 1 || n > wholeK || marked[n]) continue;
+      marked[n] = true;
+      ctx.save();
+      ctx.globalAlpha = 0.48;
+      drawDivideMarker(n, true, false);
+      ctx.restore();
+    }
+  }
+
+  function divideNodeToroidalDeg(n) {
+    const p = n <= 0 ? divideClosedNodeXYZ(MAX_EVEN_N) : divideClosedNodeXYZ(n);
+    let deg = Math.atan2(p.z, p.x) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  function divideCompassText(angle, intercardinalOnly) {
+    const marks = intercardinalOnly
+      ? [{ name: "NW", deg: 45 }, { name: "SW", deg: 135 }, { name: "SE", deg: 225 }, { name: "NE", deg: 315 }]
+      : [
+        { name: "N", deg: 0 }, { name: "NW", deg: 45 }, { name: "W", deg: 90 }, { name: "SW", deg: 135 },
+        { name: "S", deg: 180 }, { name: "SE", deg: 225 }, { name: "E", deg: 270 }, { name: "NE", deg: 315 }
+      ];
+    let best = marks[0];
+    let bestAbs = 999;
+    for (let i = 0; i < marks.length; i++) {
+      let d = angle - marks[i].deg;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      if (Math.abs(d) < bestAbs) {
+        bestAbs = Math.abs(d);
+        best = { name: marks[i].name, dev: d };
+      }
+    }
+    const dev = Math.round(best.dev * 100) / 100;
+    if (Math.abs(dev) < 0.05) return best.name;
+    return best.name + " " + (dev > 0 ? "+" : "−") + Math.abs(dev) + "°";
+  }
+
+  function drawDivideCardinals() {
+    const marks = [];
+    if (divideN === 2) {
+      marks.push({ n: 0, text: "N" }, { n: 2946, text: "S" });
+    } else if (divideN === 3) {
+      marks.push(
+        { n: 0, text: "N" },
+        { n: 1968, text: divideCompassText(divideNodeToroidalDeg(1968), true) },
+        { n: 3936, text: divideCompassText(divideNodeToroidalDeg(3936), true) }
+      );
+    } else if (divideN === 4) {
+      marks.push({ n: 0, text: "N" }, { n: 1473, text: "W" }, { n: 2946, text: "S" }, { n: 4419, text: "E" });
+    } else if (divideN === 6) {
+      marks.push(
+        { n: 0, text: "N" },
+        { n: 2946, text: "S" },
+        { n: 978, text: divideCompassText(divideNodeToroidalDeg(978), true) },
+        { n: 1968, text: divideCompassText(divideNodeToroidalDeg(1968), true) },
+        { n: 3936, text: divideCompassText(divideNodeToroidalDeg(3936), true) },
+        { n: 4914, text: divideCompassText(divideNodeToroidalDeg(4914), true) }
+      );
+    } else if (divideN === 8) {
+      marks.push(
+        { n: 0, text: "N" },
+        { deg: 45, text: "NW" },
+        { n: 1473, text: "W" },
+        { deg: 135, text: "SW" },
+        { n: 2946, text: "S" },
+        { deg: 225, text: "SE" },
+        { n: 4419, text: "E" },
+        { deg: 315, text: "NE" }
+      );
+    }
+    if (!marks.length) return;
+    const core = project3D(0, 0, 0);
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    ctx.font = "700 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < marks.length; i++) {
+      const xyz = marks[i].deg == null ? divideNodePoint(marks[i].n) : divideWallPoint(marks[i].deg);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      let dx = p.px - core.px;
+      let dy = p.py - core.py;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len;
+      dy /= len;
+      let lx = p.px + dx * 20;
+      let ly = p.py + dy * 20;
+      if (ly < topHud.bottom + 12 || ly > botHud.top - 12) {
+        lx = p.px + (dx >= 0 ? 18 : -18);
+        ly = Math.min(Math.max(p.py, topHud.bottom + 12), botHud.top - 12);
+      }
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "#070b14";
+      ctx.strokeText(marks[i].text, lx, ly);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(marks[i].text, lx, ly);
     }
   }
 
