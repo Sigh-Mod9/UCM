@@ -945,7 +945,7 @@
     odd: makeHand(false)
   };
 
-  const ODD_SWEEP_DUR = 1.08;
+  const ODD_SWEEP_DUR = 0.42;
   let lastSyncedN = targetK;
   let oddDrawnRing = Math.floor(targetK / 12);
   let oddSweepRing = 0;
@@ -1024,29 +1024,11 @@
     return Math.floor(Math.max(0, n) / 12);
   }
 
-  function ringOddNodesCcw(ring) {
-    const nodes = [];
-    const base = (ring - 1) * 12;
-    for (let spoke = 11; spoke >= 1; spoke -= 2) {
-      nodes.push({ n: base + spoke, spoke, ring });
-    }
-    return nodes;
-  }
-
-  function ringOddNodesCw(ring) {
-    const nodes = [];
-    const base = (ring - 1) * 12;
-    for (let spoke = 1; spoke <= 11; spoke += 2) {
-      nodes.push({ n: base + spoke, spoke, ring });
-    }
-    return nodes;
-  }
-
   function finishOddSweep() {
     if (oddSweepRing > 0) {
-      oddDrawnRing = Math.max(oddDrawnRing, oddSweepRing);
       const parkN = oddSweepRing * 12 - 1;
-      if (parkN >= 1) moveHand(clockHands.odd, parkN, true);
+      const currentN = clamp(Math.round(targetK), 0, MAX_N);
+      if (parkN >= 1 && currentN <= oddSweepRing * 12) moveHand(clockHands.odd, parkN, true);
     }
     oddSweepRing = 0;
     oddSweepT = 1;
@@ -1055,7 +1037,6 @@
   function startOddSweep(ring) {
     oddSweepRing = ring;
     oddSweepT = 0;
-    oddDrawnRing = Math.max(0, ring - 1);
     const parkN = ring * 12 - 1;
     const startSpoke = clockHands.odd.shown ? clockHands.odd.spoke : spokeOfN(parkN);
     oddSweepStartSpoke = startSpoke;
@@ -1075,7 +1056,6 @@
     if (snap || n < prevN || Math.abs(n - prevN) > 12) {
       oddSweepRing = 0;
       oddSweepT = 1;
-      oddDrawnRing = complete;
       return;
     }
     if (n > prevN && n > 0 && n % 12 === 0) {
@@ -1083,11 +1063,10 @@
       return;
     }
     if (oddSweepRing && n !== oddSweepRing * 12) finishOddSweep();
-    oddDrawnRing = complete;
   }
 
   function oddSweepPose() {
-    const spoke = oddSweepStartSpoke + 12 * clamp(oddSweepT, 0, 1);
+    const spoke = oddSweepStartSpoke - 12 * clamp(oddSweepT, 0, 1);
     return {
       spoke,
       ring: oddSweepRing,
@@ -1629,41 +1608,6 @@
     return bendXYZ(helixXYZ(1, y, RADIUS, 1).x, y, helixXYZ(1, y, RADIUS, 1).z);
   }
 
-  function stemAxis(t) {
-    const a = helixXYZ(t, mappedY(1), RADIUS, 1);
-    return bendXYZ(a.x, a.y, a.z);
-  }
-
-  function stemStrandPoint(t, strand) {
-    const c = helixXYZ(t, mappedY(1), RADIUS, 1);
-    const a = spokeAngle(t, 1);
-    const rx = Math.sin(a);
-    const rz = Math.cos(a);
-    const phase = strand * Math.PI;
-    const ang = t * STEM_TURNS * TWO_PI + phase;
-    const fade = Math.sin(clamp(t, 0, 1) * Math.PI);
-    const rad = STEM_RAD * fade * (1 - torusMorph * 0.92);
-    const cyl = {
-      x: c.x + rx * Math.cos(ang) * rad,
-      y: c.y + Math.sin(ang) * rad,
-      z: c.z + rz * Math.cos(ang) * rad
-    };
-    const bent = bendXYZ(cyl.x, cyl.y, cyl.z);
-    if (torusMorph <= 1e-5) return bent;
-    const zero = node0Point();
-    const one = node1Point();
-    const axis = {
-      x: lerp(zero.x, one.x, t),
-      y: lerp(zero.y, one.y, t),
-      z: lerp(zero.z, one.z, t)
-    };
-    return {
-      x: lerp(bent.x, axis.x, torusMorph),
-      y: lerp(bent.y, axis.y, torusMorph),
-      z: lerp(bent.z, axis.z, torusMorph)
-    };
-  }
-
   function pathSteps(spanHint) {
     if (torusMorph > 0.02) return Math.max(4, Math.min(8, Math.ceil(4 + spanHint)));
     if (effectiveTwistDeg() > 0.05) return Math.max(2, Math.min(10, Math.ceil(effectiveTwistDeg() / 18)));
@@ -1731,35 +1675,76 @@
     }
   }
 
+  function braidCenter(t) {
+    const a = node0Point();
+    const b = node1Point();
+    return {
+      x: lerp(a.x, b.x, t),
+      y: lerp(a.y, b.y, t),
+      z: lerp(a.z, b.z, t)
+    };
+  }
+
+  function braidWrapPoint(t, phase) {
+    const c = braidCenter(t);
+    const a = node0Point();
+    const b = node1Point();
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let dz = b.z - a.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+    let px = -dz;
+    let py = 0;
+    let pz = dx;
+    let plen = Math.hypot(px, py, pz);
+    if (plen < 1e-5) {
+      px = 1;
+      py = 0;
+      pz = 0;
+      plen = 1;
+    }
+    px /= plen;
+    py /= plen;
+    pz /= plen;
+    const qx = dy * pz - dz * py;
+    const qy = dz * px - dx * pz;
+    const qz = dx * py - dy * px;
+    const twist = effectiveTwistDeg() * Math.PI / 180;
+    const ang = t * STEM_TURNS * TWO_PI + phase + twist * t;
+    const fade = Math.sin(clamp(t, 0, 1) * Math.PI);
+    const rad = STEM_RAD * fade * (1 - torusMorph * 0.92);
+    return {
+      x: c.x + (px * Math.cos(ang) + qx * Math.sin(ang)) * rad,
+      y: c.y + (py * Math.cos(ang) + qy * Math.sin(ang)) * rad,
+      z: c.z + (pz * Math.cos(ang) + qz * Math.sin(ang)) * rad
+    };
+  }
+
+  function strokeBraid(pointFn, color) {
+    const steps = 56;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const xyz = pointFn(i / steps);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
   function drawStem(built) {
     const stemAlpha = 1 - torusMorph;
     if (showLinework() && stemAlpha > 0.02 && built > 0.02) {
-      const steps = 56;
       ctx.lineWidth = 2.15;
       ctx.lineCap = "round";
       ctx.globalAlpha = stemAlpha;
-      if (showInterior()) {
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const xyz = stemStrandPoint(i / steps, 0);
-          const p = project3D(xyz.x, xyz.y, xyz.z);
-          if (i === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
-        }
-        ctx.strokeStyle = "rgba(248, 250, 252, 0.90)";
-        ctx.stroke();
-      }
-      if (showShell()) {
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const xyz = stemStrandPoint(i / steps, 1);
-          const p = project3D(xyz.x, xyz.y, xyz.z);
-          if (i === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
-        }
-        ctx.strokeStyle = "rgba(196, 181, 253, 0.86)";
-        ctx.stroke();
-      }
+      if (showShell()) strokeBraid((t) => braidWrapPoint(t, 0), rgba(EVEN_LINE, 0.90));
+      if (showOdds()) strokeBraid((t) => braidWrapPoint(t, Math.PI), rgba(ODD_COLOR, 0.90));
+      if (showInterior()) strokeBraid(braidCenter, "rgba(248, 250, 252, 0.94)");
       ctx.globalAlpha = 1;
     }
 
@@ -2078,73 +2063,17 @@
     return started;
   }
 
-  function oddCwDelta(fromSpoke, toSpoke) {
-    const a = oddSpokeNumber(fromSpoke);
-    const b = oddSpokeNumber(toSpoke);
-    let delta = b - a;
-    while (delta < 0) delta += 12;
-    return delta;
-  }
-
-  function oddCwArcPoint(a, b, t) {
-    const delta = oddCwDelta(a.spoke, b.spoke);
-    const spoke = oddSpokeNumber(a.spoke) + delta * t;
-    return pointFromRing(spoke, lerp(a.ring, b.ring, t), ODD_RADIUS);
-  }
-
-  function strokeOddSweep(dense) {
-    if (!oddSweepRing) return;
-    const nodes = ringOddNodesCw(oddSweepRing);
-    const traveled = 12 * clamp(oddSweepT, 0, 1);
-    ctx.lineWidth = dense ? 1.0 : 1.28;
-    ctx.strokeStyle = rgba(ODD_COLOR, dense ? 0.46 : 0.62);
-    if (oddSweepRing > 1) {
-      const prevLast = ringOddNodesCcw(oddSweepRing - 1);
-      strokeOddStrandNodes([prevLast[prevLast.length - 1], ringOddNodesCcw(oddSweepRing)[0]], dense);
-    }
-    const passed = [];
-    for (let i = 0; i < nodes.length; i++) {
-      let reach = oddCwDelta(oddSweepStartSpoke, nodes[i].spoke);
-      if (reach === 0 && oddSweepT > 0) reach = 12;
-      if (reach <= traveled + 1e-6) passed.push({ node: nodes[i], reach });
-    }
-    passed.sort((a, b) => a.reach - b.reach);
-    const passedNodes = passed.map((item) => item.node);
-    if (passedNodes.length > 1) {
-      ctx.beginPath();
-      for (let i = 0; i < passedNodes.length; i++) {
-        if (i === 0) {
-          const xyz = oddPoint(passedNodes[0]);
-          const p = project3D(xyz.x, xyz.y, xyz.z);
-          ctx.moveTo(p.px, p.py);
-        } else {
-          const steps = Math.max(4, pathSteps(1));
-          for (let s = 1; s <= steps; s++) {
-            const xyz = oddCwArcPoint(passedNodes[i - 1], passedNodes[i], s / steps);
-            const p = project3D(xyz.x, xyz.y, xyz.z);
-            ctx.lineTo(p.px, p.py);
-          }
-        }
-      }
-      ctx.stroke();
-    }
-  }
-
   function drawOddStrand(ceilN, dense) {
     if (!showOdds()) return [];
     const shown = [];
     for (let i = 0; i < oddNodes.length; i++) {
       if (oddVisible(oddNodes[i], ceilN)) shown.push(oddNodes[i]);
     }
-    const drawn = [];
-    for (let i = 0; i < shown.length; i++) {
-      if (shown[i].ring <= oddDrawnRing) drawn.push(shown[i]);
-    }
-    const strand = orderOddsCounterClockwise(drawn);
+    const strand = orderOddsCounterClockwise(shown);
 
     if (showLinework() && strand.length) {
       strokeOddStrandNodes(strand, dense);
-      if (torusMorph > 0.55 && oddDrawnRing >= ringOf(MAX_N) && strand.length) {
+      if (torusMorph > 0.55 && strand.length) {
         const lastNode = strand[strand.length - 1];
         const firstNode = strand[0];
         const last = oddPoint(lastNode);
@@ -2162,7 +2091,6 @@
         ctx.stroke();
       }
     }
-    if (showLinework()) strokeOddSweep(dense);
     return shown;
   }
 
@@ -2291,9 +2219,9 @@
 
   function drawClockHands() {
     if (torusMorph > 1e-5) return;
-    drawOneHand(clockHands.even, EVEN_LINE, 2.35);
-    drawOneHand(clockHands.odd, ODD_COLOR, 2.35);
-    drawOneHand(clockHands.prime, primeHandColor(clockHands.prime.n), 2.85);
+    drawOneHand(clockHands.even, EVEN_LINE, 5.6);
+    drawOneHand(clockHands.odd, ODD_COLOR, 3.5);
+    drawOneHand(clockHands.prime, primeHandColor(clockHands.prime.n), 1.8);
   }
 
   function drawSelectedNode(dense) {
