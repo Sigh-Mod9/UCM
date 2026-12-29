@@ -1459,7 +1459,8 @@
     ];
     for (let i = 0; i < report.cuts.length; i++) {
       const c = report.cuts[i];
-      lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
+      if (report.n === 3) lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c));
+      else lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
     }
     console.log(lines.join("\n"));
   }
@@ -1477,7 +1478,9 @@
       return;
     }
     divideReadout.hidden = false;
-    divideReadout.textContent = cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
+    divideReadout.textContent = divideN === 3
+      ? cuts.slice().sort((a, b) => a.deg - b.deg).map((cut) => divideEndLabel(cut)).join(" · ")
+      : cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
   }
 
   function setDivideIndex(index) {
@@ -2423,22 +2426,28 @@
     if (!cuts.length || wholeK < MAX_EVEN_N) return;
     const drawn = {};
     ctx.lineCap = "round";
+    const core = { x: 0, y: 0, z: 0 };
     for (let i = 0; i < cuts.length; i++) {
       const cut = cuts[i];
       const aDeg = cut.deg;
+      if (divideN === 3) {
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+        ctx.lineWidth = 2.2;
+        strokeMapped(core, divideWallPoint(aDeg), Math.max(8, pathSteps(4)));
+        continue;
+      }
       const bDeg = cut.deg + 180;
       const key = Math.min(divideNormDeg(aDeg), divideNormDeg(bDeg)).toFixed(6);
       if (drawn[key]) continue;
       drawn[key] = true;
-      const north = cut.closure || cut.inverse.north;
-      ctx.strokeStyle = north ? "rgba(248, 250, 252, 0.88)" : "rgba(226, 232, 240, 0.62)";
-      ctx.lineWidth = north ? 2.2 : 1.25;
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+      ctx.lineWidth = 2.2;
       strokeMapped(divideWallPoint(aDeg), divideWallPoint(bDeg), Math.max(8, pathSteps(4)));
     }
     const marked = {};
     for (let i = 0; i < cuts.length; i++) {
       drawDivideEndMarks(cuts[i], wholeK, marked);
-      drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
+      if (divideN !== 3) drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
     }
   }
 
