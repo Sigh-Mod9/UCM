@@ -2017,39 +2017,17 @@
     return spoke === 0 ? 12 : spoke;
   }
 
-  function orderOddsCounterClockwise(nodes) {
-    const groups = [];
-    const indexByRing = {};
-    for (let i = 0; i < nodes.length; i++) {
-      const c = nodes[i];
-      const key = String(c.ring);
-      if (indexByRing[key] === undefined) {
-        indexByRing[key] = groups.length;
-        groups.push({ ring: c.ring, nodes: [] });
-      }
-      groups[indexByRing[key]].nodes.push(c);
-    }
-    groups.sort((a, b) => a.ring - b.ring);
-    const ordered = [];
-    for (let g = 0; g < groups.length; g++) {
-      const ringNodes = groups[g].nodes;
-      ringNodes.sort((a, b) => oddSpokeNumber(b.spoke) - oddSpokeNumber(a.spoke));
-      for (let i = 0; i < ringNodes.length; i++) ordered.push(ringNodes[i]);
-    }
-    return ordered;
-  }
-
-  function oddCcwDelta(fromSpoke, toSpoke) {
+  function oddCwDelta(fromSpoke, toSpoke) {
     const a = oddSpokeNumber(fromSpoke);
     const b = oddSpokeNumber(toSpoke);
-    let delta = a - b;
+    let delta = b - a;
     while (delta < 0) delta += 12;
     return delta;
   }
 
   function oddArcPoint(a, b, t, wrap) {
-    const delta = oddCcwDelta(a.spoke, b.spoke);
-    const spoke = oddSpokeNumber(a.spoke) - delta * t;
+    const delta = oddCwDelta(a.spoke, b.spoke);
+    const spoke = oddSpokeNumber(a.spoke) + delta * t;
     let ring;
     if (!wrap) {
       ring = lerp(a.ring, b.ring, t);
@@ -2100,7 +2078,7 @@
     for (let i = 0; i < oddNodes.length; i++) {
       if (oddVisible(oddNodes[i], ceilN)) shown.push(oddNodes[i]);
     }
-    const strand = orderOddsCounterClockwise(shown);
+    const strand = shown;
 
     if (showLinework() && strand.length) {
       strokeOddStrandNodes(strand, dense);
