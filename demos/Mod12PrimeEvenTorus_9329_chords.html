@@ -98,6 +98,33 @@
     margin-right: 4px;
   }
 
+  .palette-btn {
+    position: fixed;
+    left: 8px;
+    bottom: 120px;
+    z-index: 11;
+    pointer-events: auto;
+    min-height: 28px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.82);
+    color: #e2e8f0;
+    font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .palette-strip {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .palette-strip .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
   .hud-bottom {
     position: fixed;
     bottom: 8px;
@@ -529,8 +556,27 @@
     .hud-bottom .stepper {
       grid-template-columns: 30px minmax(0, 1fr) 30px;
     }
+    .hud-bottom .card {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .set-closure,
+    .set-shape,
+    .set-view,
+    .ping-row {
+      grid-column: 1 / -1;
+    }
+    .set-ping {
+      display: contents;
+    }
     .hud-bottom button.reset-btn {
-      width: 100%;
+      width: auto;
+      grid-column: 1;
+      order: 20;
+    }
+    #speedStepper {
+      grid-column: 2;
+      order: 21;
     }
     input[type="range"] { height: 24px; }
     .stepper {
@@ -665,9 +711,12 @@
       <span><i class="dot" style="background:#84cc16"></i>Odds</span>
       <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
       <span id="polarLegend"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
+      <span id="paletteStrip" class="palette-strip" hidden></span>
     </div>
   </div>
 </div>
+
+<button type="button" class="palette-btn" id="paletteBtn" aria-label="Cycle color palette">Original</button>
 
 <div class="hud-bottom">
   <div class="card">
@@ -732,6 +781,14 @@
           <button type="button" class="step-btn" id="strandNext" aria-label="Next strand">›</button>
         </div>
         <button type="button" class="ping-btn" id="pingBtn" aria-pressed="false">Play</button>
+      </div>
+      <div class="stepper" id="speedStepper" role="group" aria-label="Ping speed">
+        <button type="button" class="step-btn" id="speedPrev" aria-label="Decrease ping speed">‹</button>
+        <div class="step-readout" id="speedReadout" aria-live="polite">
+          <span class="step-kicker">Speed</span>
+          <span class="step-count" id="speedVal">1x</span>
+        </div>
+        <button type="button" class="step-btn" id="speedNext" aria-label="Increase ping speed">›</button>
       </div>
     </div>
     <button type="button" class="reset-btn" id="resetBtn">Reset</button>
@@ -806,6 +863,9 @@
   const strandNext = document.getElementById("strandNext");
   const strandVal = document.getElementById("strandVal");
   const pingBtn = document.getElementById("pingBtn");
+  const speedPrev = document.getElementById("speedPrev");
+  const speedNext = document.getElementById("speedNext");
+  const speedVal = document.getElementById("speedVal");
   const renderSeg = document.getElementById("renderSeg");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
@@ -1021,6 +1081,14 @@
   const primeLineBuf = new Float32Array(MAX_PRIME_LINE_SEGS * 6);
   const pillarLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
   const guideLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
+  const evenLineSpoke = new Uint8Array(MAX_EVEN_LINE_SEGS);
+  const oddLineSpoke = new Uint8Array(MAX_ODD_LINE_SEGS);
+  const primeLineSpoke = new Uint8Array(MAX_PRIME_LINE_SEGS);
+  const pillarLineSpoke = new Uint8Array(MAX_GUIDE_SEGS);
+  const evenLineCol = new Float32Array(MAX_EVEN_LINE_SEGS * 6);
+  const oddLineCol = new Float32Array(MAX_ODD_LINE_SEGS * 6);
+  const primeLineCol = new Float32Array(MAX_PRIME_LINE_SEGS * 6);
+  const pillarLineCol = new Float32Array(MAX_GUIDE_SEGS * 6);
   const closureLineBuf = new Float32Array(24);
 
   let evenLineCount = 0;
@@ -1177,9 +1245,52 @@
       gl_FragColor = vec4(uColor, uAlpha);
     }
   `;
+  const LINE_PAL_VS = `
+    attribute vec3 aPos;
+    attribute vec3 aColor;
+    uniform vec3 uLook;
+    uniform vec4 uOrient;
+    uniform float uFov;
+    uniform float uCamDist;
+    uniform float uStageScale;
+    uniform float uZoom;
+    uniform float uStageCx;
+    uniform float uStageCy;
+    uniform float uWidth;
+    uniform float uHeight;
+    varying vec3 vColor;
+    vec3 rotateByQuat(vec4 q, vec3 v) {
+      vec3 t = 2.0 * cross(q.xyz, v);
+      return v + q.w * t + cross(q.xyz, t);
+    }
+    void main() {
+      vec3 r = rotateByQuat(uOrient, aPos - uLook);
+      float zCam = r.z + uCamDist;
+      float zSafe = max(zCam, 0.001);
+      float depth = uFov / (uFov + zSafe);
+      float scale = uStageScale * uZoom * depth;
+      float px = uStageCx + r.x * scale;
+      float py = uStageCy - r.y * scale;
+      float ndcX = (px / uWidth) * 2.0 - 1.0;
+      float ndcY = 1.0 - (py / uHeight) * 2.0;
+      float zClip = clamp((zCam - 0.02) / 40000.0, -0.999, 0.999);
+      gl_Position = vec4(ndcX * zSafe, ndcY * zSafe, zClip * zSafe, zSafe);
+      if (zCam < 0.02) gl_Position.z = -zSafe - 0.01;
+      vColor = aColor;
+    }
+  `;
+  const LINE_PAL_FS = `
+    precision mediump float;
+    varying vec3 vColor;
+    uniform float uAlpha;
+    void main() {
+      gl_FragColor = vec4(vColor, uAlpha);
+    }
+  `;
 
   const pointProg = gl ? makeProgram(POINT_VS, POINT_FS) : null;
   const lineProg = gl ? makeProgram(LINE_VS, LINE_FS) : null;
+  const linePalProg = gl ? makeProgram(LINE_PAL_VS, LINE_PAL_FS) : null;
 
   function loc(prog, name, attrib) {
     return attrib ? gl.getAttribLocation(prog, name) : gl.getUniformLocation(prog, name);
@@ -1219,6 +1330,23 @@
     color: loc(lineProg, "uColor"),
     alpha: loc(lineProg, "uAlpha")
   } : null;
+  const linePalAttr = linePalProg ? {
+    pos: loc(linePalProg, "aPos", true),
+    color: loc(linePalProg, "aColor", true)
+  } : null;
+  const linePalUni = linePalProg ? {
+    look: loc(linePalProg, "uLook"),
+    orient: loc(linePalProg, "uOrient"),
+    fov: loc(linePalProg, "uFov"),
+    cam: loc(linePalProg, "uCamDist"),
+    stageScale: loc(linePalProg, "uStageScale"),
+    zoom: loc(linePalProg, "uZoom"),
+    stageCx: loc(linePalProg, "uStageCx"),
+    stageCy: loc(linePalProg, "uStageCy"),
+    width: loc(linePalProg, "uWidth"),
+    height: loc(linePalProg, "uHeight"),
+    alpha: loc(linePalProg, "uAlpha")
+  } : null;
 
   const evenPosBuf = gl ? gl.createBuffer() : null;
   const oddPosBuf = gl ? gl.createBuffer() : null;
@@ -1235,6 +1363,10 @@
   const pillarLineGL = gl ? gl.createBuffer() : null;
   const guideLineGL = gl ? gl.createBuffer() : null;
   const closureLineGL = gl ? gl.createBuffer() : null;
+  const evenLineColGL = gl ? gl.createBuffer() : null;
+  const oddLineColGL = gl ? gl.createBuffer() : null;
+  const primeLineColGL = gl ? gl.createBuffer() : null;
+  const pillarLineColGL = gl ? gl.createBuffer() : null;
 
   function uploadStaticPointAttrs() {
     if (!gl) return;
@@ -1276,6 +1408,111 @@
     gl.bufferData(gl.ARRAY_BUFFER, oddSize, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, primeSizeBuf);
     gl.bufferData(gl.ARRAY_BUFFER, primeSize, gl.STATIC_DRAW);
+    if (paletteIndex > 0) applyPalettePointColors();
+  }
+
+  const PALETTES = [
+    { name: "Original", colors: null },
+    { name: "Deep Jewel", colors: ["#7f1d4a", "#9a3412", "#854d0e", "#3f6212", "#115e59", "#155e75", "#1e3a8a", "#3730a3", "#6b21a8", "#86198f", "#9f1239", "#4c1d95"] },
+    { name: "Midnight Ocean", colors: ["#164e63", "#155e75", "#0e7490", "#1d4ed8", "#1e40af", "#1e3a8a", "#312e81", "#0f766e", "#115e59", "#134e4a", "#1e3a5f", "#172554"] },
+    { name: "Smolder Ember", colors: ["#7c2d12", "#9a3412", "#b45309", "#a16207", "#854d0e", "#78350f", "#7f1d1d", "#991b1b", "#9f1239", "#6b21a8", "#4c1d95", "#44403c"] },
+    { name: "Dark Forest", colors: ["#14532d", "#166534", "#3f6212", "#365314", "#1a2e05", "#134e4a", "#115e59", "#0f3d3a", "#1c1917", "#3f3f46", "#422006", "#365314"] },
+    { name: "Wine", colors: ["#4c0519", "#881337", "#9f1239", "#9d174d", "#831843", "#701a75", "#581c87", "#4a044e", "#3b0764", "#7f1d1d", "#6b2138", "#500724"] },
+    { name: "Indigo Dusk", colors: ["#1e1b4b", "#312e81", "#3730a3", "#4338ca", "#4c1d95", "#5b21b6", "#6d28d9", "#1e3a8a", "#1e40af", "#312e81", "#4c1d95", "#2e1065"] },
+    { name: "Oxidized Copper", colors: ["#134e4a", "#115e59", "#0f766e", "#3f6212", "#365314", "#854d0e", "#9a3412", "#7c2d12", "#44403c", "#1c1917", "#155e75", "#164e63"] },
+    { name: "Muted Neon", colors: ["#0e7490", "#155e75", "#6d28d9", "#7e22ce", "#a21caf", "#be185d", "#b45309", "#4d7c0f", "#0f766e", "#1d4ed8", "#9f1239", "#3f6212"] }
+  ];
+  let paletteIndex = 0;
+
+  function paletteRgb(spoke) {
+    const pal = PALETTES[paletteIndex];
+    if (!pal || !pal.colors) return null;
+    return hexToRgb01(pal.colors[spoke % 12]);
+  }
+
+  function fillLineColors(spokeBuf, colBuf, count) {
+    for (let i = 0; i < count; i++) {
+      const rgb = paletteRgb(spokeBuf[i]) || COL_WHITE;
+      const o = i * 6;
+      colBuf[o] = rgb[0]; colBuf[o + 1] = rgb[1]; colBuf[o + 2] = rgb[2];
+      colBuf[o + 3] = rgb[0]; colBuf[o + 4] = rgb[1]; colBuf[o + 5] = rgb[2];
+    }
+  }
+
+  function applyPalettePointColors() {
+    if (!gl || paletteIndex <= 0) return;
+    for (let i = 0; i < EVEN_COUNT; i++) {
+      const rgb = paletteRgb(((i + 1) * 2) % 12);
+      evenCol[i * 3] = rgb[0];
+      evenCol[i * 3 + 1] = rgb[1];
+      evenCol[i * 3 + 2] = rgb[2];
+    }
+    for (let i = 0; i < ODD_COUNT; i++) {
+      const rgb = paletteRgb((i * 2 + 1) % 12);
+      oddCol[i * 3] = rgb[0];
+      oddCol[i * 3 + 1] = rgb[1];
+      oddCol[i * 3 + 2] = rgb[2];
+    }
+    let pi = 0;
+    for (let i = 0; i < primes.length; i++) {
+      const p = primes[i];
+      if (p.n < 5) continue;
+      const rgb = paletteRgb(p.spoke);
+      primeCol[pi * 3] = rgb[0];
+      primeCol[pi * 3 + 1] = rgb[1];
+      primeCol[pi * 3 + 2] = rgb[2];
+      pi += 1;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, evenColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, evenCol, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, oddColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, oddCol, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, primeColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, primeCol, gl.STATIC_DRAW);
+  }
+
+  function uploadPaletteLineColors() {
+    if (!gl || paletteIndex <= 0) return;
+    fillLineColors(evenLineSpoke, evenLineCol, evenLineCount);
+    fillLineColors(oddLineSpoke, oddLineCol, oddLineCount);
+    fillLineColors(primeLineSpoke, primeLineCol, primeLineCount);
+    fillLineColors(pillarLineSpoke, pillarLineCol, pillarLineCount);
+    uploadDynamic(evenLineColGL, evenLineCol, evenLineCount * 6);
+    uploadDynamic(oddLineColGL, oddLineCol, oddLineCount * 6);
+    uploadDynamic(primeLineColGL, primeLineCol, primeLineCount * 6);
+    uploadDynamic(pillarLineColGL, pillarLineCol, pillarLineCount * 6);
+  }
+
+  function syncPaletteLegend() {
+    const legend = document.querySelector(".legend");
+    const strip = document.getElementById("paletteStrip");
+    const polar = document.getElementById("polarLegend");
+    if (!legend || !strip) return;
+    const spans = legend.querySelectorAll("span");
+    for (let i = 0; i < spans.length; i++) {
+      if (spans[i].id !== "polarLegend") spans[i].style.display = paletteIndex > 0 ? "none" : "";
+    }
+    strip.hidden = paletteIndex <= 0;
+    if (paletteIndex > 0) {
+      const colors = PALETTES[paletteIndex].colors;
+      let html = "";
+      for (let s = 1; s <= 12; s++) {
+        const spoke = s === 12 ? 0 : s;
+        html += '<i class="swatch" style="background:' + colors[spoke] + '"></i>';
+      }
+      strip.innerHTML = html;
+    }
+    if (polar) polar.style.display = "";
+  }
+
+  function setPalette(next) {
+    paletteIndex = ((Math.round(next) % PALETTES.length) + PALETTES.length) % PALETTES.length;
+    const btn = document.getElementById("paletteBtn");
+    if (btn) btn.textContent = PALETTES[paletteIndex].name;
+    if (paletteIndex <= 0) uploadStaticPointAttrs();
+    else applyPalettePointColors();
+    uploadPaletteLineColors();
+    syncPaletteLegend();
   }
 
   function writeXYZ(arr, i, x, y, z) {
@@ -1394,11 +1631,15 @@
     out[2] = posAll[i + 2];
   }
 
+  let spokeSink = null;
+  let spokeSinkValue = 0;
+
   function pushSegXYZ(buf, count, maxSegs, ax, ay, az, bx, by, bz) {
     if (count >= maxSegs) return count;
     const o = count * 6;
     buf[o] = ax; buf[o + 1] = ay; buf[o + 2] = az;
     buf[o + 3] = bx; buf[o + 4] = by; buf[o + 5] = bz;
+    if (spokeSink) spokeSink[count] = spokeSinkValue;
     return count + 1;
   }
 
@@ -1457,31 +1698,38 @@
     }
 
     evenLineCount = 0;
+    spokeSink = evenLineSpoke;
     if (showLinework() && showShell() && evenCeil >= 2) {
       evenLineXYZ(2, scratchA);
       if (morph < 0.55) {
+        spokeSinkValue = 1;
         evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, n1.x, n1.y, n1.z, scratchA[0], scratchA[1], scratchA[2]);
       }
       for (let n = 4; n <= evenCeil; n += 2) {
         evenLineXYZ(n, scratchB);
+        spokeSinkValue = (n - 2) % 12;
         evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
         scratchA[0] = scratchB[0];
         scratchA[1] = scratchB[1];
         scratchA[2] = scratchB[2];
       }
       if (morph > 0.55 && evenCeil >= 2) {
-        evenLineXYZ(evenCeil % 2 === 0 ? evenCeil : evenCeil - 1, scratchA);
+        const lastEven = evenCeil % 2 === 0 ? evenCeil : evenCeil - 1;
+        evenLineXYZ(lastEven, scratchA);
         evenLineXYZ(2, scratchB);
+        spokeSinkValue = lastEven % 12;
         evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
       }
     }
 
     oddLineCount = 0;
+    spokeSink = oddLineSpoke;
     if (showLinework() && showOdds() && oddCeil >= 1) {
       let prevN = 1;
       scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
       for (let n = 3; n <= oddCeil; n += 2) {
         copyN(scratchB, 0, n);
+        spokeSinkValue = prevN % 12;
         oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
         scratchA[0] = scratchB[0];
         scratchA[1] = scratchB[1];
@@ -1494,11 +1742,13 @@
           scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
         } else copyN(scratchA, 0, lastN);
         scratchB[0] = n1.x; scratchB[1] = n1.y; scratchB[2] = n1.z;
+        spokeSinkValue = lastN % 12;
         oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
       }
     }
 
     primeLineCount = 0;
+    spokeSink = primeLineSpoke;
     let firstPrimeN = 0;
     let lastPrimeN = 0;
     let primeLineNodes = 0;
@@ -1510,6 +1760,7 @@
         if (lastPrimeN) {
           copyN(scratchA, 0, lastPrimeN);
           copyN(scratchB, 0, pn);
+          spokeSinkValue = lastPrimeN % 12;
           primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
         }
         lastPrimeN = pn;
@@ -1517,6 +1768,7 @@
       }
       if (firstPrimeN && morph < 0.92) {
         copyN(scratchB, 0, firstPrimeN);
+        spokeSinkValue = 1;
         primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, n1.x, n1.y, n1.z, scratchB[0], scratchB[1], scratchB[2]);
       }
       if (shownPrimeK < PRIME_COUNT && builtK > wholeK) {
@@ -1528,6 +1780,7 @@
           }
           copyN(scratchB, 0, next.n);
           const t = builtK - wholeK;
+          spokeSinkValue = (lastPrimeN || 1) % 12;
           primeLineCount = pushSegXYZ(
             primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS,
             scratchA[0], scratchA[1], scratchA[2],
@@ -1539,6 +1792,7 @@
       }
       if (morph > 0.55 && lastPrimeN) {
         copyN(scratchA, 0, lastPrimeN);
+        spokeSinkValue = lastPrimeN % 12;
         primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], n1.x, n1.y, n1.z);
       }
 
@@ -1553,6 +1807,7 @@
           if (prevRing > 0) {
             writeBent(spoke, prevRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
             writeBent(spoke, pr.ring, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+            spokeSinkValue = spoke;
             primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
           }
           prevRing = pr.ring;
@@ -1560,6 +1815,7 @@
         if (morph > 0.55 && prevRing > 0) {
           writeBent(spoke, prevRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
           writeBent(spoke, topRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+          spokeSinkValue = spoke;
           primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
           writeBent(spoke, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
           writeBent(spoke, prevRing === 1 ? 1 : primes[0].ring, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
@@ -1573,10 +1829,13 @@
       for (let i = 0; i < PILLARS.length; i++) {
         writeBent(PILLARS[i], 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
         writeBent(PILLARS[i], topRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+        spokeSink = pillarLineSpoke;
+        spokeSinkValue = PILLARS[i];
         pillarLineCount = pushSegXYZ(pillarLineBuf, pillarLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
       }
     }
 
+    spokeSink = null;
     guideLineCount = 0;
     if (showLinework()) {
       writeBent(0, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
@@ -1632,6 +1891,7 @@
     uploadDynamic(pillarLineGL, pillarLineBuf, pillarLineCount * 6);
     uploadDynamic(guideLineGL, guideLineBuf, guideLineCount * 6);
     uploadDynamic(closureLineGL, closureLineBuf, closureLineCount * 6);
+    uploadPaletteLineColors();
   }
 
   function setCommonUniforms(uni) {
@@ -1674,6 +1934,21 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.enableVertexAttribArray(lineAttr.pos);
     gl.vertexAttribPointer(lineAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.lineWidth(1);
+    gl.drawArrays(gl.LINES, 0, count * 2);
+  }
+
+  function drawPaletteLines(posBuf, colBuf, count, alpha) {
+    if (!gl || count <= 0) return;
+    gl.useProgram(linePalProg);
+    setCommonUniforms(linePalUni);
+    gl.uniform1f(linePalUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(linePalAttr.pos);
+    gl.vertexAttribPointer(linePalAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+    gl.enableVertexAttribArray(linePalAttr.color);
+    gl.vertexAttribPointer(linePalAttr.color, 3, gl.FLOAT, false, 0, 0);
     gl.lineWidth(1);
     gl.drawArrays(gl.LINES, 0, count * 2);
   }
@@ -1723,12 +1998,22 @@
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
       drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.22 * (1 - torusMorph * 0.75));
-      drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.18 * (1 - torusMorph * 0.55));
-      if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, lineAlpha);
-      if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, lineAlpha);
-      if (showInterior()) {
-        const primeAlpha = torusMorph > 0.35 ? 0.10 : Math.max(lineAlpha, 0.22);
-        drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeAlpha);
+      if (paletteIndex > 0) {
+        drawPaletteLines(pillarLineGL, pillarLineColGL, pillarLineCount, 0.42 * (1 - torusMorph * 0.35));
+        if (showShell()) drawPaletteLines(evenLineGL, evenLineColGL, evenLineCount, lineAlpha);
+        if (showOdds()) drawPaletteLines(oddLineGL, oddLineColGL, oddLineCount, lineAlpha);
+        if (showInterior()) {
+          const primeAlpha = torusMorph > 0.35 ? 0.10 : Math.max(lineAlpha, 0.22);
+          drawPaletteLines(primeLineGL, primeLineColGL, primeLineCount, primeAlpha);
+        }
+      } else {
+        drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.18 * (1 - torusMorph * 0.55));
+        if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, lineAlpha);
+        if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, lineAlpha);
+        if (showInterior()) {
+          const primeAlpha = torusMorph > 0.35 ? 0.10 : Math.max(lineAlpha, 0.22);
+          drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeAlpha);
+        }
       }
       drawLines(closureLineGL, closureLineCount, COL_WHITE, 0.92);
       gl.depthMask(true);
@@ -1842,9 +2127,16 @@
   let strandPick = 0;
   let pingPlaying = false;
   let pingElapsed = 0;
+  let pingPhase = 0;
+  let pingSpeed = 1;
+  let pingSpeedIndex = 2;
+  const PING_SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
   const PING_ROUND_MS = 7000;
   const PING_TRAIL_HOPS = 36;
   const PING_TRAIL_CAP = 28;
+  const PING_SPARK_CAP = 420;
+  let pingSparkSeed = 0;
+  let pingPrevPhase = [0, 0, 0, 0];
   const PING_STRANDS = ["All", "Primes", "Evens", "Odds"];
   let pingCacheKey = "";
   let pingPrimeNodes = [0];
@@ -2318,6 +2610,8 @@
     morphHeight = visHeight;
     morphTopRing = 2;
     applyPrime(0, true);
+    setPingSpeedIndex(2);
+    setPalette(0);
     syncMergeButton();
   }
 
@@ -2420,7 +2714,7 @@
     const n = Math.round(Number(next) || 0);
     strandPick = ((n % 4) + 4) % 4;
     syncStrandUi();
-    if (pingPlaying) pingElapsed = 0;
+    if (pingPlaying) resetPingCue();
   }
 
   function stepStrand(dir) {
@@ -2429,7 +2723,7 @@
 
   function setPingPlaying(on) {
     pingPlaying = !!on;
-    if (!pingPlaying) pingElapsed = 0;
+    if (!pingPlaying) resetPingCue();
     pingBtn.textContent = pingPlaying ? "Stop" : "Play";
     pingBtn.classList.toggle("active", pingPlaying);
     pingBtn.setAttribute("aria-pressed", pingPlaying ? "true" : "false");
@@ -2447,7 +2741,36 @@
     e.stopPropagation();
     setPingPlaying(!pingPlaying);
   });
+  const paletteBtn = document.getElementById("paletteBtn");
+  paletteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPalette(paletteIndex + 1);
+  });
+  function syncSpeedUi() {
+    speedVal.textContent = pingSpeed + "x";
+    speedPrev.disabled = pingSpeedIndex <= 0;
+    speedNext.disabled = pingSpeedIndex >= PING_SPEEDS.length - 1;
+  }
+  function setPingSpeedIndex(next) {
+    pingSpeedIndex = clamp(Math.round(next), 0, PING_SPEEDS.length - 1);
+    pingSpeed = PING_SPEEDS[pingSpeedIndex];
+    syncSpeedUi();
+  }
+  function resetPingCue() {
+    pingElapsed = 0;
+    pingPhase = 0;
+    pingPrevPhase = [0, 0, 0, 0];
+  }
+  speedPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPingSpeedIndex(pingSpeedIndex - 1);
+  });
+  speedNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPingSpeedIndex(pingSpeedIndex + 1);
+  });
   syncStrandUi();
+  syncSpeedUi();
 
   setPoloidal(POLOIDAL_DEFAULT);
 
@@ -3113,43 +3436,179 @@
     ctx.globalAlpha = prev;
   }
 
-  function drawOneStrandPing(kind, nodes, phase) {
-    const loop = nodes.length;
-    if (loop <= 1) {
-      drawPingGlow(pingStrandPoint(kind, 0), 2.4, 1, pingStrandColor(kind));
+  function pingWrapPhase(phase) {
+    const p = phase % 1;
+    return p < 0 ? p + 1 : p;
+  }
+
+  function pingTargetN(kind, phase, limitN) {
+    const p = pingWrapPhase(phase);
+    if (kind === 3) return p <= 0 ? 0 : limitN * (1 - p);
+    return p * limitN;
+  }
+
+  function pingLocate(kind, nodes, phase, limitN) {
+    const targetN = pingTargetN(kind, phase, limitN);
+    if (nodes.length <= 1 || targetN <= 0) {
+      return { n: 0, a: 0, b: 0, t: 0, index: 0 };
+    }
+    if (kind === 3) {
+      if (targetN >= nodes[1]) return { n: nodes[1], a: nodes[1], b: nodes[1], t: 0, index: 1 };
+      for (let i = 1; i < nodes.length - 1; i++) {
+        const hi = nodes[i];
+        const lo = nodes[i + 1];
+        if (targetN <= hi && targetN >= lo) {
+          const span = Math.max(1e-6, hi - lo);
+          return { n: targetN, a: hi, b: lo, t: (hi - targetN) / span, index: i };
+        }
+      }
+      const last = nodes[nodes.length - 1];
+      const span = Math.max(1e-6, last);
+      return { n: targetN, a: last, b: 0, t: (last - targetN) / span, index: nodes.length - 1 };
+    }
+    if (targetN >= nodes[nodes.length - 1]) {
+      const last = nodes[nodes.length - 1];
+      const span = Math.max(1e-6, limitN - last);
+      const t = limitN > last ? clamp((targetN - last) / span, 0, 1) : 1;
+      return { n: targetN, a: last, b: 0, t, index: nodes.length - 1 };
+    }
+    let lo = 0;
+    let hi = nodes.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (nodes[mid] <= targetN) lo = mid;
+      else hi = mid - 1;
+    }
+    const aN = nodes[lo];
+    const bN = nodes[Math.min(nodes.length - 1, lo + 1)];
+    const span = Math.max(1e-6, bN - aN);
+    return { n: targetN, a: aN, b: bN, t: clamp((targetN - aN) / span, 0, 1), index: lo };
+  }
+
+  function pingPoseOf(kind, nodes, phase, limitN) {
+    const loc = pingLocate(kind, nodes, phase, limitN);
+    const a = pingStrandPoint(kind, loc.a);
+    const b = pingStrandPoint(kind, loc.b);
+    return {
+      n: loc.n,
+      deg: limitN > 0 ? (loc.n / limitN) * 360 : 0,
+      index: loc.index,
+      head: {
+        x: lerp(a.x, b.x, loc.t),
+        y: lerp(a.y, b.y, loc.t),
+        z: lerp(a.z, b.z, loc.t)
+      },
+      a,
+      b
+    };
+  }
+
+  function primeCuePhase() {
+    if (strandPick !== 0) return pingWrapPhase(pingPhase);
+    if (pingPhase < 1 / 3) return -1;
+    return pingWrapPhase(pingPhase - 1 / 3);
+  }
+
+  function pingPoseReport() {
+    const limitN = Math.max(1, Math.floor(smoothK));
+    ensurePingNodeLists(limitN);
+    const phase = pingWrapPhase(pingPhase);
+    const primePhase = primeCuePhase();
+    const even = pingPoseOf(2, pingEvenNodes, phase, limitN);
+    const odd = pingPoseOf(3, pingOddNodes, phase, limitN);
+    const prime = primePhase < 0
+      ? { n: 0, deg: 0, held: true }
+      : { n: pingPoseOf(1, pingPrimeNodes, primePhase, limitN).n, deg: pingPoseOf(1, pingPrimeNodes, primePhase, limitN).deg, held: false };
+    return {
+      limitN,
+      phase,
+      even: { n: even.n, deg: even.deg },
+      odd: { n: odd.n, deg: odd.deg },
+      prime
+    };
+  }
+
+  function drawPingSpark(kind, n, alpha) {
+    const xyz = pingStrandPoint(kind, n);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * alpha;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(p.px - 1.1, p.py - 1.1, 2.2, 2.2);
+    ctx.globalAlpha = prev;
+  }
+
+  function drawOneStrandPing(kind, nodes, phase, limitN, prevPhase) {
+    if (phase < 0) {
+      drawPingGlow(pingStrandPoint(kind, 0), 2.4, 0.55, pingStrandColor(kind));
       return;
     }
+    const loopPhase = pingWrapPhase(phase);
     const color = pingStrandColor(kind);
-    const travel = phase * loop;
-    const step = Math.max(1, Math.ceil(PING_TRAIL_HOPS / PING_TRAIL_CAP));
-    for (let k = step; k <= PING_TRAIL_HOPS; k += step) {
-      const hop = travel - k;
-      if (hop < 0) break;
-      const flash = 1 - k / PING_TRAIL_HOPS;
-      if (flash <= 0.04) continue;
-      const xyz = pingStrandPoint(kind, nodes[pingPathIndex(nodes, hop)]);
-      const p = project3D(xyz.x, xyz.y, xyz.z);
-      if (!p.visible) continue;
-      const prev = ctx.globalAlpha;
-      ctx.globalAlpha = prev * (0.35 + flash * 0.65);
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, 1.6 + flash * 0.8, 0, TWO_PI);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.globalAlpha = prev;
+    const pose = pingPoseOf(kind, nodes, loopPhase, limitN);
+    const fast = pingSpeed > 1.01;
+    if (!fast) {
+      const step = Math.max(1, Math.ceil(PING_TRAIL_HOPS / PING_TRAIL_CAP));
+      for (let k = step; k <= PING_TRAIL_HOPS; k += step) {
+        const idx = pose.index - k;
+        if (idx < 0) break;
+        const flash = 1 - k / PING_TRAIL_HOPS;
+        if (flash <= 0.04) continue;
+        const xyz = pingStrandPoint(kind, nodes[idx]);
+        const p = project3D(xyz.x, xyz.y, xyz.z);
+        if (!p.visible) continue;
+        const prev = ctx.globalAlpha;
+        ctx.globalAlpha = prev * (0.35 + flash * 0.65);
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, 1.6 + flash * 0.8, 0, TWO_PI);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.globalAlpha = prev;
+      }
+    } else {
+      let from = pingWrapPhase(prevPhase);
+      let span = loopPhase - from;
+      if (span < 0) span += 1;
+      if (pingSpeed >= 128) span = Math.max(span, 1);
+      if (span < 0.002) span = 0.002;
+      const samples = Math.min(PING_SPARK_CAP, Math.max(24, Math.ceil(span * 420)));
+      pingSparkSeed = (pingSparkSeed + 0.6180339887) % 1;
+      const jitter = pingSparkSeed / samples;
+      let prevPx = 0;
+      let prevPy = 0;
+      let havePrev = false;
+      for (let s = 0; s < samples; s++) {
+        const u = pingWrapPhase(loopPhase - span + span * ((s + jitter) / samples));
+        const loc = pingLocate(kind, nodes, u, limitN);
+        const xyz = pingStrandPoint(kind, loc.n <= 0 ? 0 : (nodes[loc.index] || loc.a));
+        const p = project3D(xyz.x, xyz.y, xyz.z);
+        if (!p.visible) {
+          havePrev = false;
+          continue;
+        }
+        const fade = 0.28 + 0.72 * (s / samples);
+        const prev = ctx.globalAlpha;
+        ctx.globalAlpha = prev * fade;
+        if (havePrev) {
+          ctx.beginPath();
+          ctx.moveTo(prevPx, prevPy);
+          ctx.lineTo(p.px, p.py);
+          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(p.px - 1.05, p.py - 1.05, 2.1, 2.1);
+        ctx.globalAlpha = prev;
+        prevPx = p.px;
+        prevPy = p.py;
+        havePrev = true;
+      }
     }
-    const iHop = Math.floor(travel);
-    const t = travel - iHop;
-    const a = pingStrandPoint(kind, nodes[pingPathIndex(nodes, iHop)]);
-    const b = pingStrandPoint(kind, nodes[pingPathIndex(nodes, iHop + 1)]);
-    const head = {
-      x: lerp(a.x, b.x, t),
-      y: lerp(a.y, b.y, t),
-      z: lerp(a.z, b.z, t)
-    };
-    const pa = project3D(a.x, a.y, a.z);
-    const pb = project3D(b.x, b.y, b.z);
-    if (pa.visible && pb.visible) {
+    const pa = project3D(pose.a.x, pose.a.y, pose.a.z);
+    const pb = project3D(pose.b.x, pose.b.y, pose.b.z);
+    if (!fast && pa.visible && pb.visible) {
       ctx.beginPath();
       ctx.moveTo(pa.px, pa.py);
       ctx.lineTo(pb.px, pb.py);
@@ -3157,20 +3616,30 @@
       ctx.lineWidth = 1.6;
       ctx.stroke();
     }
-    drawPingGlow(head, 2.4, 1, color);
+    drawPingGlow(pose.head, 2.4, 1, color);
   }
 
   function drawStrandPing(limitN) {
     ensurePingNodeLists(limitN);
-    const phase = (pingElapsed % PING_ROUND_MS) / PING_ROUND_MS;
+    const phase = pingWrapPhase(pingPhase);
+    const primePhase = primeCuePhase();
     if (strandPick === 0 || strandPick === 1) {
-      if (strandPick === 1 || showPrimesLayer) drawOneStrandPing(1, pingPrimeNodes, phase);
+      if (strandPick === 1 || showPrimesLayer) {
+        drawOneStrandPing(1, pingPrimeNodes, primePhase, limitN, pingPrevPhase[1]);
+        pingPrevPhase[1] = primePhase < 0 ? 0 : primePhase;
+      }
     }
     if (strandPick === 0 || strandPick === 2) {
-      if (strandPick === 2 || showEvensLayer) drawOneStrandPing(2, pingEvenNodes, phase);
+      if (strandPick === 2 || showEvensLayer) {
+        drawOneStrandPing(2, pingEvenNodes, phase, limitN, pingPrevPhase[2]);
+        pingPrevPhase[2] = phase;
+      }
     }
     if (strandPick === 0 || strandPick === 3) {
-      if (strandPick === 3 || showOddsLayer) drawOneStrandPing(3, pingOddNodes, phase);
+      if (strandPick === 3 || showOddsLayer) {
+        drawOneStrandPing(3, pingOddNodes, phase, limitN, pingPrevPhase[3]);
+        pingPrevPhase[3] = phase;
+      }
     }
   }
 
@@ -3449,8 +3918,15 @@
     setTwist,
     setStrandPick,
     setPingPlaying,
+    setPingSpeedIndex,
+    setPalette,
+    setPingPhase(phase) {
+      pingPhase = Math.max(0, Number(phase) || 0);
+      pingElapsed = pingPhase * PING_ROUND_MS;
+      pingPrevPhase = [pingPhase, pingPhase, pingPhase, pingPhase];
+    },
     pingState() {
-      return { strandPick, pingPlaying, pingElapsed };
+      return { strandPick, pingPlaying, pingElapsed, pingPhase, pingSpeed, poses: pingPoseReport() };
     },
     s0Seam() {
       const ringA = 1;
@@ -3538,6 +4014,7 @@
 
     const topHud = document.querySelector(".hud-top").getBoundingClientRect();
     const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    paletteBtn.style.bottom = Math.max(8, height - botHud.top + 8) + "px";
     const stageTop = Math.max(8, topHud.bottom + 8);
     const stageBot = Math.min(height - 8, botHud.top - 8);
     stageCx = width * 0.5;
@@ -3619,7 +4096,8 @@
     drawClosureLink(wholeK);
     drawPolarLockNodes();
     if (pingPlaying) {
-      pingElapsed += rawDt * 1000;
+      pingPhase += rawDt * 1000 * pingSpeed / PING_ROUND_MS;
+      pingElapsed = pingPhase * PING_ROUND_MS;
       drawStrandPing(wholeK);
     }
 
