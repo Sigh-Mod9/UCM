@@ -5,11 +5,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic
 
 /-!
-# Base-9 Dimensional & Harmonic Shells (`DimensionalShells_Standalone`)
+# Base-9 modular casts, 36-count identities, and odd sums (`DimensionalShells_Standalone`)
 Standalone Lean 4 Web module containing:
-1. `dimensional_scaling_ladder`: Mod 3 (1D) -> Mod 6 (2D) -> Mod 9 (3D) projections onto origin `0`
-2. `nested_squares_36_vertices_and_tangent_core`: 9 rotated squares -> `36 = completeGraphEdges 9` vertices & tangent core `R / √2`
-3. `spherical_shells_and_inward_flux`: General `n^2` odd-shell capacity (`1 + 3 + 5 = 9`), quadrature conservation, & inward radial flux `-(1 / r^2)`
+1. `zmod_nine_six_cast_to_zmod_three`: casts from `ZMod 9` and `ZMod 6` to `ZMod 3`
+2. `thirty_six_choose_and_radius_div_sqrt_two`: `9 * 4 = Nat.choose 9 2`, `36 * (2π / 36) = 2π`, and `R / √2` identities
+3. `odd_sums_trig_id_and_neg_inv_sq_mono`: odd-integer sums equal `n^2`, `cos²θ + sin²θ = 1`, and `-(1 / r^2)` comparisons
 -/
 
 namespace Base9DimensionalAndHarmonicShells
@@ -23,19 +23,17 @@ def stationaryAxis : Finset (ZMod 9) := {0, 3, 6}
 /-- Active 6-spoke prime-carrying circuit (`{1, 2, 4, 5, 7, 8}`) in `ZMod 9`, matching `Base9Register`. -/
 def activeCircuit : Finset (ZMod 9) := {1, 2, 4, 5, 7, 8}
 
-/-- Canonical ring projection from 3D volumetric register (`ZMod 9`) onto 1D linear axis (`ZMod 3`). -/
+/-- Ring homomorphism `ZMod 9 →+* ZMod 3`. -/
 def dim3ToDim1 : ZMod 9 →+* ZMod 3 :=
   ZMod.castHom (by decide : 3 ∣ 9) (ZMod 3)
 
-/-- Canonical ring projection from 2D planar circuit (`ZMod 6`) onto 1D linear axis (`ZMod 3`). -/
+/-- Ring homomorphism `ZMod 6 →+* ZMod 3`. -/
 def dim2ToDim1 : ZMod 6 →+* ZMod 3 :=
   ZMod.castHom (by decide : 3 ∣ 6) (ZMod 3)
 
-/-- Theorem 12.1 (The Dimensional Scaling Ladder):
-Space scales across 1D (`ZMod 3`), 2D (`ZMod 6`), and 3D (`ZMod 9`) while collapsing together
-at the origin `0`: every pole on `stationaryAxis` (`{0, 3, 6}`) projects to `0`, while every spoke
-on `activeCircuit` (`{1, 2, 4, 5, 7, 8}`) projects onto the non-zero 1D poles `{1, 2}`. -/
-theorem dimensional_scaling_ladder :
+/-- Both casts send `0` to `0`; every element of `stationaryAxis` maps to `0` in `ZMod 3`;
+every element of `activeCircuit` maps into `{1, 2}` in `ZMod 3`. -/
+theorem zmod_nine_six_cast_to_zmod_three :
     dim3ToDim1 0 = 0 ∧
     dim2ToDim1 0 = 0 ∧
     (∀ x ∈ stationaryAxis, dim3ToDim1 x = 0) ∧
@@ -48,11 +46,9 @@ theorem dimensional_scaling_ladder :
     revert x hx
     decide
 
-/-- Theorem 12.2 (Nested 9-Square Mandala & Emergent Tangent Core):
-Rotating 9 orthogonal squares generates `9 * 4 = 36 = completeGraphEdges 9` outer vertices spaced
-at `10°` (`2π / 36`), while each straight edge midpoint of circumradius `R > 0` sits at exact
-inner radius `R / √2` (`0 < R / √2 < R`), carving a smooth tangent inner circle. -/
-theorem nested_squares_36_vertices_and_tangent_core (R : ℝ) (hR : 0 < R) :
+/-- For `R > 0`: `9 * 4 = completeGraphEdges 9`, `36 * (2π / 36) = 2π`,
+`(R / 2)^2 + (R / 2)^2 = (R / √2)^2`, and `0 < R / √2 < R`. -/
+theorem thirty_six_choose_and_radius_div_sqrt_two (R : ℝ) (hR : 0 < R) :
     9 * 4 = completeGraphEdges 9 ∧
     (36 : ℝ) * (2 * Real.pi / 36) = 2 * Real.pi ∧
     (R / 2) ^ 2 + (R / 2) ^ 2 = (R / Real.sqrt 2) ^ 2 ∧
@@ -70,11 +66,11 @@ theorem nested_squares_36_vertices_and_tangent_core (R : ℝ) (hR : 0 < R) :
     _ = R ^ 2 / (Real.sqrt 2 ^ 2) := by rw [h_sqrt2_sq]
     _ = (R / Real.sqrt 2) ^ 2 := by rw [div_pow]
 
-/-- Quantum magnetic sub-states `2ℓ + 1` in the `ℓ`-th 3D spherical harmonic shell. -/
+/-- The odd natural number `2ℓ + 1`. -/
 def sphericalHarmonicStates (l : ℕ) : ℕ := 2 * l + 1
 
-/-- General `n^2` shell capacity law: summing the first `n` odd-integer shells yields `n^2`. -/
-lemma sum_spherical_shells_eq_sq (n : ℕ) :
+/-- The first `n` values of `2ℓ + 1` sum to `n^2`. -/
+lemma sum_range_two_mul_add_one_eq_sq (n : ℕ) :
     (∑ l ∈ Finset.range n, sphericalHarmonicStates l) = n ^ 2 := by
   induction n with
   | zero => simp
@@ -83,14 +79,12 @@ lemma sum_spherical_shells_eq_sq (n : ℕ) :
     unfold sphericalHarmonicStates
     ring
 
-/-- Inward radial flux `Φ_in(r) = -(1 / r^2)` directed toward the central density core. -/
+/-- The real function `r ↦ -(1 / r^2)`. -/
 noncomputable def inwardRadialFlux (r : ℝ) : ℝ := -(1 / (r ^ 2))
 
-/-- Theorem 12.3 (3D Spherical Harmonic Shells, Quadrature Conservation & Inward Flux):
-The first `n` odd-integer shells sum to `n^2`, specializing to `1 + 3 + 5 = 9` (`s + p + d` register)
-and `1 + 3 + 5 + 7 = 16 = 4^2` (`s + p + d + f`), while unit wave quadrature (`cos²θ + sin²θ = 1`)
-is conserved and inward radial flux `-(1 / r^2)` intensifies strictly as `r → 0⁺`. -/
-theorem spherical_shells_and_inward_flux
+/-- The first `n` values of `2ℓ + 1` sum to `n^2`; `1 + 3 + 5 = 9` and `1 + 3 + 5 + 7 = 16`;
+`cos²θ + sin²θ = 1`; and for `0 < r₁ < r₂`, `-(1 / r₁^2) < 0` and `-(1 / r₁^2) < -(1 / r₂^2)`. -/
+theorem odd_sums_trig_id_and_neg_inv_sq_mono
     (θ r₁ r₂ : ℝ) (hr₁ : 0 < r₁) (hlt : r₁ < r₂) :
     (∀ n : ℕ, (∑ l ∈ Finset.range n, sphericalHarmonicStates l) = n ^ 2) ∧
     (sphericalHarmonicStates 0 + sphericalHarmonicStates 1 + sphericalHarmonicStates 2 = 9 ∧
@@ -104,16 +98,16 @@ theorem spherical_shells_and_inward_flux
   have hsq_lt : r₁ ^ 2 < r₂ ^ 2 := sq_lt_sq.mpr (by
     rw [abs_of_pos hr₁, abs_of_pos hr₂]
     exact hlt)
-  refine ⟨sum_spherical_shells_eq_sq, ⟨by decide, by decide⟩, Real.cos_sq_add_sin_sq θ, ?_, ?_⟩
+  refine ⟨sum_range_two_mul_add_one_eq_sq, ⟨by decide, by decide⟩, Real.cos_sq_add_sin_sq θ, ?_, ?_⟩
   · unfold inwardRadialFlux
     linarith [one_div_pos.mpr hsq₁]
   · unfold inwardRadialFlux
     have h_inv : 1 / (r₂ ^ 2) < 1 / (r₁ ^ 2) := one_div_lt_one_div_of_lt hsq₁ hsq_lt
     linarith
 
-#check dimensional_scaling_ladder
-#check nested_squares_36_vertices_and_tangent_core
-#check spherical_shells_and_inward_flux
-#print axioms spherical_shells_and_inward_flux
+#check zmod_nine_six_cast_to_zmod_three
+#check thirty_six_choose_and_radius_div_sqrt_two
+#check odd_sums_trig_id_and_neg_inv_sq_mono
+#print axioms odd_sums_trig_id_and_neg_inv_sq_mono
 
 end Base9DimensionalAndHarmonicShells

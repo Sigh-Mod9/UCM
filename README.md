@@ -123,7 +123,7 @@ Live check: [Base9GeometricOrigin_v4.lean](https://live.lean-lang.org/#url=https
 
 The current `v4` file contains **36 theorems**: 21 Mod-9 component theorems chained into one master synthesis, plus 14 Zero-Ring / Spoke-12 theorems. Every theorem is checked with zero `sorry`, zero `native_decide`, and only the standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
-Companion files in [`lean/`](lean/) cover atomic shells, dimensional ladders, Russell octave waves, and `SU(3)` partitions.
+Companion files in [`lean/`](lean/) check odd-integer sums, modular casts, discrete amplitude identities, and `3 × 3` matrix commutators. A full theorem list is in [`docs/LEAN_INVENTORY.md`](docs/LEAN_INVENTORY.md).
 
 ### Local build
 
@@ -138,11 +138,11 @@ GitHub Actions ([`.github/workflows/lean-ci.yml`](.github/workflows/lean-ci.yml)
 
 ### Active modules
 
-- [`lean/Base9GeometricOrigin_v4.lean`](lean/Base9GeometricOrigin_v4.lean) — Ground-up formalization: visual seed through Golden Ratio / `2π` closure, plus Zero-Ring indexing and Spoke-12 (`p + 1`) center-lock.
-- [`lean/AtomicAndHinge_Standalone.lean`](lean/AtomicAndHinge_Standalone.lean) — Shell capacities `2n²`, `<5>`-hinge symmetry, prime `137` on the active circuit.
-- [`lean/DimensionalShells_Standalone.lean`](lean/DimensionalShells_Standalone.lean) — Mod 3 → Mod 6 → Mod 9 ladder, nested-square `36` vertices, spherical-shell inward flux.
-- [`lean/RussellHarmonicOctave_Standalone.lean`](lean/RussellHarmonicOctave_Standalone.lean) — 9-step octave wave, coupled-pendulum energy conservation, cube–sphere enclosure.
-- [`lean/YangMillsSU3_Standalone.lean`](lean/YangMillsSU3_Standalone.lean) — `U(3) / SU(3)` octet–singlet partition, center-triad confinement on `{0, 3, 6}`, non-abelian self-interaction.
+- [`lean/Base9GeometricOrigin_v4.lean`](lean/Base9GeometricOrigin_v4.lean) — Mod-9 register identities through Golden Ratio / `2π` arithmetic, plus Zero-Ring indexing and Spoke-12 (`p + 1`) residue facts.
+- [`lean/AtomicAndHinge_Standalone.lean`](lean/AtomicAndHinge_Standalone.lean) — Odd-integer sums equal to `n²`, values of `2n²`, `<5>` pairing, and prime `137` modulo `9`.
+- [`lean/DimensionalShells_Standalone.lean`](lean/DimensionalShells_Standalone.lean) — Casts from `ZMod 9` and `ZMod 6` to `ZMod 3`, the count `36`, odd-integer sums, and comparisons of `-(1 / r²)`.
+- [`lean/RussellHarmonicOctave_Standalone.lean`](lean/RussellHarmonicOctave_Standalone.lean) — Mirror symmetry of a 9-step integer sequence, `(A cos θ)² + (A sin θ)² = A²`, and sphere volume versus cube volume.
+- [`lean/YangMillsSU3_Standalone.lean`](lean/YangMillsSU3_Standalone.lean) — Integer identities `3² = 9` and `8 + 1 = 9`, `exp(2πi / 3)` cube and sum identities, and Gell-Mann matrix traces and commutators.
 
 ### Archive
 
@@ -153,12 +153,12 @@ GitHub Actions ([`.github/workflows/lean-ci.yml`](.github/workflows/lean-ci.yml)
 
 1. **Visual Seed & Strata** — `1³` seed, 7 interior strata, 9 nodes and 8 intervals, `K_9` at 36 edges, `.9 + .1 = 1`.
 2. **9-Point Register Partition** — spine `{0, 3, 6}` vs circuit `{1, 2, 4, 5, 7, 8}`.
-3. **Recursive Doubling & Prime Firewall** — `[1, 2, 4, 8, 7, 5]`; primes `p > 3` on the circuit; squares on `{1, 4, 7}`.
+3. **Recursive Doubling & Prime Residues** — `[1, 2, 4, 8, 7, 5]`; primes `p > 3` on the circuit; squares on `{1, 4, 7}`.
 4. **Pythagorean & Musical Harmonics** — `3-4-5` bridge, modular inverses, Pythagorean comma collapse in `ZMod 9`.
 5. **Wave Cycles** — `3 · 2^k` trapped on the spine; 24-step Pisano loop; standing-wave equilibrium.
 6. **Analytic & Toroidal Layers** — mod-9 Dirichlet cancellation, Riemann reflection, `2π` return, `1 / r²` scaling.
 7. **Higher Algebra & Trigonometry** — `(ZMod 9)ˣ` isomorphism; 9-fold roots-of-unity annihilation.
-8. **Infinite Strata** — fractal cascade `10^{-(d+1)}` and phase-locked speciation.
+8. **Decimal strata** — positive decreasing quantities `10^{-(d+1)}`, and floor identities for `1 + δ` with `0 ≤ δ < 1`.
 9. **Golden Ratio & Pi** — `φ² = φ + 1`, Golden Angle, `2π` seal.
 10. **Unified Synthesis** — master theorem `unified_base9_geometric_origin`.
 11. **Zero-Ring & Spoke-12** — `zeroRing 0 = 0`; for `n ≥ 1`, `zeroRing n = (n + 11) / 12`; seam `zeroRing (12k + 1) = k + 1`; `p % 12 = 11 → (p + 1) % 12 = 0`; `p + 1` divisible by `2`, `3`, `4`, and `6`; ring recovery `(p + 1) / 12 = zeroRing p` and `zeroRing (p + 1) = zeroRing p`. Checked by `zero_ring_holds_only_zero`, `zero_ring_eq_ceil_div`, `seam_step`, `spoke_eleven_plus_one_mod`, `closure_divisible_by_two_three_four_six`, and `closure_ring_recovery`.
@@ -214,7 +214,7 @@ These figures are measured on the discrete Mod-12 embedding. They are theory-neu
 - [`python/`](python/) — Blender/Python canonical `#777` torus build
 - [`demos/`](demos/) — interactive HTML demos
 - [`data/`](data/) — numerical notes, including the triangulation summary
-- [`docs/`](docs/) — diagrams, preview images, and the sketch gallery
+- [`docs/`](docs/) — diagrams, preview images, the sketch gallery, and [`LEAN_INVENTORY.md`](docs/LEAN_INVENTORY.md)
 - [`archive/`](archive/) — earlier Lean milestones
 
 ### Diagrams

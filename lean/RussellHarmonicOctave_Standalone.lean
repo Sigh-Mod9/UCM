@@ -5,11 +5,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic
 
 /-!
-# Base-9 & Walter Russell Harmonic Octave Geometry (`RussellHarmonicOctave_Standalone`)
-Standalone Lean 4 + Mathlib module formalizing the mathematical structures behind:
-1. `russell_octave_wave_symmetry`: Discrete 9-step octave wave `[0, 1, 2, 3, 4, 3, 2, 1, 0]` & active 9-register hinge `[1, 2, 3, 4, 5, 4, 3, 2, 1]`, bilateral mirror symmetry `f(k) = f(8 - k)`, and sum identities (`16 = 4^2` and `25 = 5^2`).
-2. `coupled_pendulum_energy_conservation`: Coupled dual-oscillator exchange (`A cos θ`, `A sin θ`), proving exact energy invariance `x₁(θ)^2 + x₂(θ)^2 = A^2` across quadrature phase shifts (`θ + π/2`).
-3. `cube_sphere_octave_enclosure`: Cube-sphere geometric duality for cube side `2R` (`8R^3`) and inscribed sphere radius `R` (`4/3 π R^3`), proving strict enclosure `0 < V_sphere < V_cube` alongside the 2D tangent core `R / √2`.
+# Discrete tent amplitudes, cosine-sine identities, and cube-sphere volumes (`RussellHarmonicOctave_Standalone`)
+Standalone Lean 4 + Mathlib module containing:
+1. `tent_amplitude_mirror_and_range_sums`: Discrete 9-step sequence `[0, 1, 2, 3, 4, 3, 2, 1, 0]` and shifted sequence `[1, 2, 3, 4, 5, 4, 3, 2, 1]`, mirror identity `f(k) = f(8 - k)`, and sums `16 = 4^2` and `25 = 5^2`.
+2. `scaled_cos_sin_sq_sum_eq_sq_and_shift_pi_div_two`: For `x₁(θ) = A cos θ` and `x₂(θ) = A sin θ`, `x₁(θ)^2 + x₂(θ)^2 = A^2`, `x₁(θ + π/2) = -x₂(θ)`, and `x₂(θ + π/2) = x₁(θ)`.
+3. `sphere_volume_pos_lt_cube_volume`: For `R > 0`, cube volume `(2R)^3 = 8R^3`, sphere volume `(4/3)π R^3` is positive and strictly less than the cube volume, and `0 < R / √2 < R`.
 -/
 
 namespace Base9RussellHarmonicOctave
@@ -22,11 +22,10 @@ def octaveAmplitude (k : ℕ) : ℕ :=
 def crestWaveAmplitude (k : ℕ) : ℕ :=
   octaveAmplitude k + 1
 
-/-- Theorem 14.1 (9-Octave Harmonic Wave & Bilateral Mirror Symmetry):
-The 9-node octave wave `[0, 1, 2, 3, 4, 3, 2, 1, 0]` is strictly symmetric around the central
-`4`-hinge (`∀ k ≤ 8, octaveAmplitude k = octaveAmplitude (8 - k)`), closes to `0` at both ends,
-and sums to `16 = 4^2` (while the `<5>`-crest wave `[1, 2, 3, 4, 5, 4, 3, 2, 1]` sums to `25 = 5^2`). -/
-theorem russell_octave_wave_symmetry :
+/-- For `k ≤ 8`, `octaveAmplitude k = octaveAmplitude (8 - k)`; the values at `0`, `4`, and `8`
+are `0`, `4`, and `0`; the sum of `octaveAmplitude` over `range 9` is `4^2`; and the sum of
+`crestWaveAmplitude` over `range 9` is `5^2`. -/
+theorem tent_amplitude_mirror_and_range_sums :
     (∀ k : ℕ, k ≤ 8 → octaveAmplitude k = octaveAmplitude (8 - k)) ∧
     octaveAmplitude 0 = 0 ∧
     octaveAmplitude 4 = 4 ∧
@@ -37,19 +36,17 @@ theorem russell_octave_wave_symmetry :
   intro k hk
   interval_cases k <;> decide
 
-/-- Primary oscillator displacement `x₁(θ) = A cos θ` (generative/centripetal phase). -/
+/-- The real function `(A, θ) ↦ A cos θ`. -/
 noncomputable def oscillatorPrimary (A θ : ℝ) : ℝ :=
   A * Real.cos θ
 
-/-- Quadrature-coupled oscillator displacement `x₂(θ) = A sin θ` (radiative/centrifugal phase). -/
+/-- The real function `(A, θ) ↦ A sin θ`. -/
 noncomputable def oscillatorQuadrature (A θ : ℝ) : ℝ :=
   A * Real.sin θ
 
-/-- Theorem 14.2 (Coupled Harmonic Pendulum & Quadrature Exchange):
-Across all phase angles `θ` and amplitudes `A`, total coupled oscillator energy
-`x₁(θ)^2 + x₂(θ)^2 = A^2` is strictly conserved while advancing `θ` by a quarter-cycle (`π / 2`)
-exchanges active and reactive poles (`x₁(θ + π / 2) = -x₂(θ)` and `x₂(θ + π / 2) = x₁(θ)`). -/
-theorem coupled_pendulum_energy_conservation (A θ : ℝ) :
+/-- For all real `A` and `θ`: `(A cos θ)^2 + (A sin θ)^2 = A^2`,
+`A cos (θ + π/2) = -(A sin θ)`, and `A sin (θ + π/2) = A cos θ`. -/
+theorem scaled_cos_sin_sq_sum_eq_sq_and_shift_pi_div_two (A θ : ℝ) :
     oscillatorPrimary A θ ^ 2 + oscillatorQuadrature A θ ^ 2 = A ^ 2 ∧
     oscillatorPrimary A (θ + Real.pi / 2) = -oscillatorQuadrature A θ ∧
     oscillatorQuadrature A (θ + Real.pi / 2) = oscillatorPrimary A θ := by
@@ -74,11 +71,8 @@ noncomputable def boundingCubeVolume (R : ℝ) : ℝ :=
 noncomputable def inscribedSphereVolume (R : ℝ) : ℝ :=
   (4 / 3) * Real.pi * R ^ 3
 
-/-- Theorem 14.3 (Cube-to-Sphere Enclosure & Tangent Core Ratio):
-For any positive radius `R > 0`, a sphere of radius `R` sits strictly inside its bounding cube
-of side `2R` (`0 < V_sphere < V_cube`, since `π < 4 < 6`), while its 2D diagonal tangent core
-`R / √2` scales the circumradius `R` strictly inside `(0, R)`. -/
-theorem cube_sphere_octave_enclosure (R : ℝ) (hR : 0 < R) :
+/-- For `R > 0`: `(2R)^3 = 8R^3`, `(4/3)π R^3 > 0`, `(4/3)π R^3 < (2R)^3`, and `0 < R / √2 < R`. -/
+theorem sphere_volume_pos_lt_cube_volume (R : ℝ) (hR : 0 < R) :
     boundingCubeVolume R = 8 * R ^ 3 ∧
     0 < inscribedSphereVolume R ∧
     inscribedSphereVolume R < boundingCubeVolume R ∧
@@ -101,12 +95,12 @@ theorem cube_sphere_octave_enclosure (R : ℝ) (hR : 0 < R) :
         mul_lt_mul_of_pos_right h_coeff h_R3_pos
       _ = (2 * R) ^ 3 := by ring
 
-#check russell_octave_wave_symmetry
-#check coupled_pendulum_energy_conservation
-#check cube_sphere_octave_enclosure
+#check tent_amplitude_mirror_and_range_sums
+#check scaled_cos_sin_sq_sum_eq_sq_and_shift_pi_div_two
+#check sphere_volume_pos_lt_cube_volume
 
-#print axioms russell_octave_wave_symmetry
-#print axioms coupled_pendulum_energy_conservation
-#print axioms cube_sphere_octave_enclosure
+#print axioms tent_amplitude_mirror_and_range_sums
+#print axioms scaled_cos_sin_sq_sum_eq_sq_and_shift_pi_div_two
+#print axioms sphere_volume_pos_lt_cube_volume
 
 end Base9RussellHarmonicOctave
