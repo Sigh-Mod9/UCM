@@ -85,8 +85,8 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 5px;
+    gap: 3px 6px;
+    margin-top: 2px;
     font-size: 10px;
     color: #cbd5e1;
   }
@@ -109,15 +109,85 @@
     pointer-events: none;
     z-index: 10;
   }
+  .hud-top .card {
+    padding: 4px 8px;
+  }
   .hud-bottom .card {
-    width: min(680px, 100%);
+    width: min(1480px, 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    padding: 5px 7px;
+    overflow: visible;
+    pointer-events: auto;
+  }
+  .set-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 6px 8px;
-    max-height: min(58dvh, 460px);
-    overflow: auto;
-    pointer-events: auto;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 6px;
+    border-left: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .set-group:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .set-closure { flex: 1.35 1 280px; }
+  .set-shape { flex: 1.2 1 250px; }
+  .set-view { flex: 1 1 220px; }
+  .set-ping { flex: 0.9 1 180px; }
+  .closure-step {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 4px;
+    align-items: center;
+  }
+  .shape-row,
+  .ping-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    align-items: center;
+  }
+  .hud-bottom button.closure-btn,
+  .hud-bottom button.max-btn,
+  .hud-bottom button.reset-btn,
+  .hud-bottom button.ping-btn,
+  .hud-bottom .merge-btn,
+  .hud-bottom .stepper {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+  .hud-bottom .stepper {
+    padding: 2px;
+  }
+  .hud-bottom button.step-btn {
+    width: 28px;
+    min-width: 28px;
+    min-height: 24px;
+    font-size: 16px;
+  }
+  .hud-bottom .stepper {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  }
+  .hud-bottom button.reset-btn {
+    align-self: center;
+    min-width: 68px;
+    width: auto;
+  }
+  .hud-bottom .closure-meta {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .hud-bottom .seg-btn {
+    min-height: 26px;
+    padding: 3px 6px;
+    font-size: 11px;
   }
   .ctrl label {
     display: flex;
@@ -432,8 +502,35 @@
     }
     .hud-bottom .card {
       width: 100%;
-      gap: 5px;
-      padding: 6px 7px;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 6px;
+    }
+    .set-group {
+      flex: 0 0 auto;
+      border-left: 0;
+      padding: 0;
+      gap: 3px;
+    }
+    .hud-bottom button.closure-btn,
+    .hud-bottom button.max-btn,
+    .hud-bottom button.reset-btn,
+    .hud-bottom button.ping-btn,
+    .hud-bottom .merge-btn,
+    .hud-bottom .stepper {
+      min-height: 36px;
+      font-size: 12px;
+    }
+    .hud-bottom button.step-btn {
+      width: 30px;
+      min-width: 30px;
+      min-height: 26px;
+    }
+    .hud-bottom .stepper {
+      grid-template-columns: 30px minmax(0, 1fr) 30px;
+    }
+    .hud-bottom button.reset-btn {
+      width: 100%;
     }
     input[type="range"] { height: 24px; }
     .stepper {
@@ -444,17 +541,16 @@
     button.max-btn,
     button.reset-btn,
     button.ping-btn,
-    .closure-actions .hud-btn,
-    .closure-actions .merge-btn,
-    .closure-actions .stepper {
-      min-height: 48px;
-      font-size: 15px;
+    .hud-bottom .merge-btn,
+    .hud-bottom .stepper {
+      min-height: 36px;
+      font-size: 12px;
     }
     button.step-btn {
-      width: 40px;
-      min-width: 40px;
-      min-height: 34px;
-      font-size: 20px;
+      width: 30px;
+      min-width: 30px;
+      min-height: 26px;
+      font-size: 16px;
     }
     .step-count { font-size: 12px; }
     .stepper.twist-stepper {
@@ -575,64 +671,70 @@
 
 <div class="hud-bottom">
   <div class="card">
-    <div class="ctrl">
+    <div class="set-group set-closure">
       <div class="closure-meta" id="primeVal" aria-live="polite">p 431 · #83 · even 432 · 36 rings</div>
+      <div class="closure-step">
+        <button type="button" class="closure-btn" id="depthPrev" aria-label="Previous closure">‹ Prev</button>
+        <button type="button" class="closure-btn" id="depthNext" aria-label="Next closure">Next ›</button>
+        <button type="button" class="max-btn" id="maxClosureBtn">Max Closure</button>
+      </div>
     </div>
-    <div class="closure-actions">
-      <button type="button" class="closure-btn" id="depthPrev" aria-label="Previous closure">‹ Prev closure</button>
-      <button type="button" class="closure-btn" id="depthNext" aria-label="Next closure">Next closure ›</button>
+    <div class="set-group set-shape">
+      <div class="ctrl">
+        <label>Helical Twist <span id="twistVal">0.0°</span></label>
+        <div class="twist-row">
+          <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
+          <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
+            <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 1 degree">‹</button>
+            <span class="twist-step-label">1°</span>
+            <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 1 degree">›</button>
+          </div>
+        </div>
+      </div>
+      <div class="shape-row">
+        <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
+          <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
+          <div class="step-readout" id="poloidalVal" aria-live="polite">
+            <span class="step-kicker">Poloidal</span>
+            <span class="step-count" id="poloidalCount">9 / 36</span>
+          </div>
+          <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+        </div>
+        <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
+      </div>
     </div>
-    <div class="ctrl">
-      <label>Helical Twist <span id="twistVal">0.0°</span></label>
-      <div class="twist-row">
-        <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
-        <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
-          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 1 degree">‹</button>
-          <span class="twist-step-label">1°</span>
-          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 1 degree">›</button>
+    <div class="set-group set-view">
+      <div class="view-row">
+        <span class="view-label">View</span>
+        <div class="seg" id="viewSeg" role="group" aria-label="View">
+          <button type="button" class="seg-btn active" data-layer="evens" aria-pressed="true">Evens</button>
+          <button type="button" class="seg-btn active" data-layer="odds" aria-pressed="true">Odds</button>
+          <button type="button" class="seg-btn active" data-layer="primes" aria-pressed="true">Primes</button>
+        </div>
+      </div>
+      <div class="lines-row">
+        <span class="view-label">Lines</span>
+        <div class="seg" id="renderSeg" role="tablist" aria-label="Dots and lines">
+          <button type="button" class="seg-btn" data-render="dots" role="tab" aria-selected="false">Dots</button>
+          <button type="button" class="seg-btn" data-render="lines" role="tab" aria-selected="false">Lines</button>
+          <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
         </div>
       </div>
     </div>
-    <div class="view-row">
-      <span class="view-label">View</span>
-      <div class="seg" id="viewSeg" role="group" aria-label="View">
-        <button type="button" class="seg-btn active" data-layer="evens" aria-pressed="true">Evens</button>
-        <button type="button" class="seg-btn active" data-layer="odds" aria-pressed="true">Odds</button>
-        <button type="button" class="seg-btn active" data-layer="primes" aria-pressed="true">Primes</button>
-      </div>
-    </div>
-    <div class="lines-row">
-      <span class="view-label">Lines</span>
-      <div class="seg" id="renderSeg" role="tablist" aria-label="Dots and lines">
-        <button type="button" class="seg-btn" data-render="dots" role="tab" aria-selected="false">Dots</button>
-        <button type="button" class="seg-btn" data-render="lines" role="tab" aria-selected="false">Lines</button>
-        <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
-      </div>
-    </div>
-    <div class="closure-actions">
-      <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
-      <button type="button" class="max-btn" id="maxClosureBtn">Max Closure</button>
-      <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
-        <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
-        <div class="step-readout" id="poloidalVal" aria-live="polite">
-          <span class="step-kicker">Poloidal</span>
-          <span class="step-count" id="poloidalCount">9 / 36</span>
+    <div class="set-group set-ping">
+      <div class="ping-row">
+        <div class="stepper" id="strandStepper" role="group" aria-label="Strand">
+          <button type="button" class="step-btn" id="strandPrev" aria-label="Previous strand">‹</button>
+          <div class="step-readout" id="strandReadout" aria-live="polite">
+            <span class="step-kicker">Strand</span>
+            <span class="step-count" id="strandVal">All</span>
+          </div>
+          <button type="button" class="step-btn" id="strandNext" aria-label="Next strand">›</button>
         </div>
-        <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+        <button type="button" class="ping-btn" id="pingBtn" aria-pressed="false">Play</button>
       </div>
-      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
     </div>
-    <div class="closure-actions">
-      <div class="stepper" id="strandStepper" role="group" aria-label="Strand">
-        <button type="button" class="step-btn" id="strandPrev" aria-label="Previous strand">‹</button>
-        <div class="step-readout" id="strandReadout" aria-live="polite">
-          <span class="step-kicker">Strand</span>
-          <span class="step-count" id="strandVal">S1</span>
-        </div>
-        <button type="button" class="step-btn" id="strandNext" aria-label="Next strand">›</button>
-      </div>
-      <button type="button" class="ping-btn" id="pingBtn" aria-pressed="false">Play</button>
-    </div>
+    <button type="button" class="reset-btn" id="resetBtn">Reset</button>
   </div>
 </div>
 
@@ -1737,11 +1839,18 @@
   let smoothK = targetK;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
-  let strandPick = 1;
+  let strandPick = 0;
   let pingPlaying = false;
   let pingElapsed = 0;
-  const PING_ROUND_MS = 3600;
-  const PING_FADE_MS = 140;
+  const PING_ROUND_MS = 7000;
+  const PING_TRAIL_HOPS = 36;
+  const PING_TRAIL_CAP = 28;
+  const PING_STRANDS = ["All", "Primes", "Evens", "Odds"];
+  let pingCacheKey = "";
+  let pingPrimeNodes = [0];
+  let pingEvenNodes = [0];
+  let pingOddNodes = [0];
+  const pingScratch = [0, 0, 0];
   let renderMode = "both";
   let showEvensLayer = true;
   let showOddsLayer = true;
@@ -2304,19 +2413,18 @@
   });
 
   function syncStrandUi() {
-    strandVal.textContent = strandPick === 0 ? "All" : "S" + strandPick;
+    strandVal.textContent = PING_STRANDS[strandPick] || "All";
   }
 
   function setStrandPick(next) {
-    strandPick = next;
+    const n = Math.round(Number(next) || 0);
+    strandPick = ((n % 4) + 4) % 4;
     syncStrandUi();
     if (pingPlaying) pingElapsed = 0;
   }
 
   function stepStrand(dir) {
-    if (strandPick === 0) setStrandPick(dir > 0 ? 1 : 12);
-    else if (dir > 0) setStrandPick(strandPick >= 12 ? 0 : strandPick + 1);
-    else setStrandPick(strandPick <= 1 ? 0 : strandPick - 1);
+    setStrandPick(strandPick + dir);
   }
 
   function setPingPlaying(on) {
@@ -2938,141 +3046,131 @@
     }
   }
 
-  function pingNodePoint(n) {
+  function ensurePingNodeLists(limitN) {
+    const key = limitN + ":" + MAX_N;
+    if (key === pingCacheKey) return;
+    pingCacheKey = key;
+    pingPrimeNodes = [0];
+    const shownPrimeK = primeCountUpTo(limitN);
+    for (let i = 0; i < shownPrimeK; i++) {
+      const pn = primes[i].n;
+      if (pn >= 5) pingPrimeNodes.push(pn);
+    }
+    pingEvenNodes = [0];
+    const evenCeil = evenCeilingForN(limitN);
+    for (let n = 2; n <= evenCeil; n += 2) pingEvenNodes.push(n);
+    pingOddNodes = [0];
+    const oddCeil = oddCeilingForN(limitN);
+    for (let n = oddCeil; n >= 1; n -= 2) pingOddNodes.push(n);
+  }
+
+  function pingStrandPoint(kind, n) {
     ensurePose();
     if (n <= 0) return node0Point();
-    if (n === 1) return node1Point();
-    if (n === MAX_EVEN_N) return evenPoint({ n, spoke: 0, ring: ringOf(n) });
+    if (kind === 3 && n === 1) return node1Point();
+    if (kind === 2) {
+      evenLineXYZ(n, pingScratch);
+      return { x: pingScratch[0], y: pingScratch[1], z: pingScratch[2] };
+    }
     const i = n * 3;
     return { x: posAll[i], y: posAll[i + 1], z: posAll[i + 2] };
   }
 
-  function strandNodeList(spoke, limitN) {
-    const nodes = [0];
-    const start = spoke === 12 ? 12 : spoke;
-    for (let n = start; n <= limitN; n += 12) nodes.push(n);
-    return nodes;
+  function pingStrandColor(kind) {
+    if (kind === 2) return EVEN_LINE;
+    if (kind === 3) return ODD_COLOR;
+    return "#38bdf8";
   }
 
-  function pingLoopIndex(last, hop, reverse) {
-    const loop = last + 1;
-    if (hop <= 0) return 0;
-    if (!reverse) return Math.min(last, hop);
-    return loop - hop;
+  function pingPathIndex(nodes, hop) {
+    const loop = nodes.length;
+    if (loop <= 0) return 0;
+    const i = Math.floor(hop);
+    if (i >= loop) return 0;
+    return i;
   }
 
-  function pingNodeHop(index, last, reverse) {
-    if (index <= 0) return 0;
-    return reverse ? (last + 1 - index) : index;
-  }
-
-  function pingTrailFlash(index, last, travel, reverse, towardMid, trail) {
-    const hop = pingNodeHop(index, last, reverse);
-    const behind = towardMid ? travel - hop : hop - travel;
-    if (behind < -0.001 || behind > trail) return 0;
-    return 1 - Math.max(0, behind) / trail;
-  }
-
-  function pingHeadPoint(nodes, hop, reverse) {
-    const last = nodes.length - 1;
-    const loop = last + 1;
-    const iHop = clamp(Math.floor(hop), 0, loop);
-    const t = hop - iHop;
-    const a = pingNodePoint(nodes[pingLoopIndex(last, iHop, reverse)]);
-    const bHop = Math.min(loop, iHop + 1);
-    const bIndex = bHop >= loop ? 0 : pingLoopIndex(last, bHop, reverse);
-    const b = pingNodePoint(nodes[bIndex]);
-    return {
-      a,
-      b,
-      head: {
-        x: lerp(a.x, b.x, t),
-        y: lerp(a.y, b.y, t),
-        z: lerp(a.z, b.z, t)
-      }
-    };
-  }
-
-  function drawPingGlow(xyz, radius, alpha) {
+  function drawPingGlow(xyz, radius, alpha, color) {
     const p = project3D(xyz.x, xyz.y, xyz.z);
     if (!p.visible) return;
     const prev = ctx.globalAlpha;
     ctx.globalAlpha = prev * alpha;
-    const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, radius * 3.2);
-    glow.addColorStop(0, "rgba(255,255,255,0.98)");
-    glow.addColorStop(0.28, "rgba(186, 230, 253, 0.72)");
-    glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+    const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, radius * 1.8);
+    glow.addColorStop(0, "rgba(255,255,255,0.95)");
+    glow.addColorStop(0.45, rgba(color, 0.7));
+    glow.addColorStop(1, rgba(color, 0));
     ctx.beginPath();
-    ctx.arc(p.px, p.py, radius * 3.2, 0, TWO_PI);
+    ctx.arc(p.px, p.py, radius * 1.8, 0, TWO_PI);
     ctx.fillStyle = glow;
     ctx.fill();
     ctx.beginPath();
     ctx.arc(p.px, p.py, radius, 0, TWO_PI);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
     ctx.globalAlpha = prev;
   }
 
-  function drawPingHead(nodes, hop, reverse) {
-    const pose = pingHeadPoint(nodes, hop, reverse);
-    const pa = project3D(pose.a.x, pose.a.y, pose.a.z);
-    const pb = project3D(pose.b.x, pose.b.y, pose.b.z);
-    if (pa.visible && pb.visible) {
-      ctx.beginPath();
-      ctx.moveTo(pa.px, pa.py);
-      ctx.lineTo(pb.px, pb.py);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-      ctx.lineWidth = 3.1;
-      ctx.stroke();
-    }
-    drawPingGlow(pose.head, 6.4, 1);
-  }
-
-  function drawOneStrandPing(spoke, limitN, phase) {
-    const nodes = strandNodeList(spoke, limitN);
-    const last = nodes.length - 1;
-    if (last <= 0) {
-      drawPingGlow(pingNodePoint(0), 6.4, 1);
+  function drawOneStrandPing(kind, nodes, phase) {
+    const loop = nodes.length;
+    if (loop <= 1) {
+      drawPingGlow(pingStrandPoint(kind, 0), 2.4, 1, pingStrandColor(kind));
       return;
     }
-    const towardMid = phase < 0.5;
-    const midHop = (last + 1) * 0.5;
-    const travel = (towardMid ? phase * 2 : (1 - phase) * 2) * midHop;
-    const trail = Math.max(2, midHop * (PING_FADE_MS / (PING_ROUND_MS * 0.5)));
-    const meet = Math.max(0, 1 - Math.abs(phase - 0.5) / 0.045);
-    const meetIndex = midHop;
-    for (let i = 0; i < nodes.length; i++) {
-      let flash = Math.max(
-        pingTrailFlash(i, last, travel, false, towardMid, trail),
-        pingTrailFlash(i, last, travel, true, towardMid, trail)
-      );
-      if (meet > 0 && Math.abs(i - meetIndex) <= 1.01) flash = Math.max(flash, 0.55 + meet * 0.45);
+    const color = pingStrandColor(kind);
+    const travel = phase * loop;
+    const step = Math.max(1, Math.ceil(PING_TRAIL_HOPS / PING_TRAIL_CAP));
+    for (let k = step; k <= PING_TRAIL_HOPS; k += step) {
+      const hop = travel - k;
+      if (hop < 0) break;
+      const flash = 1 - k / PING_TRAIL_HOPS;
       if (flash <= 0.04) continue;
-      const xyz = pingNodePoint(nodes[i]);
+      const xyz = pingStrandPoint(kind, nodes[pingPathIndex(nodes, hop)]);
       const p = project3D(xyz.x, xyz.y, xyz.z);
       if (!p.visible) continue;
       const prev = ctx.globalAlpha;
-      ctx.globalAlpha = prev * (0.28 + flash * 0.72);
+      ctx.globalAlpha = prev * (0.35 + flash * 0.65);
       ctx.beginPath();
-      ctx.arc(p.px, p.py, 3.4 + flash * 3.6, 0, TWO_PI);
+      ctx.arc(p.px, p.py, 1.6 + flash * 0.8, 0, TWO_PI);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
       ctx.globalAlpha = prev;
     }
-    drawPingHead(nodes, travel, false);
-    drawPingHead(nodes, travel, true);
-    if (meet > 0.08) {
-      const hit = pingHeadPoint(nodes, midHop, false);
-      drawPingGlow(hit.head, 7.2 + meet * 5.5, 0.55 + meet * 0.45);
+    const iHop = Math.floor(travel);
+    const t = travel - iHop;
+    const a = pingStrandPoint(kind, nodes[pingPathIndex(nodes, iHop)]);
+    const b = pingStrandPoint(kind, nodes[pingPathIndex(nodes, iHop + 1)]);
+    const head = {
+      x: lerp(a.x, b.x, t),
+      y: lerp(a.y, b.y, t),
+      z: lerp(a.z, b.z, t)
+    };
+    const pa = project3D(a.x, a.y, a.z);
+    const pb = project3D(b.x, b.y, b.z);
+    if (pa.visible && pb.visible) {
+      ctx.beginPath();
+      ctx.moveTo(pa.px, pa.py);
+      ctx.lineTo(pb.px, pb.py);
+      ctx.strokeStyle = rgba(color, 0.95);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
     }
+    drawPingGlow(head, 2.4, 1, color);
   }
 
   function drawStrandPing(limitN) {
+    ensurePingNodeLists(limitN);
     const phase = (pingElapsed % PING_ROUND_MS) / PING_ROUND_MS;
-    if (strandPick === 0) {
-      for (let s = 1; s <= 12; s++) drawOneStrandPing(s, limitN, phase);
-    } else {
-      drawOneStrandPing(strandPick, limitN, phase);
+    if (strandPick === 0 || strandPick === 1) {
+      if (strandPick === 1 || showPrimesLayer) drawOneStrandPing(1, pingPrimeNodes, phase);
+    }
+    if (strandPick === 0 || strandPick === 2) {
+      if (strandPick === 2 || showEvensLayer) drawOneStrandPing(2, pingEvenNodes, phase);
+    }
+    if (strandPick === 0 || strandPick === 3) {
+      if (strandPick === 3 || showOddsLayer) drawOneStrandPing(3, pingOddNodes, phase);
     }
   }
 
