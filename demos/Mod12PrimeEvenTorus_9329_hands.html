@@ -1577,24 +1577,27 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(7 / 255, 11 / 255, 20 / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     const dense = true;
     if (showLinework()) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
       drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.22 * (1 - torusMorph * 0.75));
       drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.18 * (1 - torusMorph * 0.55));
       if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, dense ? 0.16 : 0.62);
       if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, dense ? 0.16 : 0.62);
       if (showInterior()) {
-        const primeAlpha = torusMorph > 0.35 ? 0.42 : (dense ? 0.22 : 0.78);
+        const primeAlpha = torusMorph > 0.35 ? 0.10 : (dense ? 0.22 : 0.78);
         drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeAlpha);
       }
       drawLines(closureLineGL, closureLineCount, COL_WHITE, 0.92);
+      gl.depthMask(true);
     }
     if (showDots()) {
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
       if (showShell()) drawPoints(evenPosBuf, evenColBuf, evenSizeBuf, evenDrawCount, 0.92);
       if (showOdds()) drawPoints(oddPosBuf, oddColBuf, oddSizeBuf, oddDrawCount, 0.92);
       if (showInterior()) {
