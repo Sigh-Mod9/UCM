@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Prime–Even Torus (strata)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  #overlay {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .hud-top {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .subtitle {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-bottom .card {
+    width: min(680px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+    max-height: min(58dvh, 460px);
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .closure-meta {
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .closure-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button.closure-btn,
+  button.max-btn,
+  button.reset-btn {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.closure-btn:hover,
+  button.closure-btn:focus-visible,
+  button.max-btn:hover,
+  button.max-btn:focus-visible,
+  button.reset-btn:hover,
+  button.reset-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.closure-btn:disabled,
+  button.max-btn:disabled,
+  button.reset-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+  }
+  button.max-btn,
+  button.reset-btn {
+    width: 100%;
+    border-color: rgba(245, 176, 65, 0.45);
+    color: #f5b041;
+  }
+  .twist-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .twist-row input[type="range"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .stepper.twist-stepper {
+    grid-template-columns: 32px auto 32px;
+    min-height: 30px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .stepper.twist-stepper .step-btn {
+    width: 32px;
+    min-width: 32px;
+    min-height: 26px;
+    font-size: 18px;
+  }
+  .twist-step-label {
+    min-width: 34px;
+    padding: 0 2px;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    text-align: center;
+    line-height: 1;
+  }
+  .view-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    flex: 0 0 auto;
+  }
+  .view-row,
+  .lines-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  button.step-btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.step-btn:hover,
+  button.step-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.step-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  button.step-btn:disabled:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  .step-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 1px 2px;
+    text-align: center;
+  }
+  .step-kicker {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    line-height: 1.1;
+  }
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    line-height: 1.2;
+  }
+  button.seg-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 12px;
+    min-height: 34px;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+  button.seg-btn:hover,
+  button.seg-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.seg-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 860px) {
+    .hud-top {
+      top: 36px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subtitle { display: none; }
+    .legend { margin-top: 4px; }
+    .hud-bottom {
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+    }
+    .hud-bottom .card {
+      width: 100%;
+      gap: 5px;
+      padding: 6px 7px;
+    }
+    input[type="range"] { height: 24px; }
+    .stepper {
+      min-height: 40px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    button.closure-btn,
+    button.max-btn,
+    button.reset-btn {
+      min-height: 48px;
+      font-size: 15px;
+    }
+    button.step-btn {
+      width: 40px;
+      min-width: 40px;
+      min-height: 34px;
+      font-size: 20px;
+    }
+    .step-count { font-size: 12px; }
+    .stepper.twist-stepper {
+      min-height: 36px;
+      grid-template-columns: 36px auto 36px;
+    }
+    .stepper.twist-stepper .step-btn {
+      width: 36px;
+      min-width: 36px;
+      min-height: 32px;
+      font-size: 20px;
+    }
+    button.seg-btn { min-height: 36px; }
+  }
+
+  .gallery-back {
+    position: fixed;
+    top: 6px;
+    left: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+
+  @media (min-width: 861px) {
+    .hud-top { top: 36px; }
+  }
+
+  .tap-center {
+    position: fixed;
+    top: 6px;
+    right: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .tap-center:hover,
+  .tap-center:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .tap-center:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  @media (max-width: 860px) {
+    .tap-center {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+  }
+
+</style>
+</head>
+<body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
+
+<canvas id="scene"></canvas>
+<canvas id="overlay"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <div class="title">
+      MOD-12 PRIME–EVEN TORUS
+      <span class="badge" id="stepBadge">STRATA</span>
+    </div>
+    <div class="subtitle">Nested Polar Lock layers · straight chords · p+1 to center</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>Primes D#·S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Primes G·S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>Primes A·S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>Primes C#·S11</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>Evens</span>
+      <span><i class="dot" style="background:#84cc16"></i>Odds</span>
+      <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
+      <span id="polarLegend"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
+    </div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="card">
+    <div class="ctrl">
+      <div class="closure-meta" id="primeVal" aria-live="polite">0 layers</div>
+    </div>
+    <div class="closure-actions">
+      <button type="button" class="closure-btn" id="depthPrev" aria-label="Previous step">‹ Prev step</button>
+      <button type="button" class="closure-btn" id="depthNext" aria-label="Next step">Next step ›</button>
+    </div>
+    <div class="ctrl">
+      <label>Layer spacing <span id="spacingVal">48</span></label>
+      <input type="range" id="spacingSlider" min="0" max="160" step="1" value="48" />
+    </div>
+    <div class="ctrl">
+      <label>Helical Twist <span id="twistVal">0.0°</span></label>
+      <div class="twist-row">
+        <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
+        <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
+          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 1 degree">‹</button>
+          <span class="twist-step-label">1°</span>
+          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 1 degree">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="view-row">
+      <span class="view-label">View</span>
+      <div class="seg" id="viewSeg" role="group" aria-label="View">
+        <button type="button" class="seg-btn active" data-layer="evens" aria-pressed="true">Evens</button>
+        <button type="button" class="seg-btn active" data-layer="odds" aria-pressed="true">Odds</button>
+        <button type="button" class="seg-btn active" data-layer="primes" aria-pressed="true">Primes</button>
+      </div>
+    </div>
+    <div class="lines-row">
+      <span class="view-label">Lines</span>
+      <div class="seg" id="renderSeg" role="tablist" aria-label="Dots and lines">
+        <button type="button" class="seg-btn" data-render="dots" role="tab" aria-selected="false">Dots</button>
+        <button type="button" class="seg-btn" data-render="lines" role="tab" aria-selected="false">Lines</button>
+        <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
+      </div>
+    </div>
+    <div class="action-row">
+      <button type="button" class="max-btn" id="maxBtn">Max</button>
+      <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
+        <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
+        <div class="step-readout" id="poloidalVal" aria-live="polite">
+          <span class="step-kicker">Poloidal</span>
+          <span class="step-count" id="poloidalCount">9 / 36</span>
+        </div>
+        <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+      </div>
+      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MAX_CLOSURE_PRIME = 96911;
+  const ALLOC_MAX_N = MAX_CLOSURE_PRIME + 1;
+  const TWO_PI = Math.PI * 2;
+  const RADIUS = 68;
+  const ZOOM_MIN = 0.45;
+  const ZOOM_MAX = 96;
+  const NEAR_PLANE = 1.2;
+  const DRAG_SENS = 0.0135;
+  const PINCH_SENS = 1.22;
+  const PILLARS = [1, 5, 7, 11];
+  const SPOKE_COLOR = {
+    0: "#ddd6fe",
+    1: "#38bdf8",
+    2: "#c4b5fd",
+    4: "#c4b5fd",
+    5: "#f59e0b",
+    6: "#c4b5fd",
+    7: "#2dd4bf",
+    8: "#c4b5fd",
+    10: "#c4b5fd",
+    11: "#ec4899"
+  };
+  const EVEN_LINE = "#c4b5fd";
+  const S0_COLOR = "#ddd6fe";
+  const ODD_COLOR = "#84cc16";
+  const FOV = 760;
+  const CAM_DIST = 520;
+  const TWIST_MIN = 0;
+  const TWIST_MAX = 360;
+  const SPACING_MIN = 0;
+  const SPACING_MAX = 160;
+  const SPACING_DEFAULT = 48;
+  const POLOIDAL_MIN = 1;
+  const POLOIDAL_MAX = 36;
+  const POLOIDAL_DEFAULT = 9;
+  const POLOIDAL_SHAPE_SPAN = 11;
+  const POLOIDAL_INVERT_HOLD = 19;
+  const POLOIDAL_SHAPE_P_END = 1.68;
+
+  const canvas = document.getElementById("scene");
+  const overlay = document.getElementById("overlay");
+  const ctx = overlay.getContext("2d");
+  const gl = canvas.getContext("webgl", {
+    antialias: false,
+    alpha: false,
+    depth: true,
+    stencil: false,
+    preserveDrawingBuffer: true,
+    powerPreference: "high-performance"
+  });
+  const twistSlider = document.getElementById("twistSlider");
+  const twistPrev = document.getElementById("twistPrev");
+  const twistNext = document.getElementById("twistNext");
+  const depthPrev = document.getElementById("depthPrev");
+  const depthNext = document.getElementById("depthNext");
+  const maxBtn = document.getElementById("maxBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const spacingSlider = document.getElementById("spacingSlider");
+  const spacingVal = document.getElementById("spacingVal");
+  const poloidalPrev = document.getElementById("poloidalPrev");
+  const poloidalNext = document.getElementById("poloidalNext");
+  const poloidalCount = document.getElementById("poloidalCount");
+  const renderSeg = document.getElementById("renderSeg");
+  const viewSeg = document.getElementById("viewSeg");
+  const tapCenterBtn = document.getElementById("tapCenterBtn");
+  const primeVal = document.getElementById("primeVal");
+  const twistVal = document.getElementById("twistVal");
+
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    overlay.width = Math.floor(width * dpr);
+    overlay.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
+  resize();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function quatNormalize(q) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+    return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
+  }
+
+  function quatMul(a, b) {
+    return {
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+    };
+  }
+
+  function quatFromAxisAngle(ax, ay, az, angle) {
+    const half = angle * 0.5;
+    const s = Math.sin(half);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
+  }
+
+  function quatFromEulerYX(rotY, rotX) {
+    const qy = quatFromAxisAngle(0, 1, 0, rotY);
+    const qx = quatFromAxisAngle(1, 0, 0, rotX);
+    return quatNormalize(quatMul(qx, qy));
+  }
+
+  function quatSlerp(a, b, t) {
+    let bx = b.x, by = b.y, bz = b.z, bw = b.w;
+    let dot = a.x * bx + a.y * by + a.z * bz + a.w * bw;
+    if (dot < 0) {
+      bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+    }
+    if (dot > 0.9995) {
+      return quatNormalize({
+        x: a.x + (bx - a.x) * t,
+        y: a.y + (by - a.y) * t,
+        z: a.z + (bz - a.z) * t,
+        w: a.w + (bw - a.w) * t
+      });
+    }
+    const theta = Math.acos(Math.min(1, dot));
+    const s = Math.sin(theta);
+    const w1 = Math.sin((1 - t) * theta) / s;
+    const w2 = Math.sin(t * theta) / s;
+    return {
+      x: a.x * w1 + bx * w2,
+      y: a.y * w1 + by * w2,
+      z: a.z * w1 + bz * w2,
+      w: a.w * w1 + bw * w2
+    };
+  }
+
+  function rotateByQuat(q, x, y, z) {
+    const tx = 2 * (q.y * z - q.z * y);
+    const ty = 2 * (q.z * x - q.x * z);
+    const tz = 2 * (q.x * y - q.y * x);
+    return {
+      x: x + q.w * tx + (q.y * tz - q.z * ty),
+      y: y + q.w * ty + (q.z * tx - q.x * tz),
+      z: z + q.w * tz + (q.x * ty - q.y * tx)
+    };
+  }
+
+  function primesThrough(limit) {
+    const mark = new Uint8Array(limit + 1);
+    const primes = [];
+    for (let n = 2; n <= limit; n++) {
+      if (mark[n]) continue;
+      primes.push(n);
+      if (n * n <= limit) {
+        for (let m = n * n; m <= limit; m += n) mark[m] = 1;
+      }
+    }
+    return primes;
+  }
+
+  function ringOf(n) {
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
+  }
+
+  const primeValues = primesThrough(MAX_CLOSURE_PRIME);
+  const primes = primeValues.map((n, i) => ({
+    k: i + 1,
+    n,
+    spoke: n % 12,
+    ring: ringOf(n)
+  }));
+
+  const primeSet = {};
+  for (let i = 0; i < primeValues.length; i++) primeSet[primeValues[i]] = true;
+
+  function isPrimeN(n) {
+    return !!primeSet[n];
+  }
+
+  function closurePrimeList() {
+    const list = [];
+    for (let k = 1; ; k++) {
+      const p = 144 * k - 1;
+      if (p > MAX_CLOSURE_PRIME) break;
+      if (p >= 2 && primeSet[p]) list.push(p);
+    }
+    if (primeSet[827] && list.indexOf(827) < 0) {
+      let i = 0;
+      while (i < list.length && list[i] < 827) i += 1;
+      list.splice(i, 0, 827);
+    }
+    return list;
+  }
+
+  const CLOSURE_PRIMES = closurePrimeList();
+  const MAX_LAYERS = CLOSURE_PRIMES.length;
+
+  function primeCountUpTo(n) {
+    let k = 0;
+    while (k < primes.length && primes[k].n <= n) k += 1;
+    return k;
+  }
+
+  function layerStartN(layer) {
+    if (layer <= 0) return 0;
+    return CLOSURE_PRIMES[layer - 1] + 1;
+  }
+
+  function layerEndN(layer) {
+    return CLOSURE_PRIMES[layer] + 1;
+  }
+
+  function layerPrime(layer) {
+    return CLOSURE_PRIMES[layer];
+  }
+
+  function layerLocalRings(layer) {
+    return (layerEndN(layer) - layerStartN(layer)) / 12;
+  }
+
+  function nextLayerCount(count) {
+    if (count < 7) return Math.min(MAX_LAYERS, count + 1);
+    if (count + 7 <= MAX_LAYERS) return count + 7;
+    return MAX_LAYERS;
+  }
+
+  function prevLayerCount(count) {
+    if (count <= 0) return 0;
+    if (count <= 7) return count - 1;
+    if (count === MAX_LAYERS) {
+      const grid = 7 + Math.floor((MAX_LAYERS - 7) / 7) * 7;
+      if (grid < MAX_LAYERS) return grid;
+    }
+    return Math.max(7, count - 7);
+  }
+
+  function densityForLayers(layers) {
+    if (layers <= 1) return { node: 1, line: 0.62, prime: 0.22 };
+    if (layers <= 7) return { node: 0.72, line: 0.28, prime: 0.12 };
+    if (layers <= 21) return { node: 0.52, line: 0.16, prime: 0.08 };
+    return { node: 0.38, line: 0.10, prime: 0.06 };
+  }
+
+  const EVEN_COUNT = ALLOC_MAX_N / 2;
+  const ODD_COUNT = Math.ceil(ALLOC_MAX_N / 2);
+  const PRIME_DRAW_COUNT = Math.max(1, primes.length);
+  const MAX_EVEN_LINE_SEGS = EVEN_COUNT * 2 + MAX_LAYERS * 4 + 32;
+  const MAX_ODD_LINE_SEGS = ODD_COUNT * 2 + MAX_LAYERS * 4 + 32;
+  const MAX_PRIME_LINE_SEGS = primes.length * 8 + MAX_LAYERS * 16;
+  const MAX_GUIDE_SEGS = MAX_LAYERS * (12 * 4 + 16) + 80;
+
+  const evenPos = new Float32Array(EVEN_COUNT * 3);
+  const oddPos = new Float32Array(ODD_COUNT * 3);
+  const primePos = new Float32Array(PRIME_DRAW_COUNT * 3);
+  const evenCol = new Float32Array(EVEN_COUNT * 3);
+  const oddCol = new Float32Array(ODD_COUNT * 3);
+  const primeCol = new Float32Array(PRIME_DRAW_COUNT * 3);
+  const evenSize = new Float32Array(EVEN_COUNT);
+  const oddSize = new Float32Array(ODD_COUNT);
+  const primeSize = new Float32Array(PRIME_DRAW_COUNT);
+  const evenLineBuf = new Float32Array(MAX_EVEN_LINE_SEGS * 6);
+  const oddLineBuf = new Float32Array(MAX_ODD_LINE_SEGS * 6);
+  const primeLineBuf = new Float32Array(MAX_PRIME_LINE_SEGS * 6);
+  const pillarLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
+  const guideLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
+  const closureLineBuf = new Float32Array(MAX_LAYERS * 12);
+
+  let evenLineCount = 0;
+  let oddLineCount = 0;
+  let primeLineCount = 0;
+  let pillarLineCount = 0;
+  let guideLineCount = 0;
+  let closureLineCount = 0;
+  let evenDrawCount = 0;
+  let oddDrawCount = 0;
+  let primeDrawCount = 0;
+  let DENSE_NODE = 1;
+  let lineAlpha = 0.62;
+  let primeLineAlpha = 0.22;
+
+  let geomTwist = NaN;
+  let geomPoloidal = NaN;
+  let geomLayers = -1;
+  let geomView = -1;
+  let geomRender = "";
+  let geomSpacing = NaN;
+
+  function hexToRgb01(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  const COL_EVEN = hexToRgb01(EVEN_LINE);
+  const COL_S0 = hexToRgb01(S0_COLOR);
+  const COL_ODD = hexToRgb01(ODD_COLOR);
+  const COL_PRIME_LINE = [226 / 255, 232 / 255, 240 / 255];
+  const COL_GUIDE = [148 / 255, 163 / 255, 184 / 255];
+  const COL_WHITE = [248 / 255, 250 / 255, 252 / 255];
+  const COL_SPOKE = {
+    1: hexToRgb01(SPOKE_COLOR[1]),
+    5: hexToRgb01(SPOKE_COLOR[5]),
+    7: hexToRgb01(SPOKE_COLOR[7]),
+    11: hexToRgb01(SPOKE_COLOR[11])
+  };
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(sh) || "shader");
+    }
+    return sh;
+  }
+
+  function makeProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p) || "program");
+    }
+    return p;
+  }
+
+  const POINT_VS = `
+    attribute vec3 aPos;
+    attribute vec3 aColor;
+    attribute float aSize;
+    uniform vec3 uLook;
+    uniform vec4 uOrient;
+    uniform float uFov;
+    uniform float uCamDist;
+    uniform float uStageScale;
+    uniform float uStageCx;
+    uniform float uStageCy;
+    uniform float uWidth;
+    uniform float uHeight;
+    uniform float uDpr;
+    varying vec3 vColor;
+    vec3 rotateByQuat(vec4 q, vec3 v) {
+      vec3 t = 2.0 * cross(q.xyz, v);
+      return v + q.w * t + cross(q.xyz, t);
+    }
+    void main() {
+      vec3 r = rotateByQuat(uOrient, aPos - uLook);
+      float zCam = r.z + uCamDist;
+      if (zCam < 1.2) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        gl_PointSize = 0.0;
+        vColor = aColor;
+        return;
+      }
+      float depth = uFov / (uFov + zCam);
+      float scale = uStageScale * depth;
+      float px = uStageCx + r.x * scale;
+      float py = uStageCy - r.y * scale;
+      float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
+      gl_Position = vec4((px / uWidth) * 2.0 - 1.0, 1.0 - (py / uHeight) * 2.0, zClip, 1.0);
+      gl_PointSize = max(1.0, aSize * uDpr);
+      vColor = aColor;
+    }
+  `;
+  const POINT_FS = `
+    precision mediump float;
+    varying vec3 vColor;
+    uniform float uAlpha;
+    void main() {
+      vec2 c = gl_PointCoord - vec2(0.5);
+      float d = dot(c, c);
+      if (d > 0.25) discard;
+      float edge = smoothstep(0.25, 0.16, d);
+      gl_FragColor = vec4(vColor, uAlpha * edge);
+    }
+  `;
+  const LINE_VS = `
+    attribute vec3 aPos;
+    uniform vec3 uLook;
+    uniform vec4 uOrient;
+    uniform float uFov;
+    uniform float uCamDist;
+    uniform float uStageScale;
+    uniform float uStageCx;
+    uniform float uStageCy;
+    uniform float uWidth;
+    uniform float uHeight;
+    vec3 rotateByQuat(vec4 q, vec3 v) {
+      vec3 t = 2.0 * cross(q.xyz, v);
+      return v + q.w * t + cross(q.xyz, t);
+    }
+    void main() {
+      vec3 r = rotateByQuat(uOrient, aPos - uLook);
+      float zCam = r.z + uCamDist;
+      float zSafe = max(zCam, 0.001);
+      float depth = uFov / (uFov + zSafe);
+      float scale = uStageScale * depth;
+      float px = uStageCx + r.x * scale;
+      float py = uStageCy - r.y * scale;
+      float ndcX = (px / uWidth) * 2.0 - 1.0;
+      float ndcY = 1.0 - (py / uHeight) * 2.0;
+      float zClip = clamp((zCam - 1.2) / 40000.0, -0.999, 0.999);
+      gl_Position = vec4(ndcX * zSafe, ndcY * zSafe, zClip * zSafe, zSafe);
+      if (zCam < 1.2) gl_Position.z = -zSafe - 0.01;
+    }
+  `;
+  const LINE_FS = `
+    precision mediump float;
+    uniform vec3 uColor;
+    uniform float uAlpha;
+    void main() {
+      gl_FragColor = vec4(uColor, uAlpha);
+    }
+  `;
+
+  const pointProg = gl ? makeProgram(POINT_VS, POINT_FS) : null;
+  const lineProg = gl ? makeProgram(LINE_VS, LINE_FS) : null;
+
+  function loc(prog, name, attrib) {
+    return attrib ? gl.getAttribLocation(prog, name) : gl.getUniformLocation(prog, name);
+  }
+
+  const pointAttr = pointProg ? {
+    pos: loc(pointProg, "aPos", true),
+    color: loc(pointProg, "aColor", true),
+    size: loc(pointProg, "aSize", true)
+  } : null;
+  const pointUni = pointProg ? {
+    look: loc(pointProg, "uLook"),
+    orient: loc(pointProg, "uOrient"),
+    fov: loc(pointProg, "uFov"),
+    cam: loc(pointProg, "uCamDist"),
+    stageScale: loc(pointProg, "uStageScale"),
+    stageCx: loc(pointProg, "uStageCx"),
+    stageCy: loc(pointProg, "uStageCy"),
+    width: loc(pointProg, "uWidth"),
+    height: loc(pointProg, "uHeight"),
+    dpr: loc(pointProg, "uDpr"),
+    alpha: loc(pointProg, "uAlpha")
+  } : null;
+  const lineAttr = lineProg ? { pos: loc(lineProg, "aPos", true) } : null;
+  const lineUni = lineProg ? {
+    look: loc(lineProg, "uLook"),
+    orient: loc(lineProg, "uOrient"),
+    fov: loc(lineProg, "uFov"),
+    cam: loc(lineProg, "uCamDist"),
+    stageScale: loc(lineProg, "uStageScale"),
+    stageCx: loc(lineProg, "uStageCx"),
+    stageCy: loc(lineProg, "uStageCy"),
+    width: loc(lineProg, "uWidth"),
+    height: loc(lineProg, "uHeight"),
+    color: loc(lineProg, "uColor"),
+    alpha: loc(lineProg, "uAlpha")
+  } : null;
+
+  const evenPosBuf = gl ? gl.createBuffer() : null;
+  const oddPosBuf = gl ? gl.createBuffer() : null;
+  const primePosBuf = gl ? gl.createBuffer() : null;
+  const evenColBuf = gl ? gl.createBuffer() : null;
+  const oddColBuf = gl ? gl.createBuffer() : null;
+  const primeColBuf = gl ? gl.createBuffer() : null;
+  const evenSizeBuf = gl ? gl.createBuffer() : null;
+  const oddSizeBuf = gl ? gl.createBuffer() : null;
+  const primeSizeBuf = gl ? gl.createBuffer() : null;
+  const evenLineGL = gl ? gl.createBuffer() : null;
+  const oddLineGL = gl ? gl.createBuffer() : null;
+  const primeLineGL = gl ? gl.createBuffer() : null;
+  const pillarLineGL = gl ? gl.createBuffer() : null;
+  const guideLineGL = gl ? gl.createBuffer() : null;
+  const closureLineGL = gl ? gl.createBuffer() : null;
+
+  const scratchA = new Float32Array(3);
+  const scratchB = new Float32Array(3);
+  let gpuBuffersReady = false;
+
+  function torusShape() {
+    const turns = poloidalStep;
+    const pFull = (poloidalStep - 1) / POLOIDAL_SHAPE_SPAN;
+    const pHold = (POLOIDAL_INVERT_HOLD - 1) / POLOIDAL_SHAPE_SPAN;
+    let p = pFull;
+    if (poloidalStep > POLOIDAL_INVERT_HOLD) {
+      const t = (poloidalStep - POLOIDAL_INVERT_HOLD) / (POLOIDAL_MAX - POLOIDAL_INVERT_HOLD);
+      p = pHold + (POLOIDAL_SHAPE_P_END - pHold) * t;
+    }
+    const rMinor = 46 + (58 - 46) * p;
+    const aspect = 2.55 + (1.06 - 2.55) * p;
+    const rMajor = rMinor * aspect;
+    return { rMinor, rMajor, turns };
+  }
+
+  function layerTwistDeg(localRings) {
+    const span = Math.max(1, localRings);
+    const turns = Math.round((span * twistDeg) / 360);
+    return (turns * 360) / span;
+  }
+
+  function layerMajor(layer) {
+    return torusShape().rMajor + layer * layerSpacing;
+  }
+
+  function writeClosedPoint(layer, n, shellClose, out, oi) {
+    const startN = layerStartN(layer);
+    const endN = layerEndN(layer);
+    const localRings = layerLocalRings(layer);
+    const local = n - startN;
+    const spoke = local <= 0 ? 0 : (n % 12);
+    const ring = local <= 0 ? 0 : Math.ceil(local / 12);
+    const twistEff = layerTwistDeg(localRings);
+    const turns = poloidalStep;
+    const rMajor = layerMajor(layer);
+    const useRing = (n === startN || (n === endN && shellClose)) ? localRings : ring;
+    const useSpoke = (n === startN || (n === endN && shellClose)) ? 0 : spoke;
+    const rad = (useSpoke * 30 + useRing * twistEff) * Math.PI / 180;
+    const x = Math.sin(rad) * RADIUS;
+    const z = Math.cos(rad) * RADIUS;
+    const t = localRings <= 0 ? 0 : useRing / localRings;
+    const tubeR = Math.hypot(x, z);
+    const theta = Math.atan2(x, z);
+    const u = t * TWO_PI;
+    const v = theta + t * TWO_PI * turns;
+    const cx = rMajor + tubeR * Math.cos(v);
+    let px = cx * Math.cos(u);
+    let py = tubeR * Math.sin(v);
+    let pz = cx * Math.sin(u);
+    if (n === endN && !shellClose) {
+      px = 0;
+      py = 0;
+      pz = 0;
+    }
+    out[oi] = px;
+    out[oi + 1] = py;
+    out[oi + 2] = pz;
+  }
+
+  function pointOf(layer, n, shellClose) {
+    writeClosedPoint(layer, n, shellClose, scratchA, 0);
+    return { x: scratchA[0], y: scratchA[1], z: scratchA[2] };
+  }
+
+  function pushSegXYZ(buf, count, maxSegs, ax, ay, az, bx, by, bz) {
+    if (count >= maxSegs) return count;
+    const o = count * 6;
+    buf[o] = ax; buf[o + 1] = ay; buf[o + 2] = az;
+    buf[o + 3] = bx; buf[o + 4] = by; buf[o + 5] = bz;
+    return count + 1;
+  }
+
+  function uploadDynamic(buf, data, floatCount) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    if (!gpuBuffersReady) gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    if (floatCount > 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, floatCount));
+  }
+
+  function rebuildGpuGeometry() {
+    const dens = densityForLayers(layerCount);
+    DENSE_NODE = dens.node;
+    lineAlpha = dens.line;
+    primeLineAlpha = dens.prime;
+
+    evenDrawCount = 0;
+    oddDrawCount = 0;
+    primeDrawCount = 0;
+    evenLineCount = 0;
+    oddLineCount = 0;
+    primeLineCount = 0;
+    pillarLineCount = 0;
+    guideLineCount = 0;
+    closureLineCount = 0;
+
+    for (let layer = 0; layer < layerCount; layer++) {
+      const startN = layerStartN(layer);
+      const endN = layerEndN(layer);
+      const localRings = layerLocalRings(layer);
+
+      for (let n = startN + 2; n < endN; n += 2) {
+        writeClosedPoint(layer, n, false, evenPos, evenDrawCount * 3);
+        const spoke = n % 12;
+        const col = spoke === 0 ? COL_S0 : COL_EVEN;
+        evenCol[evenDrawCount * 3] = col[0];
+        evenCol[evenDrawCount * 3 + 1] = col[1];
+        evenCol[evenDrawCount * 3 + 2] = col[2];
+        evenSize[evenDrawCount] = (spoke === 0 ? 2.15 : 1.45) * DENSE_NODE * 2.15;
+        evenDrawCount += 1;
+      }
+
+      for (let n = startN + 1; n < endN; n += 2) {
+        writeClosedPoint(layer, n, false, oddPos, oddDrawCount * 3);
+        oddCol[oddDrawCount * 3] = COL_ODD[0];
+        oddCol[oddDrawCount * 3 + 1] = COL_ODD[1];
+        oddCol[oddDrawCount * 3 + 2] = COL_ODD[2];
+        oddSize[oddDrawCount] = 1.45 * DENSE_NODE * 2.15;
+        oddDrawCount += 1;
+      }
+
+      for (let i = 0; i < primes.length; i++) {
+        const pn = primes[i].n;
+        if (pn <= startN) continue;
+        if (pn > layerPrime(layer)) break;
+        if (pn < 5) continue;
+        writeClosedPoint(layer, pn, false, primePos, primeDrawCount * 3);
+        const col = COL_SPOKE[pn % 12] || COL_WHITE;
+        primeCol[primeDrawCount * 3] = col[0];
+        primeCol[primeDrawCount * 3 + 1] = col[1];
+        primeCol[primeDrawCount * 3 + 2] = col[2];
+        primeSize[primeDrawCount] = 2.7 * DENSE_NODE * 2.15;
+        primeDrawCount += 1;
+      }
+
+      if (showLinework() && showShell()) {
+        let firstEven = 0;
+        let prevEven = 0;
+        for (let n = startN + 2; n <= endN; n += 2) {
+          writeClosedPoint(layer, n, n === endN, scratchB, 0);
+          if (!firstEven) {
+            firstEven = n;
+            scratchA[0] = scratchB[0];
+            scratchA[1] = scratchB[1];
+            scratchA[2] = scratchB[2];
+            prevEven = n;
+            continue;
+          }
+          evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          scratchA[0] = scratchB[0];
+          scratchA[1] = scratchB[1];
+          scratchA[2] = scratchB[2];
+          prevEven = n;
+        }
+        if (firstEven && prevEven) {
+          writeClosedPoint(layer, firstEven, false, scratchB, 0);
+          evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        }
+      }
+
+      if (showLinework() && showOdds()) {
+        let firstOdd = 0;
+        let prevOdd = 0;
+        for (let n = startN + 1; n < endN; n += 2) {
+          writeClosedPoint(layer, n, false, scratchB, 0);
+          if (!firstOdd) {
+            firstOdd = n;
+            scratchA[0] = scratchB[0];
+            scratchA[1] = scratchB[1];
+            scratchA[2] = scratchB[2];
+            prevOdd = n;
+            continue;
+          }
+          oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          scratchA[0] = scratchB[0];
+          scratchA[1] = scratchB[1];
+          scratchA[2] = scratchB[2];
+          prevOdd = n;
+        }
+        if (firstOdd && prevOdd) {
+          writeClosedPoint(layer, firstOdd, false, scratchB, 0);
+          oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        }
+      }
+
+      if (showLinework() && showInterior()) {
+        let firstPrime = 0;
+        let lastPrime = 0;
+        for (let i = 0; i < primes.length; i++) {
+          const pn = primes[i].n;
+          if (pn <= startN) continue;
+          if (pn > layerPrime(layer)) break;
+          if (pn < 5) continue;
+          writeClosedPoint(layer, pn, false, scratchB, 0);
+          if (!firstPrime) {
+            firstPrime = pn;
+            scratchA[0] = scratchB[0];
+            scratchA[1] = scratchB[1];
+            scratchA[2] = scratchB[2];
+            lastPrime = pn;
+            continue;
+          }
+          primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          scratchA[0] = scratchB[0];
+          scratchA[1] = scratchB[1];
+          scratchA[2] = scratchB[2];
+          lastPrime = pn;
+        }
+        if (firstPrime && lastPrime) {
+          writeClosedPoint(layer, firstPrime, false, scratchB, 0);
+          primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        }
+
+        const topRingN = endN;
+        for (let i = 0; i < PILLARS.length; i++) {
+          const spoke = PILLARS[i];
+          let prevN = 0;
+          for (let p = 0; p < primes.length; p++) {
+            const pr = primes[p];
+            if (pr.n <= startN) continue;
+            if (pr.n > layerPrime(layer)) break;
+            if (pr.n < 5 || pr.spoke !== spoke) continue;
+            if (prevN) {
+              writeClosedPoint(layer, prevN, false, scratchA, 0);
+              writeClosedPoint(layer, pr.n, false, scratchB, 0);
+              primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+            }
+            prevN = pr.n;
+          }
+          if (prevN) {
+            writeClosedPoint(layer, prevN, false, scratchA, 0);
+            writeClosedPoint(layer, topRingN, true, scratchB, 0);
+            primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          }
+        }
+      }
+
+      if (showLinework() && showInterior() && localRings >= 1) {
+        for (let i = 0; i < PILLARS.length; i++) {
+          const spoke = PILLARS[i];
+          const firstN = startN + spoke;
+          writeClosedPoint(layer, firstN, false, scratchA, 0);
+          writeClosedPoint(layer, endN, true, scratchB, 0);
+          pillarLineCount = pushSegXYZ(pillarLineBuf, pillarLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        }
+      }
+
+      if (showLinework()) {
+        writeClosedPoint(layer, startN + 12, false, scratchA, 0);
+        for (let s = 1; s <= 12; s++) {
+          writeClosedPoint(layer, startN + s, false, scratchB, 0);
+          guideLineCount = pushSegXYZ(guideLineBuf, guideLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          scratchA[0] = scratchB[0];
+          scratchA[1] = scratchB[1];
+          scratchA[2] = scratchB[2];
+        }
+      }
+
+      if (showLinework()) {
+        writeClosedPoint(layer, startN, true, scratchA, 0);
+        writeClosedPoint(layer, endN, false, scratchB, 0);
+        closureLineCount = pushSegXYZ(closureLineBuf, closureLineCount, MAX_LAYERS * 2, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+      }
+    }
+
+    if (!gl) return;
+    if (!gpuBuffersReady) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, evenPos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, oddPos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primePosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, primePos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenColBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, evenCol.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddColBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, oddCol.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primeColBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, primeCol.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenSizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, evenSize.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddSizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, oddSize.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primeSizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, primeSize.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, evenLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, oddLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primeLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, primeLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pillarLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, pillarLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, guideLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, guideLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, closureLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, closureLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gpuBuffersReady = true;
+    }
+    uploadDynamic(evenPosBuf, evenPos, evenDrawCount * 3);
+    uploadDynamic(oddPosBuf, oddPos, oddDrawCount * 3);
+    uploadDynamic(primePosBuf, primePos, Math.max(1, primeDrawCount) * 3);
+    uploadDynamic(evenColBuf, evenCol, evenDrawCount * 3);
+    uploadDynamic(oddColBuf, oddCol, oddDrawCount * 3);
+    uploadDynamic(primeColBuf, primeCol, Math.max(1, primeDrawCount) * 3);
+    uploadDynamic(evenSizeBuf, evenSize, evenDrawCount);
+    uploadDynamic(oddSizeBuf, oddSize, oddDrawCount);
+    uploadDynamic(primeSizeBuf, primeSize, Math.max(1, primeDrawCount));
+    uploadDynamic(evenLineGL, evenLineBuf, evenLineCount * 6);
+    uploadDynamic(oddLineGL, oddLineBuf, oddLineCount * 6);
+    uploadDynamic(primeLineGL, primeLineBuf, primeLineCount * 6);
+    uploadDynamic(pillarLineGL, pillarLineBuf, pillarLineCount * 6);
+    uploadDynamic(guideLineGL, guideLineBuf, guideLineCount * 6);
+    uploadDynamic(closureLineGL, closureLineBuf, closureLineCount * 6);
+  }
+
+  function setCommonUniforms(uni) {
+    gl.uniform3f(uni.look, lookX, lookY, lookZ);
+    gl.uniform4f(uni.orient, orient.x, orient.y, orient.z, orient.w);
+    gl.uniform1f(uni.fov, FOV);
+    gl.uniform1f(uni.cam, cameraDist());
+    gl.uniform1f(uni.stageScale, stageScale);
+    gl.uniform1f(uni.stageCx, stageCx);
+    gl.uniform1f(uni.stageCy, stageCy);
+    gl.uniform1f(uni.width, width);
+    gl.uniform1f(uni.height, height);
+  }
+
+  function drawPoints(posBuf, colBuf, sizeBuf, count, alpha) {
+    if (!gl || count <= 0) return;
+    gl.useProgram(pointProg);
+    setCommonUniforms(pointUni);
+    gl.uniform1f(pointUni.dpr, dpr);
+    gl.uniform1f(pointUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(pointAttr.pos);
+    gl.vertexAttribPointer(pointAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+    gl.enableVertexAttribArray(pointAttr.color);
+    gl.vertexAttribPointer(pointAttr.color, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuf);
+    gl.enableVertexAttribArray(pointAttr.size);
+    gl.vertexAttribPointer(pointAttr.size, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, count);
+  }
+
+  function drawLines(buf, count, color, alpha) {
+    if (!gl || count <= 0) return;
+    gl.useProgram(lineProg);
+    setCommonUniforms(lineUni);
+    gl.uniform3f(lineUni.color, color[0], color[1], color[2]);
+    gl.uniform1f(lineUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(lineAttr.pos);
+    gl.vertexAttribPointer(lineAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.lineWidth(1);
+    gl.drawArrays(gl.LINES, 0, count * 2);
+  }
+
+  function drawGpuScene() {
+    if (!gl) return;
+    const viewMask = (showEvensLayer ? 1 : 0) + (showOddsLayer ? 2 : 0) + (showPrimesLayer ? 4 : 0);
+    const dirty = geomTwist !== twistDeg
+      || geomPoloidal !== poloidalStep
+      || geomLayers !== layerCount
+      || geomView !== viewMask
+      || geomRender !== renderMode
+      || geomSpacing !== layerSpacing;
+    if (dirty) {
+      rebuildGpuGeometry();
+      geomTwist = twistDeg;
+      geomPoloidal = poloidalStep;
+      geomLayers = layerCount;
+      geomView = viewMask;
+      geomRender = renderMode;
+      geomSpacing = layerSpacing;
+    }
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(7 / 255, 11 / 255, 20 / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    if (showLinework()) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.16);
+      drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.12);
+      if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, lineAlpha);
+      if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, lineAlpha);
+      if (showInterior()) drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeLineAlpha);
+      drawLines(closureLineGL, closureLineCount, COL_WHITE, layerCount > 7 ? 0.28 : 0.72);
+      gl.depthMask(true);
+    }
+    if (showDots()) {
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      if (showShell()) drawPoints(evenPosBuf, evenColBuf, evenSizeBuf, evenDrawCount, 0.92);
+      if (showOdds()) drawPoints(oddPosBuf, oddColBuf, oddSizeBuf, oddDrawCount, 0.92);
+      if (showInterior()) drawPoints(primePosBuf, primeColBuf, primeSizeBuf, primeDrawCount, 0.95);
+    }
+    gl.disableVertexAttribArray(pointAttr.pos);
+    gl.disableVertexAttribArray(pointAttr.color);
+    gl.disableVertexAttribArray(pointAttr.size);
+    gl.disableVertexAttribArray(lineAttr.pos);
+  }
+
+  function showDots() {
+    return renderMode === "dots" || renderMode === "both";
+  }
+
+  function showLinework() {
+    return renderMode === "lines" || renderMode === "both";
+  }
+
+  function showInterior() {
+    return showPrimesLayer;
+  }
+  function showShell() {
+    return showEvensLayer;
+  }
+  function showOdds() {
+    return showOddsLayer;
+  }
+
+  function readoutText() {
+    if (layerCount <= 0) return "0 layers";
+    const p = layerPrime(layerCount - 1);
+    const even = p + 1;
+    const idx = primeCountUpTo(p);
+    return layerCount + (layerCount === 1 ? " layer" : " layers") + " · p " + p + " · #" + idx + " · even " + even;
+  }
+
+  const params = new URLSearchParams(location.search);
+
+  function parseStartLayers() {
+    if (params.has("layers")) {
+      const raw = params.get("layers");
+      if (raw === "max") return MAX_LAYERS;
+      const parsed = parseInt(raw, 10);
+      if (Number.isFinite(parsed)) return clamp(parsed, 0, MAX_LAYERS);
+    }
+    return 0;
+  }
+
+  let layerCount = parseStartLayers();
+  let layerSpacing = SPACING_DEFAULT;
+  let twistDeg = 0;
+  let poloidalStep = POLOIDAL_DEFAULT;
+  let renderMode = "both";
+  let showEvensLayer = true;
+  let showOddsLayer = true;
+  let showPrimesLayer = true;
+  let targetZoom = 1;
+  let smoothZoom = 1;
+  let lookX = 0;
+  let lookY = 0;
+  let lookZ = 0;
+  let cameraDragging = false;
+  let orient = quatFromEulerYX(0, -Math.PI / 2);
+  let targetOrient = orient;
+
+  function setZoom(next, snapSmooth) {
+    targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
+    if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function cameraDist() {
+    return CAM_DIST / Math.max(smoothZoom, 0.05);
+  }
+
+  function coreFade() {
+    if (smoothZoom <= 2.1) return 1;
+    if (smoothZoom >= 4.2) return 0;
+    return 1 - (smoothZoom - 2.1) / 2.1;
+  }
+
+  function syncStepper() {
+    primeVal.textContent = readoutText();
+    depthPrev.disabled = layerCount <= 0;
+    depthNext.disabled = layerCount >= MAX_LAYERS;
+    depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
+    depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
+    maxBtn.disabled = layerCount >= MAX_LAYERS;
+    resetBtn.disabled = layerCount <= 0;
+    const badge = document.getElementById("stepBadge");
+    if (badge) {
+      badge.textContent = layerCount <= 0 ? "STRATA" : layerCount + " · " + layerPrime(layerCount - 1);
+    }
+    const polarLegend = document.getElementById("polarLegend");
+    if (polarLegend) {
+      if (layerCount <= 0) {
+        polarLegend.innerHTML = '<i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)';
+      } else {
+        const even = layerEndN(layerCount - 1);
+        const start = layerStartN(layerCount - 1);
+        polarLegend.innerHTML = '<i class="dot" style="background:#f8fafc"></i>Polar Lock ' + even + ' · ' + start + ' (S12)';
+      }
+    }
+  }
+
+  function setLayerCount(next) {
+    layerCount = clamp(next, 0, MAX_LAYERS);
+    geomLayers = -1;
+    syncStepper();
+  }
+
+  function setSpacing(val) {
+    layerSpacing = clamp(Math.round(Number(val) || 0), SPACING_MIN, SPACING_MAX);
+    spacingSlider.value = String(layerSpacing);
+    spacingVal.textContent = String(layerSpacing);
+    geomSpacing = NaN;
+  }
+
+  function resetBuild() {
+    setLayerCount(0);
+  }
+
+  depthPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthPrev.disabled) return;
+    setLayerCount(prevLayerCount(layerCount));
+  });
+
+  depthNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthNext.disabled) return;
+    setLayerCount(nextLayerCount(layerCount));
+  });
+
+  maxBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setLayerCount(MAX_LAYERS);
+  });
+
+  resetBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    resetBuild();
+  });
+
+  spacingSlider.addEventListener("input", (e) => {
+    setSpacing(e.target.value);
+  });
+
+  function roundTwist(val) {
+    return clamp(Math.round(val * 10) / 10, TWIST_MIN, TWIST_MAX);
+  }
+
+  function syncTwistStepper() {
+    twistPrev.disabled = twistDeg <= TWIST_MIN;
+    twistNext.disabled = twistDeg >= TWIST_MAX;
+    twistPrev.setAttribute("aria-disabled", twistPrev.disabled ? "true" : "false");
+    twistNext.setAttribute("aria-disabled", twistNext.disabled ? "true" : "false");
+  }
+
+  function setTwist(val) {
+    twistDeg = roundTwist(Number(val) || 0);
+    twistSlider.value = String(twistDeg);
+    twistVal.textContent = twistDeg.toFixed(1) + "°";
+    geomTwist = NaN;
+    syncTwistStepper();
+  }
+
+  function nudgeTwist(dir) {
+    if (dir > 0) setTwist(Math.floor(twistDeg) + 1);
+    else setTwist(Math.ceil(twistDeg) - 1);
+  }
+
+  twistSlider.addEventListener("input", (e) => {
+    setTwist(parseFloat(e.target.value));
+  });
+
+  twistPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistPrev.disabled) return;
+    nudgeTwist(-1);
+  });
+
+  twistNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistNext.disabled) return;
+    nudgeTwist(1);
+  });
+
+  setTwist(0);
+
+  function setPoloidal(val) {
+    const parsed = Number(val);
+    let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
+    next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
+    poloidalStep = next;
+    poloidalCount.textContent = poloidalStep + " / " + POLOIDAL_MAX;
+    poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
+    poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
+    poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
+    poloidalNext.setAttribute("aria-disabled", poloidalNext.disabled ? "true" : "false");
+    geomPoloidal = NaN;
+  }
+
+  poloidalPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalPrev.disabled) return;
+    setPoloidal(poloidalStep - 1);
+  });
+
+  poloidalNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalNext.disabled) return;
+    setPoloidal(poloidalStep + 1);
+  });
+
+  setPoloidal(POLOIDAL_DEFAULT);
+
+  function setRenderMode(mode) {
+    renderMode = mode === "dots" || mode === "lines" ? mode : "both";
+    const buttons = renderSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = buttons[i].getAttribute("data-render") === renderMode;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+    geomRender = "";
+  }
+
+  renderSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setRenderMode(btn.getAttribute("data-render"));
+  });
+
+  function syncViewButtons() {
+    const buttons = viewSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const layer = buttons[i].getAttribute("data-layer");
+      const on = layer === "evens" ? showEvensLayer : layer === "odds" ? showOddsLayer : showPrimesLayer;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function setLayers(evens, odds, primesOn) {
+    showEvensLayer = !!evens;
+    showOddsLayer = !!odds;
+    showPrimesLayer = !!primesOn;
+    geomView = -1;
+    syncViewButtons();
+  }
+
+  function setView(mode) {
+    if (mode === "shell" || mode === "evens") setLayers(true, false, false);
+    else if (mode === "odds") setLayers(false, true, false);
+    else if (mode === "interior" || mode === "primes") setLayers(false, false, true);
+    else if (mode === "both") setLayers(true, false, true);
+    else setLayers(true, true, true);
+  }
+
+  function toggleLayer(layer) {
+    if (layer === "evens") showEvensLayer = !showEvensLayer;
+    else if (layer === "odds") showOddsLayer = !showOddsLayer;
+    else if (layer === "primes") showPrimesLayer = !showPrimesLayer;
+    geomView = -1;
+    syncViewButtons();
+  }
+
+  viewSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    toggleLayer(btn.getAttribute("data-layer"));
+  });
+
+  syncViewButtons();
+  if (params.has("spacing")) setSpacing(params.get("spacing"));
+  else setSpacing(SPACING_DEFAULT);
+  if (params.get("view")) setView(params.get("view"));
+  if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
+  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
+  if (params.get("render")) setRenderMode(params.get("render"));
+  syncStepper();
+
+  function isInteractiveControl(target) {
+    return !!(target && target.closest && target.closest("a, button, input, label, .card, .gallery-back"));
+  }
+
+  const pointers = new Map();
+  let lastX = 0, lastY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function pointerDistance() {
+    if (pointers.size < 2) return 0;
+    const pts = Array.from(pointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function applyOrbit(dx, dy) {
+    const qYaw = quatFromAxisAngle(0, 1, 0, dx * DRAG_SENS);
+    const qPitch = quatFromAxisAngle(1, 0, 0, dy * DRAG_SENS);
+    orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
+    targetOrient = orient;
+  }
+
+  function orientStraightDown() {
+    lookX = 0;
+    lookY = 0;
+    lookZ = 0;
+    const q = quatFromEulerYX(0, -Math.PI / 2);
+    orient = q;
+    targetOrient = q;
+    cameraDragging = false;
+  }
+
+  tapCenterBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  tapCenterBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    orientStraightDown();
+  });
+  orientStraightDown();
+  window.addEventListener("pageshow", orientStraightDown);
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.target !== canvas || isInteractiveControl(e.target)) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cameraDragging = true;
+    if (pointers.size >= 2) {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    } else {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      const dist = pointerDistance();
+      if (pinchStartDist > 8 && dist > 0) {
+        const ratio = dist / pinchStartDist;
+        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+      }
+      return;
+    }
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (dx === 0 && dy === 0) return;
+    applyOrbit(dx, dy);
+  });
+
+  function releasePointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+      pinchStartDist = 0;
+    } else if (pointers.size === 0) {
+      cameraDragging = false;
+      pinchStartDist = 0;
+    } else {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    }
+  }
+
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+
+  function preventBrowserGesture(e) {
+    if (isInteractiveControl(e.target)) return;
+    e.preventDefault();
+  }
+  canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0018);
+    setZoom(targetZoom * factor, false);
+  }, { passive: false });
+
+  let stageCx = 0, stageCy = 0, stageScale = 1;
+
+  function viewXYZ(x, y, z) {
+    return rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
+  }
+
+  function projectView(r) {
+    const zCam = r.z + cameraDist();
+    const depth = FOV / (FOV + Math.max(zCam, NEAR_PLANE));
+    const scale = stageScale * depth;
+    return {
+      px: stageCx + r.x * scale,
+      py: stageCy - r.y * scale,
+      z: r.z,
+      scale,
+      zCam,
+      visible: zCam >= NEAR_PLANE
+    };
+  }
+
+  function project3D(x, y, z) {
+    return projectView(viewXYZ(x, y, z));
+  }
+
+  function drawPolarLockLabel(text, px, py) {
+    ctx.font = "700 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const tw = ctx.measureText(text).width;
+    const padX = 4;
+    const padY = 2;
+    ctx.fillStyle = "rgba(7, 11, 20, 0.90)";
+    ctx.fillRect(px - tw * 0.5 - padX, py - padY, tw + padX * 2, 14);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = "#070b14";
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(text, px, py);
+  }
+
+  function drawPolarLockNode(xyz, label, locked) {
+    const fade = coreFade();
+    if (fade <= 0.02) return;
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * fade;
+    const r = locked
+      ? clamp(8.2 * DENSE_NODE * Math.min(p.scale, 1.4), 2.4, 5.2)
+      : clamp(4.6 * DENSE_NODE * Math.min(p.scale, 1.25), 1.4, 3.2);
+    if (locked) {
+      const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
+      glow.addColorStop(0, "rgba(255,255,255,0.95)");
+      glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = locked ? "#ffffff" : "#e2e8f0";
+    ctx.fill();
+    ctx.lineWidth = locked ? 1.85 : 0.8;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    if (label) drawPolarLockLabel(label, p.px, p.py + r + 3);
+    ctx.globalAlpha = prevAlpha;
+  }
+
+  function drawClosedStartNode(layer, label) {
+    const fade = coreFade();
+    if (fade <= 0.02) return;
+    const xyz = pointOf(layer, layerStartN(layer), true);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * fade;
+    const dense = layerCount > 7;
+    const base = (dense ? 2.15 : 2.85) * DENSE_NODE;
+    const r = clamp(base * Math.min(p.scale, 1.25), 0.7, dense ? 2.0 : 2.4);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = S0_COLOR;
+    ctx.fill();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    if (label) {
+      let dx = p.px - stageCx;
+      let dy = p.py - stageCy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1e-3) {
+        dx = 1;
+        dy = -1;
+      } else {
+        dx /= dist;
+        dy /= dist;
+      }
+      const x2 = p.px + dx * (r + 14);
+      const y2 = p.py + dy * (r + 14);
+      ctx.beginPath();
+      ctx.moveTo(p.px + dx * (r + 1.5), p.py + dy * (r + 1.5));
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      ctx.font = "600 10px sans-serif";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x2 + dx * 6, y2 + dy * 6);
+    }
+    ctx.globalAlpha = prevAlpha;
+  }
+
+  function drawPolarLockNodes() {
+    if (layerCount <= 0) return;
+    for (let layer = 0; layer < layerCount; layer++) {
+      const outer = layer === layerCount - 1;
+      drawClosedStartNode(layer, outer ? String(layerStartN(layer)) : "");
+    }
+    const outer = layerCount - 1;
+    drawPolarLockNode(pointOf(outer, layerEndN(outer), false), String(layerEndN(outer)), true);
+  }
+
+  function measureBounds() {
+    if (layerCount <= 0) {
+      return { ex: RADIUS * 4, ey: RADIUS * 4, ez: RADIUS * 4 };
+    }
+    const outer = layerCount - 1;
+    const r = layerMajor(outer) + RADIUS;
+    const d = Math.max(RADIUS * 2.4, r * 2);
+    return {
+      ex: d,
+      ey: d,
+      ez: d
+    };
+  }
+
+  window.__UCM = {
+    getState() {
+      const outer = Math.max(0, layerCount - 1);
+      const p = layerCount > 0 ? layerPrime(outer) : 0;
+      const start = layerCount > 0 ? pointOf(outer, layerStartN(outer), true) : { x: 0, y: 0, z: 0 };
+      const close = layerCount > 0 ? pointOf(outer, layerEndN(outer), false) : { x: 0, y: 0, z: 0 };
+      return {
+        layers: layerCount,
+        maxLayers: MAX_LAYERS,
+        spacing: layerSpacing,
+        closurePrime: p,
+        closureCount: p ? primeCountUpTo(p) : 0,
+        closingEven: p ? p + 1 : 0,
+        twistDeg,
+        poloidal: poloidalStep,
+        renderMode,
+        showEvens: showEvensLayer,
+        showOdds: showOddsLayer,
+        showPrimes: showPrimesLayer,
+        zoom: smoothZoom,
+        readout: primeVal.textContent,
+        startNode: start,
+        closureNode: close,
+        evenDrawCount,
+        oddDrawCount,
+        primeDrawCount
+      };
+    },
+    setLayerCount,
+    setSpacing,
+    resetBuild,
+    setZoom,
+    setView,
+    setLayers,
+    setRenderMode,
+    setPoloidal,
+    setTwist
+  };
+
+  let lastTime = performance.now();
+
+  function frame(now) {
+    const rawDt = (now - lastTime) * 0.001;
+    lastTime = now;
+    const dt = Math.min(rawDt, 0.05);
+    const lerpK = 1 - Math.exp(-14 * dt);
+
+    smoothZoom += (targetZoom - smoothZoom) * lerpK;
+    if (!cameraDragging) {
+      orient = quatSlerp(orient, targetOrient, lerpK);
+    }
+
+    primeVal.textContent = readoutText();
+
+    ctx.clearRect(0, 0, width, height);
+
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    stageCx = width * 0.5;
+    stageCy = (stageTop + stageBot) * 0.5;
+
+    const focus = { x: 0, y: 0, z: 0 };
+    const lookLerp = smoothZoom > 2.4 ? 1 : lerpK;
+    lookX += (focus.x - lookX) * lookLerp;
+    lookY += (focus.y - lookY) * lookLerp;
+    lookZ += (focus.z - lookZ) * lookLerp;
+
+    const bounds = measureBounds();
+    const availW = Math.max(140, width - 24);
+    const availH = Math.max(140, stageBot - stageTop);
+    const depth = FOV / (FOV + CAM_DIST);
+    const fitH = (availH * 0.72) / Math.max(1, bounds.ey * depth);
+    const fitW = (availW * 0.72) / Math.max(1, Math.max(bounds.ex, bounds.ez) * depth);
+    const targetScale = Math.min(fitH, fitW);
+    stageScale += (targetScale - stageScale) * (stageScale ? lerpK : 1);
+    if (!stageScale) stageScale = targetScale;
+
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    drawGpuScene();
+    drawPolarLockNodes();
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
