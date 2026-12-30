@@ -1048,6 +1048,10 @@
     return !!primeSet[n];
   }
 
+  function oddLineN(n) {
+    return n === 1 || n === 3 || (n > 3 && n % 2 === 1 && !isPrimeN(n));
+  }
+
   function closurePrimeList() {
     const list = [];
     for (let k = 1; ; k++) {
@@ -1429,11 +1433,14 @@
       evenCol[i * 3 + 2] = col[2];
       evenSize[i] = (spoke === 0 ? 2.15 : 1.45) * DENSE_NODE * 2.15;
     }
-    for (let i = 0; i < ODD_COUNT; i++) {
-      oddCol[i * 3] = COL_ODD[0];
-      oddCol[i * 3 + 1] = COL_ODD[1];
-      oddCol[i * 3 + 2] = COL_ODD[2];
-      oddSize[i] = 1.45 * DENSE_NODE * 2.15;
+    let oi = 0;
+    for (let n = 1; n <= ALLOC_MAX_N - 1; n += 2) {
+      if (!oddLineN(n)) continue;
+      oddCol[oi * 3] = COL_ODD[0];
+      oddCol[oi * 3 + 1] = COL_ODD[1];
+      oddCol[oi * 3 + 2] = COL_ODD[2];
+      oddSize[oi] = 1.45 * DENSE_NODE * 2.15;
+      oi += 1;
     }
     let pi = 0;
     for (let i = 0; i < primes.length; i++) {
@@ -1497,11 +1504,14 @@
       evenCol[i * 3 + 1] = rgb[1];
       evenCol[i * 3 + 2] = rgb[2];
     }
-    for (let i = 0; i < ODD_COUNT; i++) {
-      const rgb = paletteRgb((i * 2 + 1) % 12);
-      oddCol[i * 3] = rgb[0];
-      oddCol[i * 3 + 1] = rgb[1];
-      oddCol[i * 3 + 2] = rgb[2];
+    let oi = 0;
+    for (let n = 1; n <= ALLOC_MAX_N - 1; n += 2) {
+      if (!oddLineN(n)) continue;
+      const rgb = paletteRgb(n % 12);
+      oddCol[oi * 3] = rgb[0];
+      oddCol[oi * 3 + 1] = rgb[1];
+      oddCol[oi * 3 + 2] = rgb[2];
+      oi += 1;
     }
     let pi = 0;
     for (let i = 0; i < primes.length; i++) {
@@ -1731,6 +1741,7 @@
 
     oddDrawCount = 0;
     for (let n = 1; n <= oddCeil; n += 2) {
+      if (!oddLineN(n)) continue;
       if (n === 1) copyXYZ(oddPos, oddDrawCount * 3, n1.x, n1.y, n1.z);
       else copyN(oddPos, oddDrawCount * 3, n);
       oddDrawCount += 1;
@@ -1776,6 +1787,7 @@
       let prevN = 1;
       scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
       for (let n = 3; n <= oddCeil; n += 2) {
+        if (!oddLineN(n)) continue;
         copyN(scratchB, 0, n);
         spokeSinkValue = prevN % 12;
         oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
@@ -1785,7 +1797,7 @@
         prevN = n;
       }
       if (morph > 0.55 && oddCeil >= 1) {
-        const lastN = oddCeil % 2 === 1 ? oddCeil : oddCeil - 1;
+        const lastN = prevN;
         if (lastN === 1) {
           scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
         } else copyN(scratchA, 0, lastN);
