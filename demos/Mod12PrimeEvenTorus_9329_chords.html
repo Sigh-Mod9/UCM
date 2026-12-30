@@ -3297,7 +3297,10 @@
     for (let n = 2; n <= evenCeil; n += 2) pingEvenNodes.push(n);
     pingOddNodes = [0];
     const oddCeil = oddCeilingForN(limitN);
-    for (let n = oddCeil; n >= 1; n -= 2) pingOddNodes.push(n);
+    for (let n = oddCeil; n >= 1; n -= 2) {
+      if (n >= 5 && isPrimeN(n)) continue;
+      pingOddNodes.push(n);
+    }
   }
 
   function pingStrandPoint(kind, n) {
@@ -3367,17 +3370,23 @@
     }
     if (kind === 3) {
       if (targetN >= nodes[1]) return { n: nodes[1], a: nodes[1], b: nodes[1], t: 0, index: 1 };
-      for (let i = 1; i < nodes.length - 1; i++) {
-        const hi = nodes[i];
-        const lo = nodes[i + 1];
-        if (targetN <= hi && targetN >= lo) {
-          const span = Math.max(1e-6, hi - lo);
-          return { n: targetN, a: hi, b: lo, t: (hi - targetN) / span, index: i };
-        }
-      }
       const last = nodes[nodes.length - 1];
-      const span = Math.max(1e-6, last);
-      return { n: targetN, a: last, b: 0, t: (last - targetN) / span, index: nodes.length - 1 };
+      if (targetN < last) {
+        const span = Math.max(1e-6, last);
+        return { n: targetN, a: last, b: 0, t: (last - targetN) / span, index: nodes.length - 1 };
+      }
+      let lo = 1;
+      let hi = nodes.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (nodes[mid] >= targetN) lo = mid + 1;
+        else hi = mid;
+      }
+      const i = lo - 1;
+      const hiN = nodes[i];
+      const loN = nodes[i + 1];
+      const span = Math.max(1e-6, hiN - loN);
+      return { n: targetN, a: hiN, b: loN, t: (hiN - targetN) / span, index: i };
     }
     if (targetN >= nodes[nodes.length - 1]) {
       const last = nodes[nodes.length - 1];
