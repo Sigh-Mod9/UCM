@@ -98,6 +98,29 @@
     margin-right: 4px;
   }
 
+  .fly-btn,
+  .fly-move {
+    position: fixed;
+    right: 8px;
+    z-index: 11;
+    pointer-events: auto;
+    min-height: 28px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.82);
+    color: #e2e8f0;
+    font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .fly-btn.active,
+  .fly-move:active {
+    border-color: #38bdf8;
+    color: #e0f2fe;
+  }
+  .fly-move { display: none; }
+  .fly-move.show { display: block; }
   .palette-btn {
     position: fixed;
     left: 8px;
@@ -119,6 +142,7 @@
     gap: 3px;
     align-items: center;
   }
+  .palette-strip[hidden] { display: none; }
   .palette-strip .swatch {
     width: 8px;
     height: 8px;
@@ -684,6 +708,11 @@
       min-height: 36px;
       padding: 8px 11px;
     }
+    .fly-btn,
+    .fly-move {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
   }
 
 </style>
@@ -710,13 +739,15 @@
       <span><i class="dot" style="background:#c4b5fd"></i>Evens</span>
       <span><i class="dot" style="background:#84cc16"></i>Odds</span>
       <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
-      <span id="polarLegend"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
       <span id="paletteStrip" class="palette-strip" hidden></span>
     </div>
   </div>
 </div>
 
 <button type="button" class="palette-btn" id="paletteBtn" aria-label="Cycle color palette">Original</button>
+<button type="button" class="fly-btn" id="flyBtn" aria-pressed="false">Fly</button>
+<button type="button" class="fly-move" id="flyFwdBtn" aria-label="Fly forward">Forward</button>
+<button type="button" class="fly-move" id="flyBackBtn" aria-label="Fly back">Back</button>
 
 <div class="hud-bottom">
   <div class="card">
@@ -1089,14 +1120,12 @@
   const oddLineCol = new Float32Array(MAX_ODD_LINE_SEGS * 6);
   const primeLineCol = new Float32Array(MAX_PRIME_LINE_SEGS * 6);
   const pillarLineCol = new Float32Array(MAX_GUIDE_SEGS * 6);
-  const closureLineBuf = new Float32Array(24);
 
   let evenLineCount = 0;
   let oddLineCount = 0;
   let primeLineCount = 0;
   let pillarLineCount = 0;
   let guideLineCount = 0;
-  let closureLineCount = 0;
   let evenDrawCount = 0;
   let oddDrawCount = 0;
   let primeDrawCount = 0;
@@ -1170,6 +1199,7 @@
     uniform float uWidth;
     uniform float uHeight;
     uniform float uDpr;
+    uniform float uPersp;
     varying vec3 vColor;
     vec3 rotateByQuat(vec4 q, vec3 v) {
       vec3 t = 2.0 * cross(q.xyz, v);
@@ -1184,13 +1214,15 @@
         vColor = aColor;
         return;
       }
-      float depth = uFov / (uFov + zCam);
+      float depth = uPersp > 0.5 ? (uFov / zCam) : (uFov / (uFov + zCam));
       float scale = uStageScale * uZoom * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
       float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
       gl_Position = vec4((px / uWidth) * 2.0 - 1.0, 1.0 - (py / uHeight) * 2.0, zClip, 1.0);
-      gl_PointSize = max(1.0, aSize * uDpr);
+      float psz = aSize * uDpr;
+      if (uPersp > 0.5) psz = min(10.0 * uDpr, psz * max(1.0, depth * 0.35));
+      gl_PointSize = max(1.0, psz);
       vColor = aColor;
     }
   `;
@@ -1218,6 +1250,7 @@
     uniform float uStageCy;
     uniform float uWidth;
     uniform float uHeight;
+    uniform float uPersp;
     vec3 rotateByQuat(vec4 q, vec3 v) {
       vec3 t = 2.0 * cross(q.xyz, v);
       return v + q.w * t + cross(q.xyz, t);
@@ -1226,7 +1259,7 @@
       vec3 r = rotateByQuat(uOrient, aPos - uLook);
       float zCam = r.z + uCamDist;
       float zSafe = max(zCam, 0.001);
-      float depth = uFov / (uFov + zSafe);
+      float depth = uPersp > 0.5 ? (uFov / zSafe) : (uFov / (uFov + zSafe));
       float scale = uStageScale * uZoom * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
@@ -1258,6 +1291,7 @@
     uniform float uStageCy;
     uniform float uWidth;
     uniform float uHeight;
+    uniform float uPersp;
     varying vec3 vColor;
     vec3 rotateByQuat(vec4 q, vec3 v) {
       vec3 t = 2.0 * cross(q.xyz, v);
@@ -1267,7 +1301,7 @@
       vec3 r = rotateByQuat(uOrient, aPos - uLook);
       float zCam = r.z + uCamDist;
       float zSafe = max(zCam, 0.001);
-      float depth = uFov / (uFov + zSafe);
+      float depth = uPersp > 0.5 ? (uFov / zSafe) : (uFov / (uFov + zSafe));
       float scale = uStageScale * uZoom * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
@@ -1313,7 +1347,8 @@
     width: loc(pointProg, "uWidth"),
     height: loc(pointProg, "uHeight"),
     dpr: loc(pointProg, "uDpr"),
-    alpha: loc(pointProg, "uAlpha")
+    alpha: loc(pointProg, "uAlpha"),
+    persp: loc(pointProg, "uPersp")
   } : null;
   const lineAttr = lineProg ? { pos: loc(lineProg, "aPos", true) } : null;
   const lineUni = lineProg ? {
@@ -1328,7 +1363,8 @@
     width: loc(lineProg, "uWidth"),
     height: loc(lineProg, "uHeight"),
     color: loc(lineProg, "uColor"),
-    alpha: loc(lineProg, "uAlpha")
+    alpha: loc(lineProg, "uAlpha"),
+    persp: loc(lineProg, "uPersp")
   } : null;
   const linePalAttr = linePalProg ? {
     pos: loc(linePalProg, "aPos", true),
@@ -1345,7 +1381,8 @@
     stageCy: loc(linePalProg, "uStageCy"),
     width: loc(linePalProg, "uWidth"),
     height: loc(linePalProg, "uHeight"),
-    alpha: loc(linePalProg, "uAlpha")
+    alpha: loc(linePalProg, "uAlpha"),
+    persp: loc(linePalProg, "uPersp")
   } : null;
 
   const evenPosBuf = gl ? gl.createBuffer() : null;
@@ -1362,7 +1399,6 @@
   const primeLineGL = gl ? gl.createBuffer() : null;
   const pillarLineGL = gl ? gl.createBuffer() : null;
   const guideLineGL = gl ? gl.createBuffer() : null;
-  const closureLineGL = gl ? gl.createBuffer() : null;
   const evenLineColGL = gl ? gl.createBuffer() : null;
   const oddLineColGL = gl ? gl.createBuffer() : null;
   const primeLineColGL = gl ? gl.createBuffer() : null;
@@ -1486,11 +1522,10 @@
   function syncPaletteLegend() {
     const legend = document.querySelector(".legend");
     const strip = document.getElementById("paletteStrip");
-    const polar = document.getElementById("polarLegend");
     if (!legend || !strip) return;
     const spans = legend.querySelectorAll("span");
     for (let i = 0; i < spans.length; i++) {
-      if (spans[i].id !== "polarLegend") spans[i].style.display = paletteIndex > 0 ? "none" : "";
+      if (spans[i].id !== "paletteStrip") spans[i].style.display = paletteIndex > 0 ? "none" : "";
     }
     strip.hidden = paletteIndex <= 0;
     if (paletteIndex > 0) {
@@ -1502,7 +1537,6 @@
       }
       strip.innerHTML = html;
     }
-    if (polar) polar.style.display = "";
   }
 
   function setPalette(next) {
@@ -1853,13 +1887,6 @@
       }
     }
 
-    closureLineCount = 0;
-    if (showLinework() && wholeK >= MAX_N && morph > 1e-5) {
-      copyN(scratchA, 0, 0);
-      copyN(scratchB, 0, MAX_EVEN_N);
-      closureLineCount = pushSegXYZ(closureLineBuf, closureLineCount, 4, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
-    }
-
     if (!gl) return;
     if (!gpuBuffersReady) {
       gl.bindBuffer(gl.ARRAY_BUFFER, evenPosBuf);
@@ -1878,8 +1905,6 @@
       gl.bufferData(gl.ARRAY_BUFFER, pillarLineBuf.byteLength, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, guideLineGL);
       gl.bufferData(gl.ARRAY_BUFFER, guideLineBuf.byteLength, gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, closureLineGL);
-      gl.bufferData(gl.ARRAY_BUFFER, closureLineBuf.byteLength, gl.DYNAMIC_DRAW);
       gpuBuffersReady = true;
     }
     uploadDynamic(evenPosBuf, evenPos, evenDrawCount * 3);
@@ -1890,7 +1915,6 @@
     uploadDynamic(primeLineGL, primeLineBuf, primeLineCount * 6);
     uploadDynamic(pillarLineGL, pillarLineBuf, pillarLineCount * 6);
     uploadDynamic(guideLineGL, guideLineBuf, guideLineCount * 6);
-    uploadDynamic(closureLineGL, closureLineBuf, closureLineCount * 6);
     uploadPaletteLineColors();
   }
 
@@ -1900,7 +1924,8 @@
     gl.uniform1f(uni.fov, FOV);
     gl.uniform1f(uni.cam, cameraDist());
     gl.uniform1f(uni.stageScale, stageScale);
-    gl.uniform1f(uni.zoom, smoothZoom);
+    gl.uniform1f(uni.zoom, flyMode ? flyZoom : smoothZoom);
+    gl.uniform1f(uni.persp, flyMode ? 1 : 0);
     gl.uniform1f(uni.stageCx, stageCx);
     gl.uniform1f(uni.stageCy, stageCy);
     gl.uniform1f(uni.width, width);
@@ -2015,7 +2040,6 @@
           drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeAlpha);
         }
       }
-      drawLines(closureLineGL, closureLineCount, COL_WHITE, 0.92);
       gl.depthMask(true);
     }
     if (showDots()) {
@@ -2153,9 +2177,19 @@
   let lookX = 0;
   let lookY = 0;
   let lookZ = 0;
+  let flyMode = false;
+  let flyZoom = 1;
+  let flyHold = 0;
+  let flyHoldT = 0;
+  let orbitLookX = 0;
+  let orbitLookY = 0;
+  let orbitLookZ = 0;
+  let orbitZoom = 1;
+  const flyKeys = { f: 0, b: 0, l: 0, r: 0, u: 0, d: 0 };
   let cameraDragging = false;
   let orient = quatFromEulerYX(0, -Math.PI / 2);
   let targetOrient = orient;
+  let orbitOrient = orient;
 
   let torusClosed = false;
   let torusMorph = 0;
@@ -2196,12 +2230,14 @@
   }
 
   function cameraDist() {
+    if (flyMode) return 0;
     return CAM_DIST / Math.max(smoothZoom, 0.05);
   }
 
   function zoomFocus() {
     if (torusMorph > 0.15) return { x: 0, y: 0, z: 0 };
-    return node0Point();
+    const b = measureBounds(morphTopRing);
+    return { x: b.cx, y: b.cy, z: b.cz };
   }
 
   function coreFade() {
@@ -2612,6 +2648,7 @@
     applyPrime(0, true);
     setPingSpeedIndex(2);
     setPalette(0);
+    restoreFraming();
     syncMergeButton();
   }
 
@@ -2865,6 +2902,115 @@
   let lastX = 0, lastY = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  let pinchMidX = 0;
+  let pinchMidY = 0;
+  let panDrag = false;
+  let userPanned = false;
+
+  function canPanLadder() {
+    return torusMorph <= 0.15;
+  }
+
+  function pointerMid() {
+    const pts = Array.from(pointers.values());
+    return { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+  }
+
+  function applyPan(dx, dy) {
+    const cam = cameraDist();
+    const depth = FOV / (FOV + cam);
+    const scale = Math.max(stageScale * smoothZoom * depth, 1e-6);
+    const inv = { x: -orient.x, y: -orient.y, z: -orient.z, w: orient.w };
+    const w = rotateByQuat(inv, -dx / scale, dy / scale, 0);
+    lookX += w.x;
+    lookY += w.y;
+    lookZ += w.z;
+    userPanned = true;
+  }
+
+  function setFlyUi(on) {
+    const flyBtn = document.getElementById("flyBtn");
+    const fwd = document.getElementById("flyFwdBtn");
+    const back = document.getElementById("flyBackBtn");
+    flyBtn.classList.toggle("active", on);
+    flyBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    fwd.classList.toggle("show", on);
+    back.classList.toggle("show", on);
+  }
+
+  function enterFly() {
+    if (flyMode) return;
+    orbitLookX = lookX;
+    orbitLookY = lookY;
+    orbitLookZ = lookZ;
+    orbitZoom = targetZoom;
+    orbitOrient = orient;
+    const dist = CAM_DIST / Math.max(smoothZoom, 0.05);
+    const inv = { x: -orient.x, y: -orient.y, z: -orient.z, w: orient.w };
+    const back = rotateByQuat(inv, 0, 0, -dist);
+    lookX += back.x;
+    lookY += back.y;
+    lookZ += back.z;
+    flyZoom = smoothZoom * dist / (FOV + dist);
+    flyMode = true;
+    flyHold = 0;
+    flyHoldT = 0;
+    setFlyUi(true);
+  }
+
+  function exitFly(resetView) {
+    if (!flyMode && !resetView) return;
+    flyMode = false;
+    flyHold = 0;
+    flyHoldT = 0;
+    flyKeys.f = 0;
+    flyKeys.b = 0;
+    flyKeys.l = 0;
+    flyKeys.r = 0;
+    flyKeys.u = 0;
+    flyKeys.d = 0;
+    setFlyUi(false);
+    if (resetView) {
+      orientStraightDown();
+      userPanned = false;
+      setZoom(1, true);
+      return;
+    }
+    lookX = orbitLookX;
+    lookY = orbitLookY;
+    lookZ = orbitLookZ;
+    orient = orbitOrient;
+    targetOrient = orbitOrient;
+    setZoom(orbitZoom, true);
+  }
+
+  function restoreFraming() {
+    exitFly(true);
+  }
+
+  function flyBasis() {
+    const inv = { x: -orient.x, y: -orient.y, z: -orient.z, w: orient.w };
+    return {
+      forward: rotateByQuat(inv, 0, 0, 1),
+      right: rotateByQuat(inv, 1, 0, 0),
+      up: rotateByQuat(inv, 0, 1, 0)
+    };
+  }
+
+  function stepFly(dt) {
+    if (!flyMode) return;
+    if (flyHold) flyHoldT += dt;
+    else flyHoldT = 0;
+    const ramp = 1 + flyHoldT * 1.6;
+    const speed = Math.max(36, morphHeight * 0.42) * ramp;
+    const basis = flyBasis();
+    const mz = flyHold + flyKeys.f - flyKeys.b;
+    const mx = flyKeys.r - flyKeys.l;
+    const my = flyKeys.u - flyKeys.d;
+    lookX += (basis.forward.x * mz + basis.right.x * mx + basis.up.x * my) * speed * dt;
+    lookY += (basis.forward.y * mz + basis.right.y * mx + basis.up.y * my) * speed * dt;
+    lookZ += (basis.forward.z * mz + basis.right.z * mx + basis.up.z * my) * speed * dt;
+  }
 
   function pointerDistance() {
     if (pointers.size < 2) return 0;
@@ -2895,7 +3041,7 @@
   tapCenterBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    orientStraightDown();
+    restoreFraming();
   });
   orientStraightDown();
   window.addEventListener("pageshow", orientStraightDown);
@@ -2906,9 +3052,13 @@
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     cameraDragging = true;
+    panDrag = e.button === 2 || e.shiftKey;
     if (pointers.size >= 2) {
       pinchStartDist = pointerDistance();
       pinchStartZoom = targetZoom;
+      const mid = pointerMid();
+      pinchMidX = mid.x;
+      pinchMidY = mid.y;
     } else {
       lastX = e.clientX;
       lastY = e.clientY;
@@ -2920,14 +3070,24 @@
     e.preventDefault();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+    if (flyMode) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (pointers.size === 1 && (dx !== 0 || dy !== 0)) applyOrbit(dx, dy);
+      return;
+    }
+
     if (pointers.size >= 2) {
+      const mid = pointerMid();
+      if (canPanLadder()) applyPan(mid.x - pinchMidX, mid.y - pinchMidY);
+      pinchMidX = mid.x;
+      pinchMidY = mid.y;
       const dist = pointerDistance();
       if (pinchStartDist > 8 && dist > 0) {
         const ratio = dist / pinchStartDist;
-        const pts = Array.from(pointers.values());
-        const mx = (pts[0].x + pts[1].x) * 0.5;
-        const my = (pts[0].y + pts[1].y) * 0.5;
-        zoomToward(mx, my, pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+        zoomToward(mid.x, mid.y, pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
       }
       return;
     }
@@ -2937,7 +3097,8 @@
     lastX = e.clientX;
     lastY = e.clientY;
     if (dx === 0 && dy === 0) return;
-    applyOrbit(dx, dy);
+    if (panDrag && canPanLadder()) applyPan(dx, dy);
+    else applyOrbit(dx, dy);
   });
 
   function releasePointer(e) {
@@ -2950,10 +3111,14 @@
       pinchStartDist = 0;
     } else if (pointers.size === 0) {
       cameraDragging = false;
+      panDrag = false;
       pinchStartDist = 0;
     } else {
       pinchStartDist = pointerDistance();
       pinchStartZoom = targetZoom;
+      const mid = pointerMid();
+      pinchMidX = mid.x;
+      pinchMidY = mid.y;
     }
   }
 
@@ -2967,11 +3132,84 @@
   canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
   canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
   canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+  });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
+    if (flyMode) {
+      const basis = flyBasis();
+      const step = Math.max(8, morphHeight * 0.04) * (e.deltaY > 0 ? -1 : 1);
+      lookX += basis.forward.x * step;
+      lookY += basis.forward.y * step;
+      lookZ += basis.forward.z * step;
+      return;
+    }
     const factor = Math.exp(-e.deltaY * 0.0018);
     zoomToward(e.clientX, e.clientY, targetZoom * factor, false);
   }, { passive: false });
+
+  const flyBtn = document.getElementById("flyBtn");
+  const flyFwdBtn = document.getElementById("flyFwdBtn");
+  const flyBackBtn = document.getElementById("flyBackBtn");
+  flyBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (flyMode) exitFly(false);
+    else enterFly();
+  });
+  function bindFlyHold(btn, dir) {
+    const start = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      flyHold = dir;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    };
+    const stop = (e) => {
+      e.stopPropagation();
+      if (flyHold === dir) flyHold = 0;
+    };
+    btn.addEventListener("pointerdown", start);
+    btn.addEventListener("pointerup", stop);
+    btn.addEventListener("pointercancel", stop);
+    btn.addEventListener("lostpointercapture", stop);
+    btn.addEventListener("touchstart", start, { passive: false });
+    btn.addEventListener("touchend", stop);
+    btn.addEventListener("touchcancel", stop);
+  }
+  bindFlyHold(flyFwdBtn, 1);
+  bindFlyHold(flyBackBtn, -1);
+
+  function flyKeySlot(key) {
+    if (key === "w" || key === "W" || key === "ArrowUp") return "f";
+    if (key === "s" || key === "S" || key === "ArrowDown") return "b";
+    if (key === "a" || key === "A" || key === "ArrowLeft") return "l";
+    if (key === "d" || key === "D" || key === "ArrowRight") return "r";
+    if (key === "e" || key === "E") return "u";
+    if (key === "q" || key === "Q") return "d";
+    return "";
+  }
+  function clearFlyKeys() {
+    flyKeys.f = 0;
+    flyKeys.b = 0;
+    flyKeys.l = 0;
+    flyKeys.r = 0;
+    flyKeys.u = 0;
+    flyKeys.d = 0;
+  }
+  window.addEventListener("keydown", (e) => {
+    if (!flyMode) return;
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    const slot = flyKeySlot(e.key);
+    if (!slot) return;
+    e.preventDefault();
+    flyKeys[slot] = 1;
+  });
+  window.addEventListener("keyup", (e) => {
+    const slot = flyKeySlot(e.key);
+    if (!slot) return;
+    flyKeys[slot] = 0;
+  });
+  window.addEventListener("blur", clearFlyKeys);
 
   let stageCx = 0, stageCy = 0, stageScale = 1;
 
@@ -2981,8 +3219,10 @@
 
   function projectView(r) {
     const zCam = r.z + cameraDist();
-    const depth = FOV / (FOV + Math.max(zCam, NEAR_PLANE));
-    const scale = stageScale * smoothZoom * depth;
+    const depth = flyMode
+      ? FOV / Math.max(zCam, NEAR_PLANE)
+      : FOV / (FOV + Math.max(zCam, NEAR_PLANE));
+    const scale = stageScale * (flyMode ? flyZoom : smoothZoom) * depth;
     return {
       px: stageCx + r.x * scale,
       py: stageCy - r.y * scale,
@@ -3309,7 +3549,7 @@
     ctx.lineWidth = locked ? 1.85 : 0.8;
     ctx.strokeStyle = "#070b14";
     ctx.stroke();
-    drawPolarLockLabel(label, p.px, p.py + r + 3);
+    if (!locked && label === "0") drawPolarLockLabel(label, p.px, p.py + r + 3);
     ctx.globalAlpha = prevAlpha;
   }
 
@@ -3362,7 +3602,7 @@
   function drawPolarLockNodes() {
     if (torusMorph >= 0.45) {
       const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
-      drawPolarLockNode(evenPoint(closureEven), String(MAX_EVEN_N), true);
+      drawPolarLockNode(evenPoint(closureEven), "", true);
       drawClosedZeroNode();
     } else {
       drawPolarLockNode(node0Point(), "0", false);
@@ -3643,14 +3883,6 @@
     }
   }
 
-  function drawClosureLink(wholeK) {
-    if (!showLinework() || wholeK < MAX_N || torusMorph <= 1e-5) return;
-    const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
-    ctx.lineWidth = 1.7;
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
-    strokeMapped(node0Point(), evenPoint(closureEven), pathSteps(2));
-  }
-
   function selectedNodePoint(n) {
     if (n <= 0) return node0Point();
     if (n === 1) return node1Point();
@@ -3771,11 +4003,13 @@
     ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
     ctx.lineWidth = 1.25;
     ctx.stroke();
-    ctx.font = "700 11px sans-serif";
-    ctx.fillStyle = "#f8fafc";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(String(shownN), p.px, p.py - r - 5);
+    if (!(shownN === MAX_EVEN_N && torusMorph > 1e-5)) {
+      ctx.font = "700 11px sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(String(shownN), p.px, p.py - r - 5);
+    }
   }
 
   function primeLineNodes(endN) {
@@ -3861,6 +4095,10 @@
         twistDeg,
         zoom: smoothZoom,
         targetZoom,
+        flyMode,
+        lookX,
+        lookY,
+        lookZ,
         camDist: cameraDist(),
         coreFade: coreFade(),
         effectiveTwistDeg: effectiveTwistDeg(),
@@ -3920,6 +4158,11 @@
     setPingPlaying,
     setPingSpeedIndex,
     setPalette,
+    setFly(on) {
+      if (on) enterFly();
+      else exitFly(false);
+      return flyMode;
+    },
     setPingPhase(phase) {
       pingPhase = Math.max(0, Number(phase) || 0);
       pingElapsed = pingPhase * PING_ROUND_MS;
@@ -4003,18 +4246,16 @@
     if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
     syncMergeButton();
 
-    const polarLegend = document.getElementById("polarLegend");
-    if (polarLegend) {
-      polarLegend.innerHTML = torusMorph >= 0.45
-        ? '<i class="dot" style="background:#f8fafc"></i>Polar Lock ' + MAX_EVEN_N + ' · 0 (S12)'
-        : '<i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)';
-    }
-
     ctx.clearRect(0, 0, width, height);
 
     const topHud = document.querySelector(".hud-top").getBoundingClientRect();
     const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
     paletteBtn.style.bottom = Math.max(8, height - botHud.top + 8) + "px";
+    const flyBottom = Math.max(8, height - botHud.top + 8);
+    document.getElementById("flyBtn").style.bottom = flyBottom + "px";
+    document.getElementById("flyBackBtn").style.bottom = (flyBottom + 34) + "px";
+    document.getElementById("flyFwdBtn").style.bottom = (flyBottom + 68) + "px";
+    stepFly(Math.min(rawDt, 0.05));
     const stageTop = Math.max(8, topHud.bottom + 8);
     const stageBot = Math.min(height - 8, botHud.top - 8);
     stageCx = width * 0.5;
@@ -4032,7 +4273,13 @@
 
     const bounds = measureBounds(topRing);
     const focus = zoomFocus();
-    if (targetZoom <= 1.05 && smoothZoom <= 1.2) {
+    if (!flyMode && torusMorph > 0.15 && torusTo === 1 && torusAnimElapsed < TORUS_DUR) {
+      lookX += (0 - lookX) * lerpK;
+      lookY += (0 - lookY) * lerpK;
+      lookZ += (0 - lookZ) * lerpK;
+      targetZoom += (1 - targetZoom) * lerpK;
+      userPanned = false;
+    } else if (!flyMode && !userPanned && targetZoom <= 1.05 && smoothZoom <= 1.2) {
       lookX += (focus.x - lookX) * lerpK;
       lookY += (focus.y - lookY) * lerpK;
       lookZ += (focus.z - lookZ) * lerpK;
@@ -4082,7 +4329,7 @@
 
     if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
       const lastEven = evenNodes[evenCeil / 2 - 1];
-      if (lastEven && lastEven.spoke === 0) {
+      if (lastEven && lastEven.spoke === 0 && !(lastEven.n === MAX_EVEN_N && torusMorph > 1e-5)) {
         const xyz = evenPoint(lastEven);
         const pr = project3D(xyz.x, xyz.y, xyz.z);
         ctx.font = "700 10px sans-serif";
@@ -4093,7 +4340,6 @@
       }
     }
 
-    drawClosureLink(wholeK);
     drawPolarLockNodes();
     if (pingPlaying) {
       pingPhase += rawDt * 1000 * pingSpeed / PING_ROUND_MS;
