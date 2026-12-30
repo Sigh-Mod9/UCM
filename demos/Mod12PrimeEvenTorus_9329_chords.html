@@ -192,6 +192,30 @@
     border-color: rgba(245, 176, 65, 0.45);
     color: #f5b041;
   }
+  button.ping-btn {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.92);
+    color: #7dd3fc;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    width: 100%;
+  }
+  button.ping-btn:hover,
+  button.ping-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    outline: none;
+  }
+  button.ping-btn.active {
+    border-color: #f8fafc;
+    color: #f8fafc;
+    background: rgba(56, 189, 248, 0.22);
+  }
   .closure-actions .stepper {
     min-height: 46px;
   }
@@ -419,6 +443,7 @@
     button.closure-btn,
     button.max-btn,
     button.reset-btn,
+    button.ping-btn,
     .closure-actions .hud-btn,
     .closure-actions .merge-btn,
     .closure-actions .stepper {
@@ -597,6 +622,17 @@
       </div>
       <button type="button" class="reset-btn" id="resetBtn">Reset</button>
     </div>
+    <div class="closure-actions">
+      <div class="stepper" id="strandStepper" role="group" aria-label="Strand">
+        <button type="button" class="step-btn" id="strandPrev" aria-label="Previous strand">‹</button>
+        <div class="step-readout" id="strandReadout" aria-live="polite">
+          <span class="step-kicker">Strand</span>
+          <span class="step-count" id="strandVal">S1</span>
+        </div>
+        <button type="button" class="step-btn" id="strandNext" aria-label="Next strand">›</button>
+      </div>
+      <button type="button" class="ping-btn" id="pingBtn" aria-pressed="false">Play</button>
+    </div>
   </div>
 </div>
 
@@ -664,6 +700,10 @@
   const poloidalPrev = document.getElementById("poloidalPrev");
   const poloidalNext = document.getElementById("poloidalNext");
   const poloidalCount = document.getElementById("poloidalCount");
+  const strandPrev = document.getElementById("strandPrev");
+  const strandNext = document.getElementById("strandNext");
+  const strandVal = document.getElementById("strandVal");
+  const pingBtn = document.getElementById("pingBtn");
   const renderSeg = document.getElementById("renderSeg");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
@@ -1697,6 +1737,11 @@
   let smoothK = targetK;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
+  let strandPick = 1;
+  let pingPlaying = false;
+  let pingElapsed = 0;
+  const PING_ROUND_MS = 3600;
+  const PING_FADE_MS = 140;
   let renderMode = "both";
   let showEvensLayer = true;
   let showOddsLayer = true;
@@ -2257,6 +2302,44 @@
     if (poloidalNext.disabled) return;
     setPoloidal(poloidalStep + 1);
   });
+
+  function syncStrandUi() {
+    strandVal.textContent = strandPick === 0 ? "All" : "S" + strandPick;
+  }
+
+  function setStrandPick(next) {
+    strandPick = next;
+    syncStrandUi();
+    if (pingPlaying) pingElapsed = 0;
+  }
+
+  function stepStrand(dir) {
+    if (strandPick === 0) setStrandPick(dir > 0 ? 1 : 12);
+    else if (dir > 0) setStrandPick(strandPick >= 12 ? 0 : strandPick + 1);
+    else setStrandPick(strandPick <= 1 ? 0 : strandPick - 1);
+  }
+
+  function setPingPlaying(on) {
+    pingPlaying = !!on;
+    if (!pingPlaying) pingElapsed = 0;
+    pingBtn.textContent = pingPlaying ? "Stop" : "Play";
+    pingBtn.classList.toggle("active", pingPlaying);
+    pingBtn.setAttribute("aria-pressed", pingPlaying ? "true" : "false");
+  }
+
+  strandPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stepStrand(-1);
+  });
+  strandNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stepStrand(1);
+  });
+  pingBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPingPlaying(!pingPlaying);
+  });
+  syncStrandUi();
 
   setPoloidal(POLOIDAL_DEFAULT);
 
@@ -2855,6 +2938,120 @@
     }
   }
 
+  function pingNodePoint(n) {
+    ensurePose();
+    if (n <= 0) return node0Point();
+    if (n === 1) return node1Point();
+    if (n === MAX_EVEN_N) return evenPoint({ n, spoke: 0, ring: ringOf(n) });
+    const i = n * 3;
+    return { x: posAll[i], y: posAll[i + 1], z: posAll[i + 2] };
+  }
+
+  function strandNodeList(spoke, limitN) {
+    const nodes = [0];
+    const start = spoke === 12 ? 12 : spoke;
+    for (let n = start; n <= limitN; n += 12) nodes.push(n);
+    return nodes;
+  }
+
+  function pingHopState(nodes, phase) {
+    const last = nodes.length - 1;
+    if (last <= 0) return { from: 0, to: 0, t: 0, hop: 0, hops: 0, last: 0 };
+    const hops = last * 2;
+    const u = clamp(phase, 0, 0.999999) * hops;
+    const hop = Math.min(hops - 1, Math.floor(u));
+    const t = u - hop;
+    let a;
+    let b;
+    if (hop < last) {
+      a = hop;
+      b = hop + 1;
+    } else {
+      const back = hop - last;
+      a = last - back;
+      b = last - back - 1;
+    }
+    return { from: a, to: b, t, hop: u, hops, last };
+  }
+
+  function pingNodeFlash(index, state) {
+    if (state.hops <= 0) return 1;
+    const outDist = state.hop - index;
+    const backDist = state.hop - (state.hops - index);
+    let dist = Infinity;
+    if (outDist >= 0) dist = Math.min(dist, outDist);
+    if (backDist >= 0) dist = Math.min(dist, backDist);
+    const trail = Math.max(8, state.hops * (PING_FADE_MS / PING_ROUND_MS));
+    if (dist === Infinity || dist > trail) return 0;
+    return 1 - dist / trail;
+  }
+
+  function drawPingGlow(xyz, radius, alpha) {
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * alpha;
+    const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, radius * 3.2);
+    glow.addColorStop(0, "rgba(255,255,255,0.98)");
+    glow.addColorStop(0.28, "rgba(186, 230, 253, 0.72)");
+    glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, radius * 3.2, 0, TWO_PI);
+    ctx.fillStyle = glow;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, radius, 0, TWO_PI);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.globalAlpha = prev;
+  }
+
+  function drawOneStrandPing(spoke, limitN, phase) {
+    const nodes = strandNodeList(spoke, limitN);
+    const state = pingHopState(nodes, phase);
+    for (let i = 0; i < nodes.length; i++) {
+      const flash = pingNodeFlash(i, state);
+      if (flash <= 0.04) continue;
+      const xyz = pingNodePoint(nodes[i]);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (!p.visible) continue;
+      const prev = ctx.globalAlpha;
+      ctx.globalAlpha = prev * (0.28 + flash * 0.72);
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, 3.4 + flash * 3.6, 0, TWO_PI);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.globalAlpha = prev;
+    }
+    const a = pingNodePoint(nodes[state.from]);
+    const b = pingNodePoint(nodes[state.to]);
+    const head = {
+      x: lerp(a.x, b.x, state.t),
+      y: lerp(a.y, b.y, state.t),
+      z: lerp(a.z, b.z, state.t)
+    };
+    const pa = project3D(a.x, a.y, a.z);
+    const pb = project3D(b.x, b.y, b.z);
+    if (pa.visible && pb.visible) {
+      ctx.beginPath();
+      ctx.moveTo(pa.px, pa.py);
+      ctx.lineTo(pb.px, pb.py);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 3.1;
+      ctx.stroke();
+    }
+    drawPingGlow(head, 6.4, 1);
+  }
+
+  function drawStrandPing(limitN) {
+    const phase = (pingElapsed % PING_ROUND_MS) / PING_ROUND_MS;
+    if (strandPick === 0) {
+      for (let s = 1; s <= 12; s++) drawOneStrandPing(s, limitN, phase);
+    } else {
+      drawOneStrandPing(strandPick, limitN, phase);
+    }
+  }
+
   function drawClosureLink(wholeK) {
     if (!showLinework() || wholeK < MAX_N || torusMorph <= 1e-5) return;
     const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
@@ -3128,6 +3325,11 @@
     setRenderMode,
     setPoloidal,
     setTwist,
+    setStrandPick,
+    setPingPlaying,
+    pingState() {
+      return { strandPick, pingPlaying, pingElapsed };
+    },
     s0Seam() {
       const ringA = 1;
       const ringB = morphTopRing;
@@ -3294,6 +3496,10 @@
 
     drawClosureLink(wholeK);
     drawPolarLockNodes();
+    if (pingPlaying) {
+      pingElapsed += rawDt * 1000;
+      drawStrandPing(wholeK);
+    }
 
     requestAnimationFrame(frame);
   }
