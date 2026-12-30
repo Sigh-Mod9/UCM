@@ -156,7 +156,8 @@
     gap: 8px;
   }
   button.closure-btn,
-  button.max-btn {
+  button.max-btn,
+  button.reset-btn {
     min-height: 46px;
     padding: 10px 12px;
     border-radius: 10px;
@@ -171,21 +172,33 @@
   button.closure-btn:hover,
   button.closure-btn:focus-visible,
   button.max-btn:hover,
-  button.max-btn:focus-visible {
+  button.max-btn:focus-visible,
+  button.reset-btn:hover,
+  button.reset-btn:focus-visible {
     border-color: #38bdf8;
     color: #38bdf8;
     outline: none;
   }
   button.closure-btn:disabled,
-  button.max-btn:disabled {
+  button.max-btn:disabled,
+  button.reset-btn:disabled {
     opacity: 0.42;
     cursor: not-allowed;
     color: #64748b;
   }
-  button.max-btn {
+  button.max-btn,
+  button.reset-btn {
     width: 100%;
     border-color: rgba(245, 176, 65, 0.45);
     color: #f5b041;
+  }
+  .reset-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .reset-row .reset-btn {
+    grid-column: 2;
   }
   .closure-actions .hud-btn,
   .closure-actions .merge-btn {
@@ -423,6 +436,7 @@
     }
     button.closure-btn,
     button.max-btn,
+    button.reset-btn,
     .closure-actions .hud-btn,
     .closure-actions .merge-btn {
       min-height: 48px;
@@ -602,6 +616,9 @@
       <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
       <button type="button" class="max-btn" id="maxClosureBtn">Max Closure</button>
     </div>
+    <div class="reset-row">
+      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+    </div>
     <div class="btn-row">
       <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
         <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
@@ -674,6 +691,7 @@
   const depthPrev = document.getElementById("depthPrev");
   const depthNext = document.getElementById("depthNext");
   const maxClosureBtn = document.getElementById("maxClosureBtn");
+  const resetBtn = document.getElementById("resetBtn");
   const poloidalPrev = document.getElementById("poloidalPrev");
   const poloidalNext = document.getElementById("poloidalNext");
   const poloidalCount = document.getElementById("poloidalCount");
@@ -1778,8 +1796,8 @@
 
   function syncDepthStepper() {
     primeVal.textContent = primeReadoutText(MAX_N);
-    depthPrev.disabled = closureIndex <= 0;
-    depthNext.disabled = closureIndex >= CLOSURE_PRIMES.length - 1;
+    depthPrev.disabled = closureIndex <= 0 && Math.round(targetK) <= 0;
+    depthNext.disabled = closureIndex >= CLOSURE_PRIMES.length - 1 && Math.round(targetK) >= MAX_N;
     depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
     depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
     if (maxClosureBtn) {
@@ -2116,7 +2134,31 @@
   }
 
   function stepClosure(dir) {
+    if (dir > 0 && Math.round(targetK) < MAX_N) {
+      setClosureIndex(closureIndex, false);
+      return;
+    }
+    if (dir < 0 && Math.round(targetK) <= 0) return;
     setClosureIndex(closureIndex + dir, false);
+  }
+
+  function resetBuild() {
+    torusClosed = false;
+    torusMorph = 0;
+    torusFrom = 0;
+    torusTo = 0;
+    torusAnimElapsed = TORUS_DUR;
+    mergeBuildClose = false;
+    closureIndex = 0;
+    applyClosurePrime(CLOSURE_PRIMES[0]);
+    uploadStaticPointAttrs();
+    poseStampMaxN = -1;
+    geomMaxN = -1;
+    visHeight = RING_SPACING;
+    morphHeight = visHeight;
+    morphTopRing = 2;
+    applyPrime(0, true);
+    syncMergeButton();
   }
 
   depthPrev.addEventListener("click", (e) => {
@@ -2134,6 +2176,11 @@
   maxClosureBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     setClosureIndex(CLOSURE_PRIMES.length - 1, false);
+  });
+
+  resetBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    resetBuild();
   });
 
   uploadStaticPointAttrs();
@@ -3434,6 +3481,7 @@
     },
     setDepth(k) { applyPrime(k, true); },
     setClosureIndex,
+    resetBuild,
     setView,
     setLayers,
     setLines,
