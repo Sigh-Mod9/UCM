@@ -1,0 +1,3616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Prime–Even Torus (straight chords)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    width: 100dvw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  #overlay {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .hud-top {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+    z-index: 10;
+  }
+  .card {
+    background: rgba(11, 17, 32, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 7px 10px;
+    pointer-events: auto;
+  }
+  .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .subtitle {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-bottom .card {
+    width: min(680px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+    max-height: min(58dvh, 460px);
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+  }
+  .ctrl label span {
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 18px;
+    background: transparent;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .closure-meta {
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .closure-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button.closure-btn,
+  button.max-btn {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.closure-btn:hover,
+  button.closure-btn:focus-visible,
+  button.max-btn:hover,
+  button.max-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.closure-btn:disabled,
+  button.max-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+  }
+  button.max-btn {
+    width: 100%;
+    border-color: rgba(245, 176, 65, 0.45);
+    color: #f5b041;
+  }
+  .closure-actions .hud-btn,
+  .closure-actions .merge-btn {
+    min-height: 46px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .twist-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .twist-row input[type="range"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .stepper.twist-stepper {
+    grid-template-columns: 32px auto 32px;
+    min-height: 30px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .stepper.twist-stepper .step-btn {
+    width: 32px;
+    min-width: 32px;
+    min-height: 26px;
+    font-size: 18px;
+  }
+  .twist-step-label {
+    min-width: 34px;
+    padding: 0 2px;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    text-align: center;
+    line-height: 1;
+  }
+  .view-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    flex: 0 0 auto;
+  }
+  .view-row,
+  .lines-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .divide-readout {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.35;
+    color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  button.step-btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.step-btn:hover,
+  button.step-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.step-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  button.step-btn:disabled:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  .step-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 1px 2px;
+    text-align: center;
+  }
+  .step-kicker {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    line-height: 1.1;
+  }
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    line-height: 1.2;
+  }
+  button.ladder-btn,
+  button.seg-btn,
+  button.hud-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 7px;
+    padding: 7px 12px;
+    min-height: 34px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+  button.seg-btn {
+    min-width: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  button.hud-btn { width: 100%; min-width: 0; }
+  button.ladder-btn:hover,
+  button.ladder-btn:focus-visible,
+  button.seg-btn:hover,
+  button.seg-btn:focus-visible,
+  button.hud-btn:hover,
+  button.hud-btn:focus-visible {
+    border-color: #38bdf8;
+    color: #38bdf8;
+    outline: none;
+  }
+  button.ladder-btn.active,
+  button.seg-btn.active,
+  button.hud-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  button.hud-btn:disabled,
+  button.hud-btn.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: none;
+  }
+  button.hud-btn:disabled:hover,
+  button.hud-btn.locked:hover {
+    color: #64748b;
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+  button.merge-btn.ready {
+    opacity: 1;
+    color: #f8fafc;
+    border-color: rgba(248, 250, 252, 0.78);
+    background: rgba(248, 250, 252, 0.12);
+    box-shadow: 0 0 22px rgba(248, 250, 252, 0.72), 0 0 8px rgba(56, 189, 248, 0.45);
+  }
+  button.merge-btn.ready:hover,
+  button.merge-btn.ready:focus-visible {
+    color: #ffffff;
+    border-color: #f8fafc;
+  }
+  button.merge-btn.active {
+    background: rgba(248, 250, 252, 0.18);
+    border-color: #f8fafc;
+    color: #f8fafc;
+    box-shadow: 0 0 20px rgba(248, 250, 252, 0.5);
+  }
+
+  @media (max-width: 860px) {
+    .hud-top {
+      top: 36px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .subtitle { display: none; }
+    .legend { margin-top: 4px; }
+    .hud-bottom {
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+    }
+    .hud-bottom .card {
+      width: 100%;
+      gap: 5px;
+      padding: 6px 7px;
+    }
+    input[type="range"] { height: 24px; }
+    .stepper {
+      min-height: 40px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    button.closure-btn,
+    button.max-btn,
+    .closure-actions .hud-btn,
+    .closure-actions .merge-btn {
+      min-height: 48px;
+      font-size: 15px;
+    }
+    button.step-btn {
+      width: 40px;
+      min-width: 40px;
+      min-height: 34px;
+      font-size: 20px;
+    }
+    .step-count { font-size: 12px; }
+    .stepper.twist-stepper {
+      min-height: 36px;
+      grid-template-columns: 36px auto 36px;
+    }
+    .stepper.twist-stepper .step-btn {
+      width: 36px;
+      min-width: 36px;
+      min-height: 32px;
+      font-size: 20px;
+    }
+    button.ladder-btn,
+    button.seg-btn,
+    button.hud-btn { min-height: 36px; }
+  }
+
+  .gallery-back {
+    position: fixed;
+    top: 6px;
+    left: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .gallery-back:hover,
+  .gallery-back:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .gallery-back:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+
+  @media (min-width: 861px) {
+    .hud-top { top: 36px; }
+  }
+
+  .tap-center {
+    position: fixed;
+    top: 6px;
+    right: 8px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(8, 14, 26, 0.78);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .tap-center:hover,
+  .tap-center:focus-visible {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.6);
+    outline: none;
+  }
+  .tap-center:focus-visible {
+    box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
+  }
+  @media (max-width: 860px) {
+    .tap-center {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+  }
+
+</style>
+</head>
+<body>
+<a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
+<button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
+
+<canvas id="scene"></canvas>
+<canvas id="overlay"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <div class="title">
+      MOD-12 PRIME–EVEN TORUS
+      <span class="badge" id="stepBadge">STRAIGHT CHORDS</span>
+    </div>
+    <div class="subtitle">Straight chords · closure stepper · Merge closes the torus · p+1 to center</div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>Primes D#·S1</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Primes G·S5</span>
+      <span><i class="dot" style="background:#2dd4bf"></i>Primes A·S7</span>
+      <span><i class="dot" style="background:#ec4899"></i>Primes C#·S11</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>Evens</span>
+      <span><i class="dot" style="background:#84cc16"></i>Odds</span>
+      <span><i class="dot" style="background:#ddd6fe"></i>0/12·S12</span>
+      <span id="polarLegend"><i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)</span>
+    </div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="card">
+    <div class="ctrl">
+      <div class="closure-meta" id="primeVal" aria-live="polite">p 431 · #83 · even 432 · 36 rings</div>
+    </div>
+    <div class="closure-actions">
+      <button type="button" class="closure-btn" id="depthPrev" aria-label="Previous closure">‹ Prev closure</button>
+      <button type="button" class="closure-btn" id="depthNext" aria-label="Next closure">Next closure ›</button>
+    </div>
+    <div class="ctrl">
+      <label>Helical Twist <span id="twistVal">0.0°</span></label>
+      <div class="twist-row">
+        <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
+        <div class="stepper twist-stepper" id="twistStepper" role="group" aria-label="Helical twist fine step">
+          <button type="button" class="step-btn" id="twistPrev" aria-label="Decrease helical twist by 1 degree">‹</button>
+          <span class="twist-step-label">1°</span>
+          <button type="button" class="step-btn" id="twistNext" aria-label="Increase helical twist by 1 degree">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="view-row">
+      <span class="view-label">View</span>
+      <div class="seg" id="viewSeg" role="group" aria-label="View">
+        <button type="button" class="seg-btn active" data-layer="evens" aria-pressed="true">Evens</button>
+        <button type="button" class="seg-btn active" data-layer="odds" aria-pressed="true">Odds</button>
+        <button type="button" class="seg-btn active" data-layer="primes" aria-pressed="true">Primes</button>
+      </div>
+    </div>
+    <div class="lines-row">
+      <span class="view-label">Lines</span>
+      <div class="seg" id="renderSeg" role="tablist" aria-label="Dots and lines">
+        <button type="button" class="seg-btn" data-render="dots" role="tab" aria-selected="false">Dots</button>
+        <button type="button" class="seg-btn" data-render="lines" role="tab" aria-selected="false">Lines</button>
+        <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <label>Divide</label>
+      <div class="stepper" id="divideStepper" role="group" aria-label="Divide">
+        <button type="button" class="step-btn" id="dividePrev" aria-label="Previous division">‹</button>
+        <div class="step-readout" aria-live="polite">
+          <span class="step-count" id="divideVal">0°</span>
+        </div>
+        <button type="button" class="step-btn" id="divideNext" aria-label="Next division">›</button>
+      </div>
+      <div class="divide-readout" id="divideReadout" hidden></div>
+    </div>
+    <div class="closure-actions">
+      <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
+      <button type="button" class="max-btn" id="maxClosureBtn">Max Closure</button>
+    </div>
+    <div class="btn-row">
+      <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
+        <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
+        <div class="step-readout" id="poloidalVal" aria-live="polite">
+          <span class="step-kicker">Poloidal</span>
+          <span class="step-count" id="poloidalCount">9 / 36</span>
+        </div>
+        <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MAX_CLOSURE_PRIME = 96911;
+  const ALLOC_MAX_N = MAX_CLOSURE_PRIME + 1;
+  const TWO_PI = Math.PI * 2;
+  const RADIUS = 68;
+  const EVEN_RADIUS = RADIUS;
+  const ODD_RADIUS = RADIUS;
+  let CLOSURE_PRIME = 431;
+  let RING_SPACING = 580.56 / ((CLOSURE_PRIME + 1) / 12);
+  const STEM_TURNS = 2.55;
+  const STEM_RAD = 6.4;
+  const ZOOM_MIN = 0.45;
+  const ZOOM_MAX = 2.80;
+  const DRAG_SENS = 0.0135;
+  const PINCH_SENS = 1.22;
+  const PILLARS = [1, 5, 7, 11];
+  const SPOKE_COLOR = {
+    0: "#ddd6fe",
+    1: "#38bdf8",
+    2: "#c4b5fd",
+    4: "#c4b5fd",
+    5: "#f59e0b",
+    6: "#c4b5fd",
+    7: "#2dd4bf",
+    8: "#c4b5fd",
+    10: "#c4b5fd",
+    11: "#ec4899"
+  };
+  const EVEN_LINE = "#c4b5fd";
+  const S0_COLOR = "#ddd6fe";
+  const ODD_COLOR = "#84cc16";
+  const TORUS_DUR = 1.35;
+  let MAX_EVEN_N = CLOSURE_PRIME + 1;
+  let MAX_RINGS = MAX_EVEN_N / 12;
+  let MAX_N = MAX_EVEN_N;
+  const FOV = 760;
+  const CAM_DIST = 520;
+  const MIN_VIS_RINGS = 6;
+  const TWIST_MIN = 0;
+  const TWIST_MAX = 360;
+
+  const canvas = document.getElementById("scene");
+  const overlay = document.getElementById("overlay");
+  const ctx = overlay.getContext("2d");
+  const gl = canvas.getContext("webgl", {
+    antialias: false,
+    alpha: false,
+    depth: true,
+    stencil: false,
+    preserveDrawingBuffer: true,
+    powerPreference: "high-performance"
+  });
+  const twistSlider = document.getElementById("twistSlider");
+  const twistPrev = document.getElementById("twistPrev");
+  const twistNext = document.getElementById("twistNext");
+  const depthPrev = document.getElementById("depthPrev");
+  const depthNext = document.getElementById("depthNext");
+  const maxClosureBtn = document.getElementById("maxClosureBtn");
+  const poloidalPrev = document.getElementById("poloidalPrev");
+  const poloidalNext = document.getElementById("poloidalNext");
+  const poloidalCount = document.getElementById("poloidalCount");
+  const renderSeg = document.getElementById("renderSeg");
+  const viewSeg = document.getElementById("viewSeg");
+  const mergeBtn = document.getElementById("mergeBtn");
+  const dividePrev = document.getElementById("dividePrev");
+  const divideNext = document.getElementById("divideNext");
+  const divideVal = document.getElementById("divideVal");
+  const divideReadout = document.getElementById("divideReadout");
+  const DIVIDE_STEPS = [
+    { n: 0, label: "0°" },
+    { n: 2, label: "1/2" },
+    { n: 3, label: "1/3" },
+    { n: 4, label: "1/4" },
+    { n: 6, label: "1/6 = ½ of ⅓" },
+    { n: 8, label: "1/8 = ½ of ¼" }
+  ];
+  let divideIndex = 0;
+  const tapCenterBtn = document.getElementById("tapCenterBtn");
+  const primeVal = document.getElementById("primeVal");
+  const twistVal = document.getElementById("twistVal");
+
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    overlay.width = Math.floor(width * dpr);
+    overlay.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
+  resize();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgba(hex, a) {
+    const c = hexRgb(hex);
+    return `rgba(${c.r},${c.g},${c.b},${a})`;
+  }
+
+  function quatNormalize(q) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+    return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
+  }
+
+  function quatMul(a, b) {
+    return {
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+    };
+  }
+
+  function quatFromAxisAngle(ax, ay, az, angle) {
+    const half = angle * 0.5;
+    const s = Math.sin(half);
+    return { x: ax * s, y: ay * s, z: az * s, w: Math.cos(half) };
+  }
+
+  function quatFromEulerYX(rotY, rotX) {
+    const qy = quatFromAxisAngle(0, 1, 0, rotY);
+    const qx = quatFromAxisAngle(1, 0, 0, rotX);
+    return quatNormalize(quatMul(qx, qy));
+  }
+
+  function quatSlerp(a, b, t) {
+    let bx = b.x, by = b.y, bz = b.z, bw = b.w;
+    let dot = a.x * bx + a.y * by + a.z * bz + a.w * bw;
+    if (dot < 0) {
+      bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+    }
+    if (dot > 0.9995) {
+      return quatNormalize({
+        x: a.x + (bx - a.x) * t,
+        y: a.y + (by - a.y) * t,
+        z: a.z + (bz - a.z) * t,
+        w: a.w + (bw - a.w) * t
+      });
+    }
+    const theta = Math.acos(Math.min(1, dot));
+    const s = Math.sin(theta);
+    const w1 = Math.sin((1 - t) * theta) / s;
+    const w2 = Math.sin(t * theta) / s;
+    return {
+      x: a.x * w1 + bx * w2,
+      y: a.y * w1 + by * w2,
+      z: a.z * w1 + bz * w2,
+      w: a.w * w1 + bw * w2
+    };
+  }
+
+  function rotateByQuat(q, x, y, z) {
+    const tx = 2 * (q.y * z - q.z * y);
+    const ty = 2 * (q.z * x - q.x * z);
+    const tz = 2 * (q.x * y - q.y * x);
+    return {
+      x: x + q.w * tx + (q.y * tz - q.z * ty),
+      y: y + q.w * ty + (q.z * tx - q.x * tz),
+      z: z + q.w * tz + (q.x * ty - q.y * tx)
+    };
+  }
+
+  function primesThrough(limit) {
+    const mark = new Uint8Array(limit + 1);
+    const primes = [];
+    for (let n = 2; n <= limit; n++) {
+      if (mark[n]) continue;
+      primes.push(n);
+      if (n * n <= limit) {
+        for (let m = n * n; m <= limit; m += n) mark[m] = 1;
+      }
+    }
+    return primes;
+  }
+
+  function ringOf(n) {
+    if (n <= 0) return 0;
+    return Math.ceil(n / 12);
+  }
+
+  const primeValues = primesThrough(MAX_CLOSURE_PRIME);
+  let PRIME_COUNT = 0;
+  const primes = primeValues.map((n, i) => ({
+    k: i + 1,
+    n,
+    spoke: n % 12,
+    ring: ringOf(n)
+  }));
+
+  const evenNodes = [];
+  for (let n = 2; n <= ALLOC_MAX_N; n += 2) {
+    evenNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
+  }
+
+  const oddNodes = [];
+  for (let n = 1; n <= ALLOC_MAX_N - 1; n += 2) {
+    oddNodes.push({ n, spoke: n % 12, ring: ringOf(n) });
+  }
+
+  const primeSet = {};
+  for (let i = 0; i < primeValues.length; i++) primeSet[primeValues[i]] = true;
+
+  function isPrimeN(n) {
+    return !!primeSet[n];
+  }
+
+  function closurePrimeList() {
+    const list = [];
+    for (let k = 1; ; k++) {
+      const p = 144 * k - 1;
+      if (p > MAX_CLOSURE_PRIME) break;
+      if (p >= 2 && primeSet[p]) list.push(p);
+    }
+    if (primeSet[827] && list.indexOf(827) < 0) {
+      let i = 0;
+      while (i < list.length && list[i] < 827) i += 1;
+      list.splice(i, 0, 827);
+    }
+    return list;
+  }
+
+  const CLOSURE_PRIMES = closurePrimeList();
+  let closureIndex = 0;
+  let DENSE_NODE = 0.42;
+  let lineAlpha = 0.62;
+
+  function densityForRings(rings) {
+    if (rings <= 72) return { node: 1, line: 0.62 };
+    if (rings <= 492) return { node: 0.72, line: 0.38 };
+    if (rings <= 2000) return { node: 0.55, line: 0.24 };
+    return { node: 0.42, line: 0.16 };
+  }
+
+  function applyClosurePrime(p) {
+    CLOSURE_PRIME = p;
+    MAX_EVEN_N = p + 1;
+    MAX_RINGS = MAX_EVEN_N / 12;
+    MAX_N = MAX_EVEN_N;
+    RING_SPACING = 580.56 / MAX_RINGS;
+    PRIME_COUNT = primeCountUpTo(p);
+    const dens = densityForRings(MAX_RINGS);
+    DENSE_NODE = dens.node;
+    lineAlpha = dens.line;
+  }
+
+  const EVEN_COUNT = ALLOC_MAX_N / 2;
+  const ODD_COUNT = Math.ceil(ALLOC_MAX_N / 2);
+  const PRIME_DRAW_COUNT = Math.max(0, primes.length - 3);
+  const ALLOC_MAX_RINGS = ALLOC_MAX_N / 12;
+
+  const evenPos = new Float32Array(EVEN_COUNT * 3);
+  const oddPos = new Float32Array(ODD_COUNT * 3);
+  const primePos = new Float32Array(Math.max(1, PRIME_DRAW_COUNT) * 3);
+  const evenCol = new Float32Array(EVEN_COUNT * 3);
+  const oddCol = new Float32Array(ODD_COUNT * 3);
+  const primeCol = new Float32Array(Math.max(1, PRIME_DRAW_COUNT) * 3);
+  const evenSize = new Float32Array(EVEN_COUNT);
+  const oddSize = new Float32Array(ODD_COUNT);
+  const primeSize = new Float32Array(Math.max(1, PRIME_DRAW_COUNT));
+  const posAll = new Float32Array((ALLOC_MAX_N + 1) * 3);
+
+  const MAX_EVEN_LINE_SEGS = EVEN_COUNT * 2 + 32;
+  const MAX_ODD_LINE_SEGS = ODD_COUNT * 2 + 64;
+  const MAX_PRIME_LINE_SEGS = primes.length * 8 + ALLOC_MAX_RINGS * 4;
+  const MAX_GUIDE_SEGS = 12 * 48 + 80;
+  const evenLineBuf = new Float32Array(MAX_EVEN_LINE_SEGS * 6);
+  const oddLineBuf = new Float32Array(MAX_ODD_LINE_SEGS * 6);
+  const primeLineBuf = new Float32Array(MAX_PRIME_LINE_SEGS * 6);
+  const pillarLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
+  const guideLineBuf = new Float32Array(MAX_GUIDE_SEGS * 6);
+  const closureLineBuf = new Float32Array(24);
+
+  let evenLineCount = 0;
+  let oddLineCount = 0;
+  let primeLineCount = 0;
+  let pillarLineCount = 0;
+  let guideLineCount = 0;
+  let closureLineCount = 0;
+  let evenDrawCount = 0;
+  let oddDrawCount = 0;
+  let primeDrawCount = 0;
+
+  let geomTwist = NaN;
+  let geomEffTwist = NaN;
+  let geomMorph = NaN;
+  let geomPoloidal = NaN;
+  let geomHeight = NaN;
+  let geomTopRing = NaN;
+  let geomWholeK = -1;
+  let geomEvenCeil = -1;
+  let geomOddCeil = -1;
+  let geomLayers = -1;
+  let geomRender = "";
+  let geomBuiltK = NaN;
+  let geomMaxN = -1;
+  let geomSpacing = NaN;
+
+  function hexToRgb01(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  const COL_EVEN = hexToRgb01(EVEN_LINE);
+  const COL_S0 = hexToRgb01(S0_COLOR);
+  const COL_ODD = hexToRgb01(ODD_COLOR);
+  const COL_PRIME_LINE = [226 / 255, 232 / 255, 240 / 255];
+  const COL_GUIDE = [148 / 255, 163 / 255, 184 / 255];
+  const COL_WHITE = [248 / 255, 250 / 255, 252 / 255];
+  const COL_SPOKE = {
+    1: hexToRgb01(SPOKE_COLOR[1]),
+    5: hexToRgb01(SPOKE_COLOR[5]),
+    7: hexToRgb01(SPOKE_COLOR[7]),
+    11: hexToRgb01(SPOKE_COLOR[11])
+  };
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(sh) || "shader");
+    }
+    return sh;
+  }
+
+  function makeProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p) || "program");
+    }
+    return p;
+  }
+
+  const POINT_VS = `
+    attribute vec3 aPos;
+    attribute vec3 aColor;
+    attribute float aSize;
+    uniform vec3 uLook;
+    uniform vec4 uOrient;
+    uniform float uFov;
+    uniform float uCamDist;
+    uniform float uStageScale;
+    uniform float uZoom;
+    uniform float uStageCx;
+    uniform float uStageCy;
+    uniform float uWidth;
+    uniform float uHeight;
+    uniform float uDpr;
+    varying vec3 vColor;
+    vec3 rotateByQuat(vec4 q, vec3 v) {
+      vec3 t = 2.0 * cross(q.xyz, v);
+      return v + q.w * t + cross(q.xyz, t);
+    }
+    void main() {
+      vec3 r = rotateByQuat(uOrient, aPos - uLook);
+      float depth = uFov / (uFov + r.z + uCamDist);
+      float scale = uStageScale * uZoom * depth;
+      float px = uStageCx + r.x * scale;
+      float py = uStageCy - r.y * scale;
+      float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
+      gl_Position = vec4((px / uWidth) * 2.0 - 1.0, 1.0 - (py / uHeight) * 2.0, zClip, 1.0);
+      gl_PointSize = max(1.0, aSize * uDpr);
+      vColor = aColor;
+    }
+  `;
+  const POINT_FS = `
+    precision mediump float;
+    varying vec3 vColor;
+    uniform float uAlpha;
+    void main() {
+      vec2 c = gl_PointCoord - vec2(0.5);
+      float d = dot(c, c);
+      if (d > 0.25) discard;
+      float edge = smoothstep(0.25, 0.16, d);
+      gl_FragColor = vec4(vColor, uAlpha * edge);
+    }
+  `;
+  const LINE_VS = `
+    attribute vec3 aPos;
+    uniform vec3 uLook;
+    uniform vec4 uOrient;
+    uniform float uFov;
+    uniform float uCamDist;
+    uniform float uStageScale;
+    uniform float uZoom;
+    uniform float uStageCx;
+    uniform float uStageCy;
+    uniform float uWidth;
+    uniform float uHeight;
+    vec3 rotateByQuat(vec4 q, vec3 v) {
+      vec3 t = 2.0 * cross(q.xyz, v);
+      return v + q.w * t + cross(q.xyz, t);
+    }
+    void main() {
+      vec3 r = rotateByQuat(uOrient, aPos - uLook);
+      float depth = uFov / (uFov + r.z + uCamDist);
+      float scale = uStageScale * uZoom * depth;
+      float px = uStageCx + r.x * scale;
+      float py = uStageCy - r.y * scale;
+      float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
+      gl_Position = vec4((px / uWidth) * 2.0 - 1.0, 1.0 - (py / uHeight) * 2.0, zClip, 1.0);
+    }
+  `;
+  const LINE_FS = `
+    precision mediump float;
+    uniform vec3 uColor;
+    uniform float uAlpha;
+    void main() {
+      gl_FragColor = vec4(uColor, uAlpha);
+    }
+  `;
+
+  const pointProg = gl ? makeProgram(POINT_VS, POINT_FS) : null;
+  const lineProg = gl ? makeProgram(LINE_VS, LINE_FS) : null;
+
+  function loc(prog, name, attrib) {
+    return attrib ? gl.getAttribLocation(prog, name) : gl.getUniformLocation(prog, name);
+  }
+
+  const pointAttr = pointProg ? {
+    pos: loc(pointProg, "aPos", true),
+    color: loc(pointProg, "aColor", true),
+    size: loc(pointProg, "aSize", true)
+  } : null;
+  const pointUni = pointProg ? {
+    look: loc(pointProg, "uLook"),
+    orient: loc(pointProg, "uOrient"),
+    fov: loc(pointProg, "uFov"),
+    cam: loc(pointProg, "uCamDist"),
+    stageScale: loc(pointProg, "uStageScale"),
+    zoom: loc(pointProg, "uZoom"),
+    stageCx: loc(pointProg, "uStageCx"),
+    stageCy: loc(pointProg, "uStageCy"),
+    width: loc(pointProg, "uWidth"),
+    height: loc(pointProg, "uHeight"),
+    dpr: loc(pointProg, "uDpr"),
+    alpha: loc(pointProg, "uAlpha")
+  } : null;
+  const lineAttr = lineProg ? { pos: loc(lineProg, "aPos", true) } : null;
+  const lineUni = lineProg ? {
+    look: loc(lineProg, "uLook"),
+    orient: loc(lineProg, "uOrient"),
+    fov: loc(lineProg, "uFov"),
+    cam: loc(lineProg, "uCamDist"),
+    stageScale: loc(lineProg, "uStageScale"),
+    zoom: loc(lineProg, "uZoom"),
+    stageCx: loc(lineProg, "uStageCx"),
+    stageCy: loc(lineProg, "uStageCy"),
+    width: loc(lineProg, "uWidth"),
+    height: loc(lineProg, "uHeight"),
+    color: loc(lineProg, "uColor"),
+    alpha: loc(lineProg, "uAlpha")
+  } : null;
+
+  const evenPosBuf = gl ? gl.createBuffer() : null;
+  const oddPosBuf = gl ? gl.createBuffer() : null;
+  const primePosBuf = gl ? gl.createBuffer() : null;
+  const evenColBuf = gl ? gl.createBuffer() : null;
+  const oddColBuf = gl ? gl.createBuffer() : null;
+  const primeColBuf = gl ? gl.createBuffer() : null;
+  const evenSizeBuf = gl ? gl.createBuffer() : null;
+  const oddSizeBuf = gl ? gl.createBuffer() : null;
+  const primeSizeBuf = gl ? gl.createBuffer() : null;
+  const evenLineGL = gl ? gl.createBuffer() : null;
+  const oddLineGL = gl ? gl.createBuffer() : null;
+  const primeLineGL = gl ? gl.createBuffer() : null;
+  const pillarLineGL = gl ? gl.createBuffer() : null;
+  const guideLineGL = gl ? gl.createBuffer() : null;
+  const closureLineGL = gl ? gl.createBuffer() : null;
+
+  function uploadStaticPointAttrs() {
+    if (!gl) return;
+    for (let i = 0; i < EVEN_COUNT; i++) {
+      const n = (i + 1) * 2;
+      const spoke = n % 12;
+      const col = spoke === 0 ? COL_S0 : COL_EVEN;
+      evenCol[i * 3] = col[0];
+      evenCol[i * 3 + 1] = col[1];
+      evenCol[i * 3 + 2] = col[2];
+      evenSize[i] = (spoke === 0 ? 2.15 : 1.45) * DENSE_NODE * 2.15;
+    }
+    for (let i = 0; i < ODD_COUNT; i++) {
+      oddCol[i * 3] = COL_ODD[0];
+      oddCol[i * 3 + 1] = COL_ODD[1];
+      oddCol[i * 3 + 2] = COL_ODD[2];
+      oddSize[i] = 1.45 * DENSE_NODE * 2.15;
+    }
+    let pi = 0;
+    for (let i = 0; i < primes.length; i++) {
+      const p = primes[i];
+      if (p.n < 5) continue;
+      const col = COL_SPOKE[p.spoke] || COL_WHITE;
+      primeCol[pi * 3] = col[0];
+      primeCol[pi * 3 + 1] = col[1];
+      primeCol[pi * 3 + 2] = col[2];
+      primeSize[pi] = 2.7 * DENSE_NODE * 2.15;
+      pi += 1;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, evenColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, evenCol, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, oddColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, oddCol, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, primeColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, primeCol, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, evenSizeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, evenSize, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, oddSizeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, oddSize, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, primeSizeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, primeSize, gl.STATIC_DRAW);
+  }
+
+  function writeXYZ(arr, i, x, y, z) {
+    const o = i * 3;
+    arr[o] = x;
+    arr[o + 1] = y;
+    arr[o + 2] = z;
+  }
+
+  const scratchA = new Float32Array(3);
+  const scratchB = new Float32Array(3);
+  const scratchC = new Float32Array(3);
+  const evenShellClose = new Float32Array(3);
+  let poseStampTwist = NaN;
+  let poseStampMorph = NaN;
+  let poseStampPoloidal = NaN;
+  let poseStampHeight = NaN;
+  let poseStampMaxN = -1;
+  let poseStampSpacing = NaN;
+  let gpuBuffersReady = false;
+
+  function writeBent(spoke, ring, radius, twistEff, morph, rMajor, turns, H, out, oi) {
+    const ringIdx = (Math.max(0, ring - 1) * (1 - morph)) + ring * morph;
+    const rad = (spoke * 30 + ringIdx * twistEff) * Math.PI / 180;
+    let x = Math.sin(rad) * radius;
+    let y = ring * RING_SPACING;
+    let z = Math.cos(rad) * radius;
+    if (morph > 1e-5) {
+      const t = y / Math.max(H, RING_SPACING);
+      const tt = t < 0 ? 0 : (t > 1 ? 1 : t);
+      const tubeR = Math.hypot(x, z);
+      const theta = Math.atan2(x, z);
+      const u = tt * TWO_PI;
+      const v = theta + tt * TWO_PI * turns;
+      const cx = rMajor + tubeR * Math.cos(v);
+      const tx = cx * Math.cos(u);
+      const ty = tubeR * Math.sin(v);
+      const tz = cx * Math.sin(u);
+      x = x + (tx - x) * morph;
+      y = y + (ty - y) * morph;
+      z = z + (tz - z) * morph;
+    }
+    out[oi] = x;
+    out[oi + 1] = y;
+    out[oi + 2] = z;
+  }
+
+  function computeAllNodePositions() {
+    const twistEff = effectiveTwistDeg();
+    const morph = torusMorph;
+    const shape = torusShape();
+    const H = morphHeight;
+    const rMajor = shape.rMajor;
+    const turns = shape.turns;
+    for (let n = 0; n <= MAX_N; n++) {
+      const spoke = n <= 0 ? 0 : n % 12;
+      const ring = n <= 0 ? 0 : Math.ceil(n / 12);
+      writeBent(spoke, ring, RADIUS, twistEff, morph, rMajor, turns, H, posAll, n * 3);
+    }
+    writeBent(0, MAX_RINGS, EVEN_RADIUS, twistEff, morph, rMajor, turns, H, evenShellClose, 0);
+    if (morph > 1e-5) {
+      const t = easeInOutCubic(morph);
+      const o = MAX_EVEN_N * 3;
+      posAll[o] = posAll[o] + (0 - posAll[o]) * t;
+      posAll[o + 1] = posAll[o + 1] + (0 - posAll[o + 1]) * t;
+      posAll[o + 2] = posAll[o + 2] + (0 - posAll[o + 2]) * t;
+      const s = 0;
+      posAll[s] = posAll[s] + (evenShellClose[0] - posAll[s]) * t;
+      posAll[s + 1] = posAll[s + 1] + (evenShellClose[1] - posAll[s + 1]) * t;
+      posAll[s + 2] = posAll[s + 2] + (evenShellClose[2] - posAll[s + 2]) * t;
+    }
+    poseStampTwist = twistEff;
+    poseStampMorph = morph;
+    poseStampPoloidal = poloidalStep;
+    poseStampHeight = H;
+    poseStampMaxN = MAX_N;
+    poseStampSpacing = RING_SPACING;
+  }
+
+  function ensurePose() {
+    if (
+      poseStampTwist !== effectiveTwistDeg()
+      || poseStampMorph !== torusMorph
+      || poseStampPoloidal !== poloidalStep
+      || poseStampHeight !== morphHeight
+      || poseStampMaxN !== MAX_N
+      || poseStampSpacing !== RING_SPACING
+    ) {
+      computeAllNodePositions();
+    }
+  }
+
+  function copyN(buf, o, n) {
+    const i = n * 3;
+    buf[o] = posAll[i];
+    buf[o + 1] = posAll[i + 1];
+    buf[o + 2] = posAll[i + 2];
+  }
+
+  function copyXYZ(buf, o, x, y, z) {
+    buf[o] = x;
+    buf[o + 1] = y;
+    buf[o + 2] = z;
+  }
+
+  function evenLineXYZ(n, out) {
+    if (n === MAX_EVEN_N && torusMorph > 1e-5) {
+      out[0] = evenShellClose[0];
+      out[1] = evenShellClose[1];
+      out[2] = evenShellClose[2];
+      return;
+    }
+    const i = n * 3;
+    out[0] = posAll[i];
+    out[1] = posAll[i + 1];
+    out[2] = posAll[i + 2];
+  }
+
+  function pushSegXYZ(buf, count, maxSegs, ax, ay, az, bx, by, bz) {
+    if (count >= maxSegs) return count;
+    const o = count * 6;
+    buf[o] = ax; buf[o + 1] = ay; buf[o + 2] = az;
+    buf[o + 3] = bx; buf[o + 4] = by; buf[o + 5] = bz;
+    return count + 1;
+  }
+
+  function oddArcXYZ(spokeA, ringA, spokeB, ringB, t, wrap, twistEff, morph, rMajor, turns, H, out) {
+    const a = spokeA === 0 ? 12 : spokeA;
+    const b = spokeB === 0 ? 12 : spokeB;
+    let delta = b - a;
+    while (delta < 0) delta += 12;
+    const spoke = a + delta * t;
+    let ring;
+    if (!wrap) ring = ringA + (ringB - ringA) * t;
+    else {
+      const raw = ringA + (morphTopRing + ringB - ringA) * t;
+      ring = raw > morphTopRing ? raw - morphTopRing : raw;
+    }
+    writeBent(spoke, ring, ODD_RADIUS, twistEff, morph, rMajor, turns, H, out, 0);
+  }
+
+  function uploadDynamic(buf, data, floatCount) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    if (!gpuBuffersReady) gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    if (floatCount > 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, floatCount));
+  }
+
+  function rebuildGpuGeometry(wholeK, evenCeil, oddCeil, builtK) {
+    ensurePose();
+    const morph = torusMorph;
+    const twistEff = effectiveTwistDeg();
+    const shape = torusShape();
+    const H = morphHeight;
+    const rMajor = shape.rMajor;
+    const turns = shape.turns;
+    const n1 = node1Point();
+
+    evenDrawCount = 0;
+    for (let n = 2; n <= evenCeil; n += 2) {
+      if (n === MAX_EVEN_N && morph >= 0.45) continue;
+      copyN(evenPos, evenDrawCount * 3, n);
+      evenDrawCount += 1;
+    }
+
+    oddDrawCount = 0;
+    for (let n = 1; n <= oddCeil; n += 2) {
+      if (n === 1) copyXYZ(oddPos, oddDrawCount * 3, n1.x, n1.y, n1.z);
+      else copyN(oddPos, oddDrawCount * 3, n);
+      oddDrawCount += 1;
+    }
+
+    primeDrawCount = 0;
+    const shownPrimeK = primeCountUpTo(wholeK);
+    for (let i = 0; i < shownPrimeK; i++) {
+      const pn = primes[i].n;
+      if (pn < 5) continue;
+      copyN(primePos, primeDrawCount * 3, pn);
+      primeDrawCount += 1;
+    }
+
+    evenLineCount = 0;
+    if (showLinework() && showShell() && evenCeil >= 2) {
+      evenLineXYZ(2, scratchA);
+      if (morph < 0.55) {
+        evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, n1.x, n1.y, n1.z, scratchA[0], scratchA[1], scratchA[2]);
+      }
+      for (let n = 4; n <= evenCeil; n += 2) {
+        evenLineXYZ(n, scratchB);
+        evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        scratchA[0] = scratchB[0];
+        scratchA[1] = scratchB[1];
+        scratchA[2] = scratchB[2];
+      }
+      if (morph > 0.55 && evenCeil >= 2) {
+        evenLineXYZ(evenCeil % 2 === 0 ? evenCeil : evenCeil - 1, scratchA);
+        evenLineXYZ(2, scratchB);
+        evenLineCount = pushSegXYZ(evenLineBuf, evenLineCount, MAX_EVEN_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+      }
+    }
+
+    oddLineCount = 0;
+    if (showLinework() && showOdds() && oddCeil >= 1) {
+      let prevN = 1;
+      scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
+      for (let n = 3; n <= oddCeil; n += 2) {
+        copyN(scratchB, 0, n);
+        oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        scratchA[0] = scratchB[0];
+        scratchA[1] = scratchB[1];
+        scratchA[2] = scratchB[2];
+        prevN = n;
+      }
+      if (morph > 0.55 && oddCeil >= 1) {
+        const lastN = oddCeil % 2 === 1 ? oddCeil : oddCeil - 1;
+        if (lastN === 1) {
+          scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
+        } else copyN(scratchA, 0, lastN);
+        scratchB[0] = n1.x; scratchB[1] = n1.y; scratchB[2] = n1.z;
+        oddLineCount = pushSegXYZ(oddLineBuf, oddLineCount, MAX_ODD_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+      }
+    }
+
+    primeLineCount = 0;
+    let firstPrimeN = 0;
+    let lastPrimeN = 0;
+    let primeLineNodes = 0;
+    if (showLinework() && showInterior()) {
+      for (let i = 0; i < shownPrimeK; i++) {
+        const pn = primes[i].n;
+        if (pn < 5) continue;
+        if (!firstPrimeN) firstPrimeN = pn;
+        if (lastPrimeN) {
+          copyN(scratchA, 0, lastPrimeN);
+          copyN(scratchB, 0, pn);
+          primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        }
+        lastPrimeN = pn;
+        primeLineNodes += 1;
+      }
+      if (firstPrimeN && morph < 0.92) {
+        copyN(scratchB, 0, firstPrimeN);
+        primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, n1.x, n1.y, n1.z, scratchB[0], scratchB[1], scratchB[2]);
+      }
+      if (shownPrimeK < PRIME_COUNT && builtK > wholeK) {
+        const next = primes[shownPrimeK];
+        if (next && next.n >= 5 && next.n === wholeK + 1) {
+          if (lastPrimeN) copyN(scratchA, 0, lastPrimeN);
+          else {
+            scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
+          }
+          copyN(scratchB, 0, next.n);
+          const t = builtK - wholeK;
+          primeLineCount = pushSegXYZ(
+            primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS,
+            scratchA[0], scratchA[1], scratchA[2],
+            scratchA[0] + (scratchB[0] - scratchA[0]) * t,
+            scratchA[1] + (scratchB[1] - scratchA[1]) * t,
+            scratchA[2] + (scratchB[2] - scratchA[2]) * t
+          );
+        }
+      }
+      if (morph > 0.55 && lastPrimeN) {
+        copyN(scratchA, 0, lastPrimeN);
+        primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], n1.x, n1.y, n1.z);
+      }
+
+      const topRing = Math.max(1, morphTopRing);
+      for (let i = 0; i < PILLARS.length; i++) {
+        const spoke = PILLARS[i];
+        let prevRing = spoke === 1 ? 1 : 0;
+        writeBent(spoke, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+        for (let p = 0; p < shownPrimeK; p++) {
+          const pr = primes[p];
+          if (pr.n < 5 || pr.spoke !== spoke) continue;
+          if (prevRing > 0) {
+            writeBent(spoke, prevRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+            writeBent(spoke, pr.ring, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+            primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          }
+          prevRing = pr.ring;
+        }
+        if (morph > 0.55 && prevRing > 0) {
+          writeBent(spoke, prevRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+          writeBent(spoke, topRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+          primeLineCount = pushSegXYZ(primeLineBuf, primeLineCount, MAX_PRIME_LINE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+          writeBent(spoke, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+          writeBent(spoke, prevRing === 1 ? 1 : primes[0].ring, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+        }
+      }
+    }
+
+    pillarLineCount = 0;
+    if (showLinework() && showInterior() && morphTopRing >= 1) {
+      const topRing = Math.max(1, morphTopRing);
+      for (let i = 0; i < PILLARS.length; i++) {
+        writeBent(PILLARS[i], 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+        writeBent(PILLARS[i], topRing, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+        pillarLineCount = pushSegXYZ(pillarLineBuf, pillarLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+      }
+    }
+
+    guideLineCount = 0;
+    if (showLinework()) {
+      writeBent(0, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchA, 0);
+      for (let s = 1; s <= 12; s++) {
+        writeBent(s, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+        guideLineCount = pushSegXYZ(guideLineBuf, guideLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+        scratchA[0] = scratchB[0];
+        scratchA[1] = scratchB[1];
+        scratchA[2] = scratchB[2];
+      }
+      for (let s = 0; s < 12; s++) {
+        writeBent(s, 1, RADIUS * 0.92, twistEff, morph, rMajor, turns, H, scratchA, 0);
+        writeBent(s, 1, RADIUS, twistEff, morph, rMajor, turns, H, scratchB, 0);
+        guideLineCount = pushSegXYZ(guideLineBuf, guideLineCount, MAX_GUIDE_SEGS, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+      }
+    }
+
+    closureLineCount = 0;
+    if (showLinework() && wholeK >= MAX_N && morph > 1e-5) {
+      copyN(scratchA, 0, 0);
+      copyN(scratchB, 0, MAX_EVEN_N);
+      closureLineCount = pushSegXYZ(closureLineBuf, closureLineCount, 4, scratchA[0], scratchA[1], scratchA[2], scratchB[0], scratchB[1], scratchB[2]);
+    }
+
+    if (!gl) return;
+    if (!gpuBuffersReady) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, evenPos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, oddPos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primePosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, primePos.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, evenLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, evenLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, oddLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, oddLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, primeLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, primeLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pillarLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, pillarLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, guideLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, guideLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, closureLineGL);
+      gl.bufferData(gl.ARRAY_BUFFER, closureLineBuf.byteLength, gl.DYNAMIC_DRAW);
+      gpuBuffersReady = true;
+    }
+    uploadDynamic(evenPosBuf, evenPos, evenDrawCount * 3);
+    uploadDynamic(oddPosBuf, oddPos, oddDrawCount * 3);
+    uploadDynamic(primePosBuf, primePos, Math.max(1, primeDrawCount) * 3);
+    uploadDynamic(evenLineGL, evenLineBuf, evenLineCount * 6);
+    uploadDynamic(oddLineGL, oddLineBuf, oddLineCount * 6);
+    uploadDynamic(primeLineGL, primeLineBuf, primeLineCount * 6);
+    uploadDynamic(pillarLineGL, pillarLineBuf, pillarLineCount * 6);
+    uploadDynamic(guideLineGL, guideLineBuf, guideLineCount * 6);
+    uploadDynamic(closureLineGL, closureLineBuf, closureLineCount * 6);
+  }
+
+  function setCommonUniforms(uni) {
+    gl.uniform3f(uni.look, lookX, lookY, lookZ);
+    gl.uniform4f(uni.orient, orient.x, orient.y, orient.z, orient.w);
+    gl.uniform1f(uni.fov, FOV);
+    gl.uniform1f(uni.cam, CAM_DIST);
+    gl.uniform1f(uni.stageScale, stageScale);
+    gl.uniform1f(uni.zoom, smoothZoom);
+    gl.uniform1f(uni.stageCx, stageCx);
+    gl.uniform1f(uni.stageCy, stageCy);
+    gl.uniform1f(uni.width, width);
+    gl.uniform1f(uni.height, height);
+  }
+
+  function drawPoints(posBuf, colBuf, sizeBuf, count, alpha) {
+    if (!gl || count <= 0) return;
+    gl.useProgram(pointProg);
+    setCommonUniforms(pointUni);
+    gl.uniform1f(pointUni.dpr, dpr);
+    gl.uniform1f(pointUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(pointAttr.pos);
+    gl.vertexAttribPointer(pointAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+    gl.enableVertexAttribArray(pointAttr.color);
+    gl.vertexAttribPointer(pointAttr.color, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuf);
+    gl.enableVertexAttribArray(pointAttr.size);
+    gl.vertexAttribPointer(pointAttr.size, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, count);
+  }
+
+  function drawLines(buf, count, color, alpha) {
+    if (!gl || count <= 0) return;
+    gl.useProgram(lineProg);
+    setCommonUniforms(lineUni);
+    gl.uniform3f(lineUni.color, color[0], color[1], color[2]);
+    gl.uniform1f(lineUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(lineAttr.pos);
+    gl.vertexAttribPointer(lineAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.lineWidth(1);
+    gl.drawArrays(gl.LINES, 0, count * 2);
+  }
+
+  function drawGpuScene(wholeK, evenCeil, oddCeil, builtK) {
+    if (!gl) return;
+    const layers = (showEvensLayer ? 1 : 0) + (showOddsLayer ? 2 : 0) + (showPrimesLayer ? 4 : 0);
+    const dirty = geomTwist !== twistDeg
+      || geomEffTwist !== effectiveTwistDeg()
+      || geomMorph !== torusMorph
+      || geomPoloidal !== poloidalStep
+      || geomHeight !== morphHeight
+      || geomTopRing !== morphTopRing
+      || geomWholeK !== wholeK
+      || geomEvenCeil !== evenCeil
+      || geomOddCeil !== oddCeil
+      || geomLayers !== layers
+      || geomRender !== renderMode
+      || geomBuiltK !== builtK
+      || geomMaxN !== MAX_N
+      || geomSpacing !== RING_SPACING;
+    if (dirty) {
+      rebuildGpuGeometry(wholeK, evenCeil, oddCeil, builtK);
+      geomTwist = twistDeg;
+      geomEffTwist = effectiveTwistDeg();
+      geomMorph = torusMorph;
+      geomPoloidal = poloidalStep;
+      geomHeight = morphHeight;
+      geomTopRing = morphTopRing;
+      geomWholeK = wholeK;
+      geomEvenCeil = evenCeil;
+      geomOddCeil = oddCeil;
+      geomLayers = layers;
+      geomRender = renderMode;
+      geomBuiltK = builtK;
+      geomMaxN = MAX_N;
+      geomSpacing = RING_SPACING;
+    }
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(7 / 255, 11 / 255, 20 / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    if (showLinework()) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.22 * (1 - torusMorph * 0.75));
+      drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.18 * (1 - torusMorph * 0.55));
+      if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, lineAlpha);
+      if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, lineAlpha);
+      if (showInterior()) {
+        const primeAlpha = torusMorph > 0.35 ? 0.10 : Math.max(lineAlpha, 0.22);
+        drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeAlpha);
+      }
+      drawLines(closureLineGL, closureLineCount, COL_WHITE, 0.92);
+      gl.depthMask(true);
+    }
+    if (showDots()) {
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      if (showShell()) drawPoints(evenPosBuf, evenColBuf, evenSizeBuf, evenDrawCount, 0.92);
+      if (showOdds()) drawPoints(oddPosBuf, oddColBuf, oddSizeBuf, oddDrawCount, 0.92);
+      if (showInterior()) {
+        drawPoints(primePosBuf, primeColBuf, primeSizeBuf, primeDrawCount, 0.95);
+      }
+    }
+    gl.disableVertexAttribArray(pointAttr.pos);
+    gl.disableVertexAttribArray(pointAttr.color);
+    gl.disableVertexAttribArray(pointAttr.size);
+    gl.disableVertexAttribArray(lineAttr.pos);
+  }
+
+  uploadStaticPointAttrs();
+
+
+  function evenCeilingForN(n) {
+    if (n <= 0) return 0;
+    return (n % 2 === 0) ? n : n - 1;
+  }
+
+  function oddCeilingForN(n) {
+    if (n <= 0) return 0;
+    return (n % 2 === 1) ? n : n - 1;
+  }
+
+  function currentBuild(n) {
+    const shownN = clamp(Math.round(n), 0, MAX_N);
+    if (shownN <= 0) return { k: 0, n: 0, spoke: 0, ring: 0, prime: false };
+    return {
+      k: shownN,
+      n: shownN,
+      spoke: shownN % 12,
+      ring: ringOf(shownN),
+      prime: isPrimeN(shownN)
+    };
+  }
+
+  function primeReadoutText(n) {
+    return "p " + CLOSURE_PRIME + " · #" + PRIME_COUNT + " · even " + MAX_EVEN_N + " · " + MAX_RINGS + " rings";
+  }
+
+  function primeCountUpTo(n) {
+    let k = 0;
+    while (k < primes.length && primes[k].n <= n) k += 1;
+    return k;
+  }
+
+  function showDots() {
+    return renderMode === "dots" || renderMode === "both";
+  }
+
+  function showLinework() {
+    return renderMode === "lines" || renderMode === "both";
+  }
+
+  function mappedY(globalRing) {
+    return globalRing * RING_SPACING;
+  }
+
+  const POLOIDAL_MIN = 1;
+  const POLOIDAL_MAX = 36;
+  const POLOIDAL_DEFAULT = 9;
+  const POLOIDAL_SHAPE_SPAN = 11;
+  const POLOIDAL_INVERT_HOLD = 19;
+  const POLOIDAL_SHAPE_P_END = 1.68;
+
+  const params = new URLSearchParams(location.search);
+  function nearestClosureIndex(n) {
+    let best = 0;
+    let bestAbs = Infinity;
+    for (let i = 0; i < CLOSURE_PRIMES.length; i++) {
+      const even = CLOSURE_PRIMES[i] + 1;
+      const d = Math.abs(even - n);
+      if (d < bestAbs) {
+        bestAbs = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function parseStartClosureIndex() {
+    if (params.has("closure")) {
+      const parsed = parseInt(params.get("closure"), 10);
+      if (Number.isFinite(parsed)) {
+        const idx = CLOSURE_PRIMES.indexOf(parsed);
+        if (idx >= 0) return idx;
+        return nearestClosureIndex(parsed);
+      }
+    }
+    if (params.has("k")) {
+      const parsed = parseInt(params.get("k"), 10);
+      if (Number.isFinite(parsed)) return nearestClosureIndex(parsed);
+    }
+    return 0;
+  }
+
+  applyClosurePrime(CLOSURE_PRIMES[parseStartClosureIndex()]);
+  closureIndex = CLOSURE_PRIMES.indexOf(CLOSURE_PRIME);
+  let targetK = MAX_N;
+  let smoothK = targetK;
+  let twistDeg = 0;
+  let poloidalStep = POLOIDAL_DEFAULT;
+  let divideN = 0;
+  let renderMode = "both";
+  let showEvensLayer = true;
+  let showOddsLayer = true;
+  let showPrimesLayer = true;
+  let targetZoom = 1;
+  let smoothZoom = 1;
+  let visHeight = targetK <= 0 ? RING_SPACING : mappedY(ringOf(targetK));
+  let lookX = 0;
+  let lookY = 0;
+  let lookZ = 0;
+  let cameraDragging = false;
+  let orient = quatFromEulerYX(0, -Math.PI / 2);
+  let targetOrient = orient;
+
+  let torusClosed = false;
+  let torusMorph = 0;
+  let torusFrom = 0;
+  let torusTo = 0;
+  let torusAnimElapsed = TORUS_DUR;
+  let mergeBuildClose = false;
+  let morphHeight = visHeight;
+  let morphTopRing = targetK <= 0 ? 2 : Math.max(2, ringOf(targetK));
+
+  function setZoom(next, snapSmooth) {
+    targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
+    if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function mergeUnlocked(k) {
+    return torusClosed || k >= MAX_N;
+  }
+
+  function syncMergeButton() {
+    mergeBtn.disabled = false;
+    mergeBtn.classList.remove("locked");
+    mergeBtn.classList.add("ready");
+    mergeBtn.removeAttribute("aria-disabled");
+    mergeBtn.textContent = torusClosed ? "Open Ladder" : "Merge";
+    mergeBtn.classList.toggle("active", torusClosed);
+    mergeBtn.setAttribute("aria-pressed", torusClosed ? "true" : "false");
+  }
+
+  function startTorusAnim(toClosed) {
+    torusClosed = !!toClosed;
+    torusFrom = torusMorph;
+    torusTo = toClosed ? 1 : 0;
+    torusAnimElapsed = 0;
+    if (!toClosed) mergeBuildClose = false;
+    syncMergeButton();
+  }
+
+  function requestMergeClose() {
+    if (torusClosed) {
+      startTorusAnim(false);
+      return;
+    }
+    applyPrime(MAX_N, false);
+    mergeBuildClose = true;
+    if (Math.round(targetK) >= MAX_N && Math.abs(smoothK - MAX_N) < 0.51) {
+      mergeBuildClose = false;
+      startTorusAnim(true);
+    }
+  }
+
+  function syncDepthStepper() {
+    primeVal.textContent = primeReadoutText(MAX_N);
+    depthPrev.disabled = closureIndex <= 0;
+    depthNext.disabled = closureIndex >= CLOSURE_PRIMES.length - 1;
+    depthPrev.setAttribute("aria-disabled", depthPrev.disabled ? "true" : "false");
+    depthNext.setAttribute("aria-disabled", depthNext.disabled ? "true" : "false");
+    if (maxClosureBtn) {
+      maxClosureBtn.disabled = closureIndex >= CLOSURE_PRIMES.length - 1 && Math.round(targetK) >= MAX_N;
+    }
+    const badge = document.getElementById("stepBadge");
+    if (badge) badge.textContent = "#" + PRIME_COUNT + " · " + CLOSURE_PRIME;
+  }
+
+  const HAND_DUR = 0.26;
+  const PRIME_HAND_COLOR = "#38bdf8";
+
+  function makeHand(ccw) {
+    return {
+      n: -1,
+      shown: false,
+      ccw: !!ccw,
+      spoke: 0,
+      ring: 0,
+      fromSpoke: 0,
+      fromRing: 0,
+      toSpoke: 0,
+      toRing: 0,
+      t: 1,
+      dur: HAND_DUR
+    };
+  }
+
+  const clockHands = {
+    prime: makeHand(false),
+    even: makeHand(false),
+    odd: makeHand(false)
+  };
+
+  const ODD_SWEEP_DUR = 0.42;
+  let lastSyncedN = targetK;
+  let oddDrawnRing = Math.floor(targetK / 12);
+  let oddSweepRing = 0;
+  let oddSweepT = 1;
+  let oddSweepStartSpoke = 1;
+  let oddSweepTargetN = 0;
+  let oddSweepPendingN = 0;
+
+  function isEvenHandN(n) {
+    return n >= 2 && n % 2 === 0;
+  }
+
+  function isOddHandN(n) {
+    return n >= 1 && n % 2 === 1;
+  }
+
+  function isPrimeHandN(n) {
+    return n === 1 || isPrimeN(n);
+  }
+
+  function spokeOfN(n) {
+    if (n <= 0) return 0;
+    return n % 12;
+  }
+
+  function handRingOf(n) {
+    if (n <= 0) return 0;
+    return ringOf(n);
+  }
+
+  function spokeNumber12(spoke) {
+    const s = ((spoke % 12) + 12) % 12;
+    return s === 0 ? 12 : s;
+  }
+
+  function directedSpokeTarget(fromSpoke, toSpoke, ccw) {
+    const fromN = spokeNumber12(fromSpoke);
+    const toN = spokeNumber12(toSpoke);
+    if (ccw) {
+      let delta = fromN - toN;
+      while (delta < 0) delta += 12;
+      return fromSpoke - delta;
+    }
+    let delta = toN - fromN;
+    while (delta < 0) delta += 12;
+    return fromSpoke + delta;
+  }
+
+  function primeHandColor(n) {
+    const spoke = spokeOfN(n);
+    if (n === 1 || PILLARS.includes(spoke)) return SPOKE_COLOR[spoke === 0 ? 1 : spoke] || PRIME_HAND_COLOR;
+    return PRIME_HAND_COLOR;
+  }
+
+  function moveHand(hand, n, snap) {
+    const spoke = spokeOfN(n);
+    const ring = handRingOf(n);
+    if (!hand.shown || snap) {
+      hand.n = n;
+      hand.shown = true;
+      hand.spoke = spoke;
+      hand.ring = ring;
+      hand.fromSpoke = spoke;
+      hand.fromRing = ring;
+      hand.toSpoke = spoke;
+      hand.toRing = ring;
+      hand.t = 1;
+      hand.dur = HAND_DUR;
+      return;
+    }
+    if (hand.n === n && hand.t >= 1) return;
+    hand.fromSpoke = hand.spoke;
+    hand.fromRing = hand.ring;
+    hand.toSpoke = directedSpokeTarget(hand.fromSpoke, spoke, hand.ccw);
+    hand.toRing = ring;
+    hand.n = n;
+    hand.t = 0;
+    const travel = Math.abs(hand.toSpoke - hand.fromSpoke);
+    hand.dur = HAND_DUR + travel * 0.028;
+  }
+
+  function isOddSpokeOne(n) {
+    return n >= 1 && n % 12 === 1;
+  }
+
+  function cancelOddSweep() {
+    oddSweepPendingN = 0;
+    oddSweepTargetN = 0;
+    oddSweepRing = 0;
+    oddSweepT = 1;
+  }
+
+  function finishOddSweep() {
+    const restN = oddSweepTargetN;
+    oddSweepPendingN = 0;
+    oddSweepTargetN = 0;
+    oddSweepRing = 0;
+    oddSweepT = 1;
+    if (restN >= 1) moveHand(clockHands.odd, restN, true);
+  }
+
+  function startOddSweep(n) {
+    const spoke = spokeOfN(n);
+    const ring = handRingOf(n);
+    oddSweepTargetN = n;
+    oddSweepRing = ring;
+    oddSweepT = 0;
+    oddSweepStartSpoke = spoke;
+    clockHands.odd.shown = true;
+    clockHands.odd.n = n;
+    clockHands.odd.spoke = spoke;
+    clockHands.odd.ring = ring;
+    clockHands.odd.fromSpoke = spoke;
+    clockHands.odd.fromRing = ring;
+    clockHands.odd.toSpoke = spoke;
+    clockHands.odd.toRing = ring;
+    clockHands.odd.t = 1;
+  }
+
+  function maybeStartOddSweep() {
+    if (!oddSweepPendingN || oddSweepRing) return;
+    const hand = clockHands.odd;
+    if (!hand.shown || hand.n !== oddSweepPendingN || hand.t < 1) return;
+    startOddSweep(oddSweepPendingN);
+    oddSweepPendingN = 0;
+  }
+
+  function syncOddStrand(n, snap, prevN) {
+    const oddN = lastOddAt(n);
+    if (snap) {
+      cancelOddSweep();
+      return;
+    }
+    if ((oddSweepRing && oddN !== oddSweepTargetN) || (oddSweepPendingN && oddN !== oddSweepPendingN)) {
+      cancelOddSweep();
+    }
+    if (oddN !== lastOddAt(prevN) && isOddSpokeOne(oddN)) oddSweepPendingN = oddN;
+  }
+
+  function oddSweepRadius() {
+    return oddSweepTargetN === 1 ? RADIUS : ODD_RADIUS;
+  }
+
+  function oddSweepPose() {
+    const spoke = oddSweepStartSpoke - 12 * clamp(oddSweepT, 0, 1);
+    return {
+      spoke,
+      ring: oddSweepRing,
+      xyz: pointFromRing(spoke, oddSweepRing, oddSweepRadius())
+    };
+  }
+
+  function updateOddSweep(dt) {
+    maybeStartOddSweep();
+    if (!oddSweepRing) return;
+    oddSweepT = Math.min(1, oddSweepT + dt / ODD_SWEEP_DUR);
+    const pose = oddSweepPose();
+    clockHands.odd.shown = true;
+    clockHands.odd.spoke = pose.spoke;
+    clockHands.odd.ring = pose.ring;
+    clockHands.odd.t = 1;
+    if (oddSweepT >= 1) finishOddSweep();
+  }
+
+  function hideHand(hand) {
+    hand.n = -1;
+    hand.shown = false;
+    hand.spoke = 0;
+    hand.ring = 0;
+    hand.fromSpoke = 0;
+    hand.fromRing = 0;
+    hand.toSpoke = 0;
+    hand.toRing = 0;
+    hand.t = 1;
+  }
+
+  function lastEvenAt(n) {
+    if (n < 2) return -1;
+    return n % 2 === 0 ? n : n - 1;
+  }
+
+  function lastOddAt(n) {
+    if (n < 1) return -1;
+    return n % 2 === 1 ? n : n - 1;
+  }
+
+  function lastPrimeAt(n) {
+    if (n < 1) return -1;
+    if (n < 2) return 1;
+    for (let i = primes.length - 1; i >= 0; i--) {
+      if (primes[i].n <= n) return primes[i].n;
+    }
+    return 1;
+  }
+
+  function restHandsAtZero(snap) {
+    moveHand(clockHands.prime, 0, snap);
+    moveHand(clockHands.even, 0, snap);
+    moveHand(clockHands.odd, 0, snap);
+  }
+
+  function pullHandsToOne(snap) {
+    moveHand(clockHands.prime, 1, snap);
+    moveHand(clockHands.even, 1, snap);
+    moveHand(clockHands.odd, 1, snap);
+  }
+
+  function syncHandsToN(n, snap) {
+    const shownN = clamp(Math.round(n), 0, MAX_N);
+    const prevN = lastSyncedN;
+    if (shownN <= 0) {
+      restHandsAtZero(snap || prevN <= 0);
+    } else if (snap) {
+      if (shownN === 1) {
+        pullHandsToOne(true);
+      } else {
+        const primeN = lastPrimeAt(shownN);
+        const evenN = lastEvenAt(shownN);
+        const oddN = lastOddAt(shownN);
+        if (primeN > 0) moveHand(clockHands.prime, primeN, true);
+        else hideHand(clockHands.prime);
+        if (evenN > 0) moveHand(clockHands.even, evenN, true);
+        else hideHand(clockHands.even);
+        if (oddN > 0) moveHand(clockHands.odd, oddN, true);
+        else hideHand(clockHands.odd);
+      }
+    } else if (prevN <= 0) {
+      pullHandsToOne(false);
+      if (shownN !== 1) {
+        if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
+        if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
+        if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+      }
+    } else {
+      if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
+      if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
+      if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+    }
+    syncOddStrand(shownN, snap, prevN);
+    lastSyncedN = shownN;
+    maybeStartOddSweep();
+  }
+
+  function updateHands(dt) {
+    const keys = ["prime", "even", "odd"];
+    for (let i = 0; i < keys.length; i++) {
+      const hand = clockHands[keys[i]];
+      if (hand === clockHands.odd && oddSweepRing) continue;
+      if (!hand.shown || hand.t >= 1) continue;
+      hand.t = Math.min(1, hand.t + dt / Math.max(0.08, hand.dur));
+      const e = easeInOutCubic(hand.t);
+      hand.spoke = lerp(hand.fromSpoke, hand.toSpoke, e);
+      hand.ring = lerp(hand.fromRing, hand.toRing, e);
+      if (hand.t >= 1) {
+        hand.spoke = spokeOfN(hand.n);
+        hand.ring = handRingOf(hand.n);
+        hand.toSpoke = hand.spoke;
+        hand.fromSpoke = hand.spoke;
+        hand.fromRing = hand.ring;
+        hand.toRing = hand.ring;
+      }
+    }
+    updateOddSweep(dt);
+  }
+
+  function applyPrime(k, snap) {
+    targetK = clamp(Math.round(k), 0, MAX_N);
+    if (snap) smoothK = targetK;
+    if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
+    if (targetK < MAX_N) mergeBuildClose = false;
+    syncHandsToN(targetK, !!snap);
+    syncDepthStepper();
+    syncMergeButton();
+  }
+
+  function setClosureIndex(index, snap) {
+    const next = clamp(index, 0, CLOSURE_PRIMES.length - 1);
+    const stayClosed = torusClosed || torusMorph > 0.45;
+    closureIndex = next;
+    applyClosurePrime(CLOSURE_PRIMES[closureIndex]);
+    uploadStaticPointAttrs();
+    poseStampMaxN = -1;
+    geomMaxN = -1;
+    visHeight = mappedY(MAX_RINGS);
+    morphHeight = visHeight;
+    morphTopRing = Math.max(2, MAX_RINGS);
+    if (stayClosed) {
+      torusClosed = true;
+      mergeBuildClose = false;
+      applyPrime(MAX_N, true);
+      torusFrom = 0.88;
+      torusMorph = 0.88;
+      torusTo = 1;
+      torusAnimElapsed = 0;
+      syncMergeButton();
+    } else {
+      applyPrime(MAX_N, !!snap);
+    }
+  }
+
+  function stepClosure(dir) {
+    setClosureIndex(closureIndex + dir, false);
+  }
+
+  depthPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthPrev.disabled) return;
+    stepClosure(-1);
+  });
+
+  depthNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (depthNext.disabled) return;
+    stepClosure(1);
+  });
+
+  maxClosureBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setClosureIndex(CLOSURE_PRIMES.length - 1, false);
+  });
+
+  uploadStaticPointAttrs();
+  syncDepthStepper();
+  syncHandsToN(targetK, true);
+
+  function roundTwist(val) {
+    return clamp(Math.round(val * 10) / 10, TWIST_MIN, TWIST_MAX);
+  }
+
+  function syncTwistStepper() {
+    twistPrev.disabled = twistDeg <= TWIST_MIN;
+    twistNext.disabled = twistDeg >= TWIST_MAX;
+    twistPrev.setAttribute("aria-disabled", twistPrev.disabled ? "true" : "false");
+    twistNext.setAttribute("aria-disabled", twistNext.disabled ? "true" : "false");
+  }
+
+  function setTwist(val) {
+    twistDeg = roundTwist(Number(val) || 0);
+    twistSlider.value = String(twistDeg);
+    twistVal.textContent = twistDeg.toFixed(1) + "°";
+    syncTwistStepper();
+  }
+
+  function nudgeTwist(dir) {
+    if (dir > 0) setTwist(Math.floor(twistDeg) + 1);
+    else setTwist(Math.ceil(twistDeg) - 1);
+  }
+
+  twistSlider.addEventListener("input", (e) => {
+    setTwist(parseFloat(e.target.value));
+  });
+
+  twistPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistPrev.disabled) return;
+    nudgeTwist(-1);
+  });
+
+  twistNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (twistNext.disabled) return;
+    nudgeTwist(1);
+  });
+
+  setTwist(0);
+
+  function setPoloidal(val) {
+    const parsed = Number(val);
+    let next = Number.isFinite(parsed) ? Math.round(parsed) : POLOIDAL_DEFAULT;
+    next = clamp(next, POLOIDAL_MIN, POLOIDAL_MAX);
+    poloidalStep = next;
+    poloidalCount.textContent = poloidalStep + " / " + POLOIDAL_MAX;
+    poloidalPrev.disabled = poloidalStep <= POLOIDAL_MIN;
+    poloidalNext.disabled = poloidalStep >= POLOIDAL_MAX;
+    poloidalPrev.setAttribute("aria-disabled", poloidalPrev.disabled ? "true" : "false");
+    poloidalNext.setAttribute("aria-disabled", poloidalNext.disabled ? "true" : "false");
+  }
+
+  poloidalPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalPrev.disabled) return;
+    setPoloidal(poloidalStep - 1);
+  });
+
+  poloidalNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (poloidalNext.disabled) return;
+    setPoloidal(poloidalStep + 1);
+  });
+
+  setPoloidal(POLOIDAL_DEFAULT);
+
+  function divideNormDeg(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  function divideClosedNodeXYZ(n) {
+    const spoke = n <= 0 ? 0 : n % 12;
+    const ring = n <= 0 ? MAX_RINGS : ringOf(n);
+    const rad = (spoke * 30 + ring * lockedTwistDeg()) * Math.PI / 180;
+    return sphericalTorusXYZ(Math.sin(rad) * RADIUS, mappedY(ring), Math.cos(rad) * RADIUS, mappedY(MAX_RINGS));
+  }
+
+  function divideRingIsExact(deg) {
+    const ring = divideNormDeg(deg) / 360 * MAX_RINGS;
+    return Math.abs(ring - Math.round(ring)) < 1e-8;
+  }
+
+  function divideOuterEquatorNodeOnRing(ring) {
+    const target = divideClosedOuterPoint((ring / MAX_RINGS) * 360);
+    let bestN = (ring - 1) * 12 + 1;
+    let bestD = Infinity;
+    for (let n = bestN; n <= ring * 12; n++) {
+      const p = divideClosedNodeXYZ(n);
+      const d = Math.hypot(p.x - target.x, p.y - target.y, p.z - target.z);
+      if (d < bestD) {
+        bestD = d;
+        bestN = n;
+      }
+    }
+    return bestN;
+  }
+
+  function divideNearestOuterEquatorNodes(deg) {
+    const ring = divideNormDeg(deg) / 360 * MAX_RINGS;
+    const a = divideOuterEquatorNodeOnRing(Math.max(1, Math.floor(ring)));
+    const b = divideOuterEquatorNodeOnRing(Math.min(MAX_RINGS, Math.ceil(ring)));
+    return a === b ? [a] : [a, b];
+  }
+
+  function divideOuterNodeAtAngle(deg) {
+    const north = divideNormDeg(deg) < 1e-9 || divideNormDeg(deg) > 360 - 1e-9;
+    const ring = north ? MAX_RINGS : Math.round(divideNormDeg(deg) / 360 * MAX_RINGS);
+    let bestN = (ring - 1) * 12 + 1;
+    let bestR = -1;
+    for (let n = bestN; n <= ring * 12; n++) {
+      const p = divideClosedNodeXYZ(n);
+      const r = Math.hypot(p.x, p.z);
+      if (r > bestR) {
+        bestR = r;
+        bestN = n;
+      }
+    }
+    return { n: north ? 0 : bestN, north, outerN: bestN, deg: north ? 0 : divideNormDeg(deg) };
+  }
+
+  function divideCuts() {
+    if (divideN < 2) return [];
+    const cuts = [];
+    for (let k = 1; k <= divideN; k++) {
+      const deg = k === divideN ? 0 : (k * 360) / divideN;
+      const at = divideOuterNodeAtAngle(deg);
+      const inv = divideOuterNodeAtAngle(deg + 180);
+      cuts.push({
+        k,
+        n: at.n,
+        ring: (divideNormDeg(deg) / 360) * MAX_RINGS,
+        deg,
+        closure: at.north,
+        inverse: inv
+      });
+    }
+    if (!cuts[cuts.length - 1].closure) {
+      cuts.push({
+        k: divideN,
+        n: 0,
+        ring: 0,
+        deg: 0,
+        closure: true,
+        inverse: divideOuterNodeAtAngle(180)
+      });
+    }
+    return cuts;
+  }
+
+  function closedDivideXYZ(n) {
+    const spoke = n % 12;
+    const ring = ringOf(n);
+    const rad = (spoke * 30 + ring * lockedTwistDeg()) * Math.PI / 180;
+    return sphericalTorusXYZ(Math.sin(rad) * RADIUS, mappedY(ring), Math.cos(rad) * RADIUS, mappedY(MAX_RINGS));
+  }
+
+  function divideToroidalDeg(n) {
+    const p = closedDivideXYZ(n);
+    let deg = Math.atan2(p.z, p.x) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  function divideAngleReport() {
+    const cuts = divideCuts();
+    if (!cuts.length) return null;
+    const zeroDeg = divideToroidalDeg(0);
+    const closureDeg = divideToroidalDeg(MAX_EVEN_N);
+    let share = Math.abs(divideNormDeg(zeroDeg) - divideNormDeg(closureDeg));
+    if (share > 180) share = 360 - share;
+    const rows = cuts.map((cut) => ({
+      n: cut.n,
+      deg: cut.closure ? 0 : cut.deg,
+      inverse: cut.inverse
+    }));
+    return {
+      n: divideN,
+      north: 0,
+      zeroDeg: divideNormDeg(zeroDeg),
+      closureDeg: divideNormDeg(closureDeg),
+      shareAngle: share < 1e-6,
+      cuts: rows
+    };
+  }
+
+  function divideEndLabel(end) {
+    return end.north ? "0" : String(end.n);
+  }
+
+  function divideEightLabel(end) {
+    if (end.north || divideRingIsExact(end.deg)) return divideEndLabel(end);
+    return divideNormDeg(end.deg) + "° " + divideNearestOuterEquatorNodes(end.deg).join("/");
+  }
+
+  function printDivideAngles() {
+    const report = divideAngleReport();
+    if (!report) return;
+    const lines = [
+      "Divide N=" + report.n + " North = node 0 outer wall",
+      "node 0 toroidal angle " + report.zeroDeg.toFixed(6) + "°",
+      "closure " + MAX_EVEN_N + " toroidal angle " + report.closureDeg.toFixed(6) + "°",
+      "0 and " + MAX_EVEN_N + " share toroidal angle: " + (report.shareAngle ? "yes" : "no")
+    ];
+    for (let i = 0; i < report.cuts.length; i++) {
+      const c = report.cuts[i];
+      if (report.n === 3) lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c));
+      else lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
+    }
+    console.log(lines.join("\n"));
+  }
+
+  function syncDivideReadout() {
+    const cuts = divideCuts();
+    divideVal.textContent = DIVIDE_STEPS[divideIndex].label;
+    dividePrev.disabled = divideIndex <= 0;
+    divideNext.disabled = divideIndex >= DIVIDE_STEPS.length - 1;
+    dividePrev.setAttribute("aria-disabled", dividePrev.disabled ? "true" : "false");
+    divideNext.setAttribute("aria-disabled", divideNext.disabled ? "true" : "false");
+    if (!cuts.length) {
+      divideReadout.hidden = true;
+      divideReadout.textContent = "";
+      return;
+    }
+    divideReadout.hidden = false;
+    if (divideN === 3) {
+      divideReadout.textContent = cuts.slice().sort((a, b) => a.deg - b.deg).map((cut) => divideEndLabel(cut)).join(" · ");
+    } else if (divideN === 8) {
+      divideReadout.textContent = cuts.map((cut) => divideEightLabel(cut) + " ↔ " + divideEightLabel(cut.inverse)).join(" · ");
+    } else {
+      divideReadout.textContent = cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
+    }
+  }
+
+  function setDivideIndex(index) {
+    divideIndex = clamp(Math.round(Number(index) || 0), 0, DIVIDE_STEPS.length - 1);
+    divideN = DIVIDE_STEPS[divideIndex].n;
+    syncDivideReadout();
+    printDivideAngles();
+  }
+
+  dividePrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (dividePrev.disabled) return;
+    setDivideIndex(divideIndex - 1);
+  });
+  divideNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (divideNext.disabled) return;
+    setDivideIndex(divideIndex + 1);
+  });
+  setDivideIndex(0);
+
+  function setRenderMode(mode) {
+    renderMode = mode === "dots" || mode === "lines" ? mode : "both";
+    const buttons = renderSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const on = buttons[i].getAttribute("data-render") === renderMode;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function setLines(on) {
+    setRenderMode(on ? "both" : "dots");
+  }
+
+  renderSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    setRenderMode(btn.getAttribute("data-render"));
+  });
+
+  function syncViewButtons() {
+    const buttons = viewSeg.querySelectorAll(".seg-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const layer = buttons[i].getAttribute("data-layer");
+      const on = layer === "evens" ? showEvensLayer : layer === "odds" ? showOddsLayer : showPrimesLayer;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function setLayers(evens, odds, primes) {
+    showEvensLayer = !!evens;
+    showOddsLayer = !!odds;
+    showPrimesLayer = !!primes;
+    syncViewButtons();
+  }
+
+  function setView(mode) {
+    if (mode === "shell" || mode === "evens") setLayers(true, false, false);
+    else if (mode === "odds") setLayers(false, true, false);
+    else if (mode === "interior" || mode === "primes") setLayers(false, false, true);
+    else if (mode === "both") setLayers(true, false, true);
+    else setLayers(true, true, true);
+  }
+
+  function toggleLayer(layer) {
+    if (layer === "evens") showEvensLayer = !showEvensLayer;
+    else if (layer === "odds") showOddsLayer = !showOddsLayer;
+    else if (layer === "primes") showPrimesLayer = !showPrimesLayer;
+    syncViewButtons();
+  }
+
+  viewSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    toggleLayer(btn.getAttribute("data-layer"));
+  });
+
+  mergeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    requestMergeClose();
+  });
+
+  function showInterior() {
+    return showPrimesLayer;
+  }
+  function showShell() {
+    return showEvensLayer;
+  }
+  function showOdds() {
+    return showOddsLayer;
+  }
+
+  syncViewButtons();
+  if (params.get("view")) setView(params.get("view"));
+  if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
+  if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
+  if (params.get("render")) setRenderMode(params.get("render"));
+  else if (params.get("lines") === "0") setLines(false);
+  if (params.get("merge") === "1") requestMergeClose();
+
+  function isInteractiveControl(target) {
+    return !!(target && target.closest && target.closest("a, button, input, label, .card, .gallery-back"));
+  }
+
+  const pointers = new Map();
+  let lastX = 0, lastY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function pointerDistance() {
+    if (pointers.size < 2) return 0;
+    const pts = Array.from(pointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function applyOrbit(dx, dy) {
+    const qYaw = quatFromAxisAngle(0, 1, 0, dx * DRAG_SENS);
+    const qPitch = quatFromAxisAngle(1, 0, 0, dy * DRAG_SENS);
+    orient = quatNormalize(quatMul(qYaw, quatMul(orient, qPitch)));
+    targetOrient = orient;
+  }
+
+  function orientStraightDown() {
+    lookX = 0;
+    lookY = 0;
+    lookZ = 0;
+    const q = quatFromEulerYX(0, -Math.PI / 2);
+    orient = q;
+    targetOrient = q;
+    cameraDragging = false;
+  }
+
+  tapCenterBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  tapCenterBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    orientStraightDown();
+  });
+  orientStraightDown();
+  window.addEventListener("pageshow", orientStraightDown);
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.target !== canvas || isInteractiveControl(e.target)) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cameraDragging = true;
+    if (pointers.size >= 2) {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    } else {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      const dist = pointerDistance();
+      if (pinchStartDist > 8 && dist > 0) {
+        const ratio = dist / pinchStartDist;
+        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+      }
+      return;
+    }
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (dx === 0 && dy === 0) return;
+    applyOrbit(dx, dy);
+  });
+
+  function releasePointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+      pinchStartDist = 0;
+    } else if (pointers.size === 0) {
+      cameraDragging = false;
+      pinchStartDist = 0;
+    } else {
+      pinchStartDist = pointerDistance();
+      pinchStartZoom = targetZoom;
+    }
+  }
+
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+
+  function preventBrowserGesture(e) {
+    if (isInteractiveControl(e.target)) return;
+    e.preventDefault();
+  }
+  canvas.addEventListener("touchstart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("touchmove", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("gesturestart", preventBrowserGesture, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0018);
+    setZoom(targetZoom * factor, false);
+  }, { passive: false });
+
+  let stageCx = 0, stageCy = 0, stageScale = 1;
+
+  function project3D(x, y, z) {
+    const r = rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
+    const depth = FOV / (FOV + r.z + CAM_DIST);
+    const scale = stageScale * smoothZoom * depth;
+    return {
+      px: stageCx + r.x * scale,
+      py: stageCy - r.y * scale,
+      z: r.z,
+      scale
+    };
+  }
+
+  function twistRingSpan() {
+    return Math.max(1, morphTopRing);
+  }
+
+  function lockedTwistTurns() {
+    return Math.round((morphTopRing * twistDeg) / 360);
+  }
+
+  function lockedTwistDeg() {
+    return (lockedTwistTurns() * 360) / morphTopRing;
+  }
+
+  function effectiveTwistDeg() {
+    return lerp(twistDeg, lockedTwistDeg(), torusMorph);
+  }
+
+  function spokeAngle(spoke, twistRing) {
+    const ringIdx = lerp(Math.max(0, twistRing - 1), twistRing, torusMorph);
+    return (spoke * 30 + ringIdx * effectiveTwistDeg()) * Math.PI / 180;
+  }
+
+  function helixXYZ(spoke, y, radius, twistRing) {
+    const rad = spokeAngle(spoke, twistRing);
+    return {
+      x: Math.sin(rad) * radius,
+      y,
+      z: Math.cos(rad) * radius
+    };
+  }
+
+  function torusShape() {
+    const turns = poloidalStep;
+    const pFull = (poloidalStep - 1) / POLOIDAL_SHAPE_SPAN;
+    const pHold = (POLOIDAL_INVERT_HOLD - 1) / POLOIDAL_SHAPE_SPAN;
+    let p = pFull;
+    if (poloidalStep > POLOIDAL_INVERT_HOLD) {
+      const t = (poloidalStep - POLOIDAL_INVERT_HOLD) / (POLOIDAL_MAX - POLOIDAL_INVERT_HOLD);
+      p = lerp(pHold, POLOIDAL_SHAPE_P_END, t);
+    }
+    const rMinor = lerp(46, 58, p);
+    const aspect = lerp(2.55, 1.06, p);
+    const rMajor = rMinor * aspect;
+    return { rMinor, rMajor, turns };
+  }
+
+  function sphericalTorusXYZ(x, y, z, H) {
+    const shape = torusShape();
+    const t = clamp(y / Math.max(H, RING_SPACING), 0, 1);
+    const tubeR = Math.hypot(x, z);
+    const theta = Math.atan2(x, z);
+    const u = t * TWO_PI;
+    const v = theta + t * TWO_PI * shape.turns;
+    const cx = shape.rMajor + tubeR * Math.cos(v);
+    return {
+      x: cx * Math.cos(u),
+      y: tubeR * Math.sin(v),
+      z: cx * Math.sin(u)
+    };
+  }
+
+  function bendXYZ(x, y, z) {
+    const m = torusMorph;
+    if (m <= 1e-5) return { x, y, z };
+    const tor = sphericalTorusXYZ(x, y, z, morphHeight);
+    return {
+      x: lerp(x, tor.x, m),
+      y: lerp(y, tor.y, m),
+      z: lerp(z, tor.z, m)
+    };
+  }
+
+  function pointFromRing(spoke, globalRing, radius) {
+    const y = mappedY(globalRing);
+    const cyl = helixXYZ(spoke, y, radius, globalRing);
+    return bendXYZ(cyl.x, cyl.y, cyl.z);
+  }
+
+  function clipClosureToCenter(xyz) {
+    if (torusMorph <= 1e-5) return xyz;
+    const t = easeInOutCubic(torusMorph);
+    return {
+      x: lerp(xyz.x, 0, t),
+      y: lerp(xyz.y, 0, t),
+      z: lerp(xyz.z, 0, t)
+    };
+  }
+
+  function primePoint(p) {
+    return pointFromRing(p.spoke, p.ring, RADIUS);
+  }
+
+  function evenPoint(e) {
+    const xyz = pointFromRing(e.spoke, e.ring, EVEN_RADIUS);
+    if (e && e.n === MAX_EVEN_N) return clipClosureToCenter(xyz);
+    return xyz;
+  }
+
+  function evenShellPoint(e) {
+    if (e && e.n === MAX_EVEN_N && torusMorph > 1e-5) {
+      return pointFromRing(0, e.ring, EVEN_RADIUS);
+    }
+    return evenPoint(e);
+  }
+
+  function oddPoint(c) {
+    return pointFromRing(c.spoke, c.ring, ODD_RADIUS);
+  }
+
+  function closureShellPoint() {
+    return pointFromRing(0, MAX_RINGS, EVEN_RADIUS);
+  }
+
+  function node0Point() {
+    const seed = pointFromRing(0, 0, RADIUS);
+    if (torusMorph <= 1e-5) return seed;
+    const edge = closureShellPoint();
+    const t = easeInOutCubic(torusMorph);
+    return {
+      x: lerp(seed.x, edge.x, t),
+      y: lerp(seed.y, edge.y, t),
+      z: lerp(seed.z, edge.z, t)
+    };
+  }
+
+  function node1Point() {
+    const y = mappedY(1);
+    return bendXYZ(helixXYZ(1, y, RADIUS, 1).x, y, helixXYZ(1, y, RADIUS, 1).z);
+  }
+
+  function pathSteps(spanHint) {
+    return 1;
+  }
+
+  function strokeMapped(a, b, steps) {
+    const pa = project3D(a.x, a.y, a.z);
+    const pb = project3D(b.x, b.y, b.z);
+    ctx.beginPath();
+    ctx.moveTo(pa.px, pa.py);
+    ctx.lineTo(pb.px, pb.py);
+    ctx.stroke();
+  }
+
+  function braidCenter(t) {
+    const a = node0Point();
+    const b = node1Point();
+    return {
+      x: lerp(a.x, b.x, t),
+      y: lerp(a.y, b.y, t),
+      z: lerp(a.z, b.z, t)
+    };
+  }
+
+  function braidWrapPoint(t, phase) {
+    const c = braidCenter(t);
+    const a = node0Point();
+    const b = node1Point();
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let dz = b.z - a.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+    let px = -dz;
+    let py = 0;
+    let pz = dx;
+    let plen = Math.hypot(px, py, pz);
+    if (plen < 1e-5) {
+      px = 1;
+      py = 0;
+      pz = 0;
+      plen = 1;
+    }
+    px /= plen;
+    py /= plen;
+    pz /= plen;
+    const qx = dy * pz - dz * py;
+    const qy = dz * px - dx * pz;
+    const qz = dx * py - dy * px;
+    const twist = effectiveTwistDeg() * Math.PI / 180;
+    const ang = t * STEM_TURNS * TWO_PI + phase + twist * t;
+    const fade = Math.sin(clamp(t, 0, 1) * Math.PI);
+    const rad = STEM_RAD * fade * (1 - torusMorph * 0.92);
+    return {
+      x: c.x + (px * Math.cos(ang) + qx * Math.sin(ang)) * rad,
+      y: c.y + (py * Math.cos(ang) + qy * Math.sin(ang)) * rad,
+      z: c.z + (pz * Math.cos(ang) + qz * Math.sin(ang)) * rad
+    };
+  }
+
+  function strokeBraid(pointFn, color) {
+    const steps = 56;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const xyz = pointFn(i / steps);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function drawStem(built) {
+    const stemAlpha = 1 - torusMorph;
+    if (showLinework() && stemAlpha > 0.02 && built > 0.02) {
+      ctx.lineWidth = 2.45;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = stemAlpha;
+      const a = node0Point();
+      const b = node1Point();
+      if (showShell()) {
+        ctx.strokeStyle = rgba(EVEN_LINE, 0.90);
+        strokeMapped(a, b, 1);
+      }
+      if (showOdds()) {
+        ctx.strokeStyle = rgba(ODD_COLOR, 0.90);
+        strokeMapped(a, b, 1);
+      }
+      if (showInterior()) {
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.94)";
+        strokeMapped(a, b, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const node1Alpha = 1 - torusMorph;
+    if (built > 0.02 && showDots() && (showInterior() || showShell() || showOdds()) && node1Alpha > 0.02) {
+      const xyz = node1Point();
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      const r = clamp(4.6 * DENSE_NODE * Math.min(p.scale, 1.25), 1.4, 3.2);
+      const prevAlpha = ctx.globalAlpha;
+      ctx.globalAlpha = prevAlpha * node1Alpha;
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r, 0, TWO_PI);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = "#070b14";
+      ctx.stroke();
+      if (torusMorph < 0.45) {
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText("1", p.px, p.py + r + 2);
+      }
+      ctx.globalAlpha = prevAlpha;
+    }
+  }
+
+  function drawPolarLockLabel(text, px, py) {
+    ctx.font = "700 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const tw = ctx.measureText(text).width;
+    const padX = 4;
+    const padY = 2;
+    ctx.fillStyle = "rgba(7, 11, 20, 0.90)";
+    ctx.fillRect(px - tw * 0.5 - padX, py - padY, tw + padX * 2, 14);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = "#070b14";
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(text, px, py);
+  }
+
+  function drawPolarLockNode(xyz, label, locked) {
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const r = locked
+      ? clamp(8.2 * DENSE_NODE * Math.min(p.scale, 1.4), 2.4, 5.2)
+      : clamp(4.6 * DENSE_NODE * Math.min(p.scale, 1.25), 1.4, 3.2);
+    if (locked) {
+      const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 3.4);
+      glow.addColorStop(0, "rgba(255,255,255,0.95)");
+      glow.addColorStop(0.35, "rgba(255,255,255,0.38)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r * 3.4, 0, TWO_PI);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = locked ? "#ffffff" : "#e2e8f0";
+    ctx.fill();
+    ctx.lineWidth = locked ? 1.85 : 0.8;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    drawPolarLockLabel(label, p.px, p.py + r + 3);
+  }
+
+  function drawClosedZeroNode() {
+    const xyz = node0Point();
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const dense = primeCountUpTo(clamp(Math.round(targetK), 0, MAX_N)) > 220;
+    const base = (dense ? 2.15 : 2.85) * DENSE_NODE;
+    const r = clamp(base * Math.min(p.scale, 1.25), 0.7, dense ? 2.0 : 2.4);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = S0_COLOR;
+    ctx.fill();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    let dx = p.px - stageCx;
+    let dy = p.py - stageCy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1e-3) {
+      dx = 1;
+      dy = -1;
+    } else {
+      dx /= dist;
+      dy /= dist;
+    }
+    const x1 = p.px + dx * (r + 1.5);
+    const y1 = p.py + dy * (r + 1.5);
+    const x2 = p.px + dx * (r + 14);
+    const y2 = p.py + dy * (r + 14);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.font = "600 10px sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("0", x2 + dx * 6, y2 + dy * 6);
+  }
+
+  function drawPolarLockNodes() {
+    if (torusMorph >= 0.45) {
+      const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
+      drawPolarLockNode(evenPoint(closureEven), String(MAX_EVEN_N), true);
+      drawClosedZeroNode();
+    } else {
+      drawPolarLockNode(node0Point(), "0", false);
+    }
+  }
+
+  function drawClosureLink(wholeK) {
+    if (!showLinework() || wholeK < MAX_N || torusMorph <= 1e-5) return;
+    const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
+    strokeMapped(node0Point(), evenPoint(closureEven), pathSteps(2));
+  }
+
+  function selectedNodePoint(n) {
+    if (n <= 0) return node0Point();
+    if (n === 1) return node1Point();
+    if (n === MAX_N) return evenPoint({ n: MAX_N, spoke: 0, ring: ringOf(MAX_N) });
+    return pointFromRing(n % 12, ringOf(n), RADIUS);
+  }
+
+  function divideNodePoint(n) {
+    if (n <= 0) return node0Point();
+    if (n === MAX_EVEN_N) return evenShellPoint({ n: MAX_EVEN_N, spoke: 0, ring: ringOf(MAX_EVEN_N) });
+    return pointFromRing(n % 12, ringOf(n), RADIUS);
+  }
+
+  function divideClosedOuterPoint(relDeg) {
+    const shell = divideClosedNodeXYZ(MAX_EVEN_N);
+    const north = Math.atan2(shell.z, shell.x);
+    const u = north + relDeg * Math.PI / 180;
+    const shape = torusShape();
+    const radius = shape.rMajor + RADIUS;
+    return {
+      x: radius * Math.cos(u),
+      y: 0,
+      z: radius * Math.sin(u)
+    };
+  }
+
+  function divideLadderWallPoint(relDeg) {
+    const ring = divideNormDeg(relDeg) / 360 * MAX_RINGS;
+    return helixXYZ(0, mappedY(ring), RADIUS, ring);
+  }
+
+  function divideWallPoint(relDeg) {
+    const ladder = divideLadderWallPoint(relDeg);
+    const tor = divideClosedOuterPoint(relDeg);
+    const m = torusMorph;
+    return {
+      x: lerp(ladder.x, tor.x, m),
+      y: lerp(ladder.y, tor.y, m),
+      z: lerp(ladder.z, tor.z, m)
+    };
+  }
+
+  function drawDivideMarker(n, cut, closure) {
+    const xyz = divideNodePoint(n);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const color = selectedNodeColor(n);
+    const base = (closure ? 7.4 : (cut ? 6.1 : 4.2)) * DENSE_NODE;
+    const r = clamp(base * Math.min(p.scale, 1.3), cut ? 1.8 : 1.2, closure ? 4.6 : 3.6);
+    if (cut) {
+      const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * (closure ? 3.6 : 2.8));
+      glow.addColorStop(0, rgba(color, closure ? 0.95 : 0.72));
+      glow.addColorStop(0.4, rgba(color, closure ? 0.38 : 0.24));
+      glow.addColorStop(1, rgba(color, 0));
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r * (closure ? 3.6 : 2.8), 0, TWO_PI);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = closure ? 2.1 : (cut ? 1.5 : 1.1);
+    ctx.strokeStyle = cut ? "#f8fafc" : "#070b14";
+    ctx.stroke();
+    if (cut) {
+      ctx.font = "700 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#070b14";
+      ctx.strokeText(String(n), p.px, p.py - r - 3);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(String(n), p.px, p.py - r - 3);
+    }
+  }
+
+  function drawDivideEndMarks(end, wholeK, marked) {
+    const key = end.north ? 0 : end.n;
+    if (wholeK < MAX_EVEN_N || marked[key]) return;
+    marked[key] = true;
+    drawDivideMarker(end.north ? 0 : end.n, true, end.north);
+  }
+
+  function drawDivideOverlay(wholeK) {
+    const cuts = divideCuts();
+    if (!cuts.length || wholeK < MAX_EVEN_N) return;
+    const drawn = {};
+    ctx.lineCap = "round";
+    const core = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < cuts.length; i++) {
+      const cut = cuts[i];
+      const aDeg = cut.deg;
+      if (divideN === 3) {
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+        ctx.lineWidth = 2.2;
+        strokeMapped(core, divideWallPoint(aDeg), Math.max(8, pathSteps(4)));
+        continue;
+      }
+      const bDeg = cut.deg + 180;
+      const key = Math.min(divideNormDeg(aDeg), divideNormDeg(bDeg)).toFixed(6);
+      if (drawn[key]) continue;
+      drawn[key] = true;
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
+      ctx.lineWidth = 2.2;
+      strokeMapped(divideWallPoint(aDeg), divideWallPoint(bDeg), Math.max(8, pathSteps(4)));
+    }
+    const marked = {};
+    for (let i = 0; i < cuts.length; i++) {
+      if (divideN === 8 && !cuts[i].closure && !divideRingIsExact(cuts[i].deg)) {
+        drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].deg), wholeK, marked);
+      } else {
+        drawDivideEndMarks(cuts[i], wholeK, marked);
+      }
+      if (divideN !== 3) {
+        if (divideN === 8 && !cuts[i].inverse.north && !divideRingIsExact(cuts[i].inverse.deg)) {
+          drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].inverse.deg), wholeK, marked);
+        } else {
+          drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
+        }
+      }
+    }
+  }
+
+  function drawDivideFaintNodes(nodes, wholeK, marked) {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n < 1 || n > wholeK || marked[n]) continue;
+      marked[n] = true;
+      ctx.save();
+      ctx.globalAlpha = 0.48;
+      drawDivideMarker(n, true, false);
+      ctx.restore();
+    }
+  }
+
+  function divideNodeToroidalDeg(n) {
+    const p = n <= 0 ? divideClosedNodeXYZ(MAX_EVEN_N) : divideClosedNodeXYZ(n);
+    let deg = Math.atan2(p.z, p.x) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  function divideCompassText(angle, intercardinalOnly) {
+    const marks = intercardinalOnly
+      ? [{ name: "NW", deg: 45 }, { name: "SW", deg: 135 }, { name: "SE", deg: 225 }, { name: "NE", deg: 315 }]
+      : [
+        { name: "N", deg: 0 }, { name: "NW", deg: 45 }, { name: "W", deg: 90 }, { name: "SW", deg: 135 },
+        { name: "S", deg: 180 }, { name: "SE", deg: 225 }, { name: "E", deg: 270 }, { name: "NE", deg: 315 }
+      ];
+    let best = marks[0];
+    let bestAbs = 999;
+    for (let i = 0; i < marks.length; i++) {
+      let d = angle - marks[i].deg;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      if (Math.abs(d) < bestAbs) {
+        bestAbs = Math.abs(d);
+        best = { name: marks[i].name, dev: d };
+      }
+    }
+    const dev = Math.round(best.dev * 100) / 100;
+    if (Math.abs(dev) < 0.05) return best.name;
+    return best.name + " " + (dev > 0 ? "+" : "−") + Math.abs(dev) + "°";
+  }
+
+  function drawDivideCardinals() {
+    const marks = [];
+    const nS = divideOuterNodeAtAngle(180).n;
+    const nW = divideOuterNodeAtAngle(90).n;
+    const nE = divideOuterNodeAtAngle(270).n;
+    const nT1 = divideOuterNodeAtAngle(120).n;
+    const nT2 = divideOuterNodeAtAngle(240).n;
+    const nX1 = divideOuterNodeAtAngle(60).n;
+    const nX5 = divideOuterNodeAtAngle(300).n;
+    if (divideN === 2) {
+      marks.push({ n: 0, text: "N" }, { n: nS, text: "S" });
+    } else if (divideN === 3) {
+      marks.push(
+        { n: 0, text: "N" },
+        { n: nT1, text: divideCompassText(divideNodeToroidalDeg(nT1), true) },
+        { n: nT2, text: divideCompassText(divideNodeToroidalDeg(nT2), true) }
+      );
+    } else if (divideN === 4) {
+      marks.push({ n: 0, text: "N" }, { n: nW, text: "W" }, { n: nS, text: "S" }, { n: nE, text: "E" });
+    } else if (divideN === 6) {
+      marks.push(
+        { n: 0, text: "N" },
+        { n: nS, text: "S" },
+        { n: nX1, text: divideCompassText(divideNodeToroidalDeg(nX1), true) },
+        { n: nT1, text: divideCompassText(divideNodeToroidalDeg(nT1), true) },
+        { n: nT2, text: divideCompassText(divideNodeToroidalDeg(nT2), true) },
+        { n: nX5, text: divideCompassText(divideNodeToroidalDeg(nX5), true) }
+      );
+    } else if (divideN === 8) {
+      marks.push(
+        { n: 0, text: "N" },
+        { deg: 45, text: "NW" },
+        { n: nW, text: "W" },
+        { deg: 135, text: "SW" },
+        { n: nS, text: "S" },
+        { deg: 225, text: "SE" },
+        { n: nE, text: "E" },
+        { deg: 315, text: "NE" }
+      );
+    }
+    if (!marks.length) return;
+    const core = project3D(0, 0, 0);
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    ctx.font = "700 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < marks.length; i++) {
+      const xyz = marks[i].deg == null ? divideNodePoint(marks[i].n) : divideWallPoint(marks[i].deg);
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      let dx = p.px - core.px;
+      let dy = p.py - core.py;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len;
+      dy /= len;
+      let lx = p.px + dx * 20;
+      let ly = p.py + dy * 20;
+      if (ly < topHud.bottom + 12 || ly > botHud.top - 12) {
+        lx = p.px + (dx >= 0 ? 18 : -18);
+        ly = Math.min(Math.max(p.py, topHud.bottom + 12), botHud.top - 12);
+      }
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "#070b14";
+      ctx.strokeText(marks[i].text, lx, ly);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(marks[i].text, lx, ly);
+    }
+  }
+
+  function selectedNodeColor(n) {
+    if (n <= 0) return S0_COLOR;
+    if (isPrimeN(n)) return SPOKE_COLOR[n % 12] || "#e2e8f0";
+    if (n % 2 === 0) return (n % 12 === 0) ? S0_COLOR : EVEN_LINE;
+    return ODD_COLOR;
+  }
+
+  function handAxisPoint(ring) {
+    const y = mappedY(ring);
+    return bendXYZ(0, y, 0);
+  }
+
+  function handRadius(hand) {
+    if (hand === clockHands.even) return EVEN_RADIUS;
+    if (hand === clockHands.odd) return ODD_RADIUS;
+    return RADIUS;
+  }
+
+  function handNodePoint(hand) {
+    const n = hand.n;
+    if (n <= 0) return pointFromRing(0, 0, handRadius(hand));
+    if (hand === clockHands.even) {
+      if (n === 1) return node1Point();
+      return evenPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
+    }
+    if (hand === clockHands.odd) {
+      if (oddSweepRing) return oddSweepPose().xyz;
+      if (n === 1) return node1Point();
+      return oddPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
+    }
+    if (n === 1) return node1Point();
+    return primePoint({ spoke: spokeOfN(n), ring: ringOf(n) });
+  }
+
+  function handTipPoint(hand) {
+    if (hand === clockHands.odd && oddSweepRing) return oddSweepPose().xyz;
+    if (hand.t >= 1) return handNodePoint(hand);
+    const spoke = ((hand.spoke % 12) + 12) % 12;
+    return pointFromRing(spoke, hand.ring, handRadius(hand));
+  }
+
+  function drawOneHand(hand, color, lineWidth) {
+    if (!hand.shown) return;
+    const axisRing = (hand === clockHands.odd && oddSweepRing) ? oddSweepPose().ring : hand.ring;
+    const axis = handAxisPoint(axisRing);
+    const tip = handTipPoint(hand);
+    const radius = handRadius(hand);
+    const steps = torusMorph > 0.02 ? 10 : (effectiveTwistDeg() > 0.05 ? 4 : 2);
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      let xyz;
+      if (hand.t >= 1) {
+        xyz = {
+          x: lerp(axis.x, tip.x, u),
+          y: lerp(axis.y, tip.y, u),
+          z: lerp(axis.z, tip.z, u)
+        };
+      } else {
+        const y = mappedY(hand.ring);
+        const rad = spokeAngle(hand.spoke, hand.ring);
+        const cyl = {
+          x: Math.sin(rad) * radius * u,
+          y,
+          z: Math.cos(rad) * radius * u
+        };
+        xyz = bendXYZ(cyl.x, cyl.y, cyl.z);
+      }
+      const p = project3D(xyz.x, xyz.y, xyz.z);
+      if (i === 0) ctx.moveTo(p.px, p.py);
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.strokeStyle = rgba(color, 0.94);
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    const tp = project3D(tip.x, tip.y, tip.z);
+    const r = clamp(3.1 * DENSE_NODE * Math.min(tp.scale, 1.25), 1.0, 2.4);
+    ctx.beginPath();
+    ctx.arc(tp.px, tp.py, r, 0, TWO_PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+  }
+
+  function drawClockHands() {
+    if (torusMorph > 1e-5) return;
+    drawOneHand(clockHands.even, EVEN_LINE, 5.6 * DENSE_NODE);
+    drawOneHand(clockHands.odd, ODD_COLOR, 3.5 * DENSE_NODE);
+    drawOneHand(clockHands.prime, primeHandColor(clockHands.prime.n), 1.8 * DENSE_NODE);
+  }
+
+  function drawSelectedNode(dense) {
+    const shownN = clamp(Math.round(targetK), 0, MAX_N);
+    if (shownN <= 0) return;
+    const xyz = selectedNodePoint(shownN);
+    const p = project3D(xyz.x, xyz.y, xyz.z);
+    const baseR = (torusMorph > 0.35 ? 1.95 : (dense ? 2.7 : 3.7)) * DENSE_NODE;
+    const r = clamp((baseR + 1.5 * DENSE_NODE) * Math.min(p.scale, 1.25), 1.2, 3.2);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r, 0, TWO_PI);
+    ctx.fillStyle = selectedNodeColor(shownN);
+    ctx.fill();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#070b14";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r + 3.0, 0, TWO_PI);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.font = "700 11px sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(String(shownN), p.px, p.py - r - 5);
+  }
+
+  function primeLineNodes(endN) {
+    const nodes = [];
+    for (let i = 0; i < primes.length; i++) {
+      const p = primes[i];
+      if (p.n > endN) break;
+      if (p.n < 5) continue;
+      nodes.push(p);
+    }
+    return nodes;
+  }
+
+  function measureBounds(topRing) {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    const consider = (p) => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    };
+    consider(node0Point());
+    if (topRing < 1 && torusMorph <= 0.2) {
+      return {
+        cx: 0,
+        cy: 0,
+        cz: 0,
+        ex: RADIUS * 2,
+        ey: RADIUS * 2,
+        ez: RADIUS * 2
+      };
+    }
+    consider(node1Point());
+    const samples = torusMorph > 0.2 ? 28 : 16;
+    const sampleTop = Math.max(topRing, 2);
+    const boundRadius = RADIUS;
+    for (let i = 0; i <= samples; i++) {
+      const ring = 1 + (sampleTop - 1) * (i / samples);
+      for (let s = 0; s < 12; s++) {
+        consider(pointFromRing(s, ring, boundRadius));
+      }
+    }
+    if (torusMorph > 0.2) consider({ x: 0, y: 0, z: 0 });
+    return {
+      cx: (minX + maxX) * 0.5,
+      cy: (minY + maxY) * 0.5,
+      cz: (minZ + maxZ) * 0.5,
+      ex: Math.max(RADIUS * 2, maxX - minX),
+      ey: Math.max(RADIUS * 2, maxY - minY),
+      ez: Math.max(RADIUS * 2, maxZ - minZ)
+    };
+  }
+
+  window.__UCM = {
+    getState() {
+      const n0 = node0Point();
+      const p0 = project3D(n0.x, n0.y, n0.z);
+      const current = currentBuild(targetK);
+      return {
+        k: Math.round(targetK),
+        p: current.n,
+        ring: current.ring,
+        spoke: current.k <= 0 ? 12 : current.spoke,
+        prime: current.prime,
+        even: evenCeilingForN(current.n),
+        odd: oddCeilingForN(current.n),
+        torusClosed,
+        torusMorph,
+        mergeBuildClose,
+        showEvens: showEvensLayer,
+        showOdds: showOddsLayer,
+        showPrimes: showPrimesLayer,
+        showLines: showLinework(),
+        renderMode,
+        poloidal: poloidalStep,
+        closureIndex,
+        closurePrime: CLOSURE_PRIME,
+        closureCount: PRIME_COUNT,
+        twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        lockedTwistDeg: lockedTwistDeg(),
+        ringSpan: twistRingSpan(),
+        morphTopRing,
+        mergeDisabled: mergeBtn.disabled,
+        mergeText: mergeBtn.textContent,
+        mergeReady: mergeBtn.classList.contains("ready"),
+        node0: { n: 0, ring: 0, spoke: 12, x: n0.x, y: n0.y, z: n0.z, px: p0.px, py: p0.py },
+        selectedPrime: (() => {
+          if (current.k <= 0) return { n: 0, px: p0.px, py: p0.py };
+          const xyz = selectedNodePoint(current.n);
+          const pr = project3D(xyz.x, xyz.y, xyz.z);
+          return { n: current.n, px: pr.px, py: pr.py };
+        })(),
+        closingPrime: (() => {
+          const prime = primes[PRIME_COUNT - 1];
+          const xyz = primePoint(prime);
+          return { n: prime.n, spoke: prime.spoke, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
+        closureNode: (() => {
+          const even = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
+          const xyz = evenPoint(even);
+          return { n: even.n, x: xyz.x, y: xyz.y, z: xyz.z };
+        })(),
+        oddCount: oddNodes.length,
+        lastOdd: oddNodes[oddNodes.length - 1],
+        form: torusMorph > 0.55 ? "Torus" : "Ladder",
+        primeReadout: primeVal.textContent,
+        hands: {
+          prime: { n: clockHands.prime.n, shown: clockHands.prime.shown, spoke: clockHands.prime.spoke, ring: clockHands.prime.ring, t: clockHands.prime.t, fromSpoke: clockHands.prime.fromSpoke, toSpoke: clockHands.prime.toSpoke, ccw: clockHands.prime.ccw },
+          even: { n: clockHands.even.n, shown: clockHands.even.shown, spoke: clockHands.even.spoke, ring: clockHands.even.ring, t: clockHands.even.t, fromSpoke: clockHands.even.fromSpoke, toSpoke: clockHands.even.toSpoke, ccw: clockHands.even.ccw },
+          odd: { n: clockHands.odd.n, shown: clockHands.odd.shown, spoke: clockHands.odd.spoke, ring: clockHands.odd.ring, t: clockHands.odd.t, fromSpoke: clockHands.odd.fromSpoke, toSpoke: clockHands.odd.toSpoke, ccw: clockHands.odd.ccw }
+        },
+        oddDrawnRing,
+        oddSweepRing,
+        oddSweepT,
+        oddSweepTargetN,
+        oddSweepPendingN,
+        handsVisible: torusMorph <= 1e-5
+      };
+    },
+    setDepth(k) { applyPrime(k, true); },
+    setClosureIndex,
+    setView,
+    setLayers,
+    setLines,
+    setRenderMode,
+    setPoloidal,
+    setTwist,
+    s0Seam() {
+      const ringA = 1;
+      const ringB = morphTopRing;
+      const evenA = evenNodes.find((e) => e.n === 12) || { n: 12, spoke: 0, ring: ringA };
+      const evenB = evenNodes.find((e) => e.n === MAX_EVEN_N) || { n: MAX_EVEN_N, spoke: 0, ring: ringB };
+      const a = evenPoint(evenA);
+      const b = evenPoint(evenB);
+      const thetaA = spokeAngle(0, evenA.ring);
+      const thetaB = spokeAngle(0, evenB.ring);
+      const turns = poloidalStep;
+      const vA = thetaA;
+      const vB = thetaB + TWO_PI * turns;
+      let seamRad = vB - vA;
+      seamRad = ((seamRad % TWO_PI) + TWO_PI) % TWO_PI;
+      if (seamRad > Math.PI) seamRad -= TWO_PI;
+      const xyzDist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      return {
+        evenA: evenA.n,
+        evenB: evenB.n,
+        ringA: evenA.ring,
+        ringB: evenB.ring,
+        thetaA,
+        thetaB,
+        poloidalTurns: turns,
+        poloidalStep: turns,
+        seamDeg: seamRad * 180 / Math.PI,
+        xyzDist,
+        pointA: a,
+        pointB: b,
+        torusMorph,
+        twistDeg,
+        effectiveTwistDeg: effectiveTwistDeg(),
+        lockedTwistTurns: lockedTwistTurns(),
+        ringSpan: twistRingSpan()
+      };
+    },
+    merge() {
+      requestMergeClose();
+      return true;
+    }
+  };
+
+  let lastTime = performance.now();
+
+  function frame(now) {
+    const rawDt = (now - lastTime) * 0.001;
+    lastTime = now;
+    const dt = Math.min(rawDt, 0.05);
+    const lerpK = 1 - Math.exp(-14 * dt);
+
+    smoothK += (targetK - smoothK) * lerpK;
+    if (Math.abs(targetK - smoothK) < 0.001) smoothK = targetK;
+    smoothZoom += (targetZoom - smoothZoom) * lerpK;
+    if (!cameraDragging) {
+      orient = quatSlerp(orient, targetOrient, lerpK);
+    }
+
+    if (torusAnimElapsed < TORUS_DUR) {
+      torusAnimElapsed = Math.min(TORUS_DUR, torusAnimElapsed + dt);
+      const t = easeInOutCubic(torusAnimElapsed / TORUS_DUR);
+      torusMorph = lerp(torusFrom, torusTo, t);
+    } else {
+      torusMorph = torusTo;
+    }
+
+    const shownK = clamp(Math.round(targetK), 0, MAX_N);
+    primeVal.textContent = primeReadoutText(shownK);
+
+    if (mergeBuildClose && shownK >= MAX_N && smoothK >= MAX_N - 0.02 && !torusClosed) {
+      mergeBuildClose = false;
+      startTorusAnim(true);
+    }
+    if (torusClosed && !mergeUnlocked(shownK)) startTorusAnim(false);
+    syncMergeButton();
+
+    const polarLegend = document.getElementById("polarLegend");
+    if (polarLegend) {
+      polarLegend.innerHTML = torusMorph >= 0.45
+        ? '<i class="dot" style="background:#f8fafc"></i>Polar Lock ' + MAX_EVEN_N + ' · 0 (S12)'
+        : '<i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)';
+    }
+
+    ctx.clearRect(0, 0, width, height);
+
+    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
+    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
+    const stageTop = Math.max(8, topHud.bottom + 8);
+    const stageBot = Math.min(height - 8, botHud.top - 8);
+    stageCx = width * 0.5;
+    stageCy = (stageTop + stageBot) * 0.5;
+    const builtK = clamp(smoothK, 0, MAX_N);
+    const wholeK = clamp(Math.floor(builtK + 1e-6), 0, MAX_N);
+    const current = currentBuild(wholeK);
+    const evenCeil = evenCeilingForN(current.n);
+    const oddCeil = oddCeilingForN(current.n);
+    const topRing = builtK < 1e-4 ? 0 : ringOf(Math.max(1, Math.ceil(builtK)));
+    const targetVisHeight = topRing <= 0 ? RING_SPACING : Math.max(MIN_VIS_RINGS, topRing) * RING_SPACING;
+    visHeight += (targetVisHeight - visHeight) * lerpK;
+    morphHeight = Math.max(RING_SPACING, mappedY(topRing) || RING_SPACING);
+    morphTopRing = Math.max(2, topRing);
+
+    const bounds = measureBounds(topRing);
+    lookX += (bounds.cx - lookX) * lerpK;
+    lookY += (bounds.cy - lookY) * lerpK;
+    lookZ += (bounds.cz - lookZ) * lerpK;
+
+    const availW = Math.max(140, width - 24);
+    const availH = Math.max(140, stageBot - stageTop);
+    const depth = FOV / (FOV + CAM_DIST);
+    const fitH = (availH * (torusMorph > 0.2 ? 0.72 : 0.94)) / Math.max(1, bounds.ey * depth);
+    const fitW = (availW * (torusMorph > 0.2 ? 0.72 : 0.78)) / Math.max(1, Math.max(bounds.ex, bounds.ez) * depth);
+    const targetScale = Math.min(fitH, fitW);
+    stageScale += (targetScale - stageScale) * (stageScale ? lerpK : 1);
+    if (!stageScale) stageScale = targetScale;
+
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    const dense = primeCountUpTo(wholeK) > 220;
+    drawGpuScene(wholeK, evenCeil, oddCeil, builtK);
+    drawStem(builtK);
+
+    if (showDots() && showInterior() && wholeK >= 5 && wholeK <= 19) {
+      const p5 = primes[2];
+      const xyz = primePoint(p5);
+      const pr = project3D(xyz.x, xyz.y, xyz.z);
+      ctx.font = "700 10px sans-serif";
+      ctx.fillStyle = "#f59e0b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("5", pr.px, pr.py - 7);
+    }
+    if (showDots() && showShell() && evenCeil >= 2 && wholeK <= 19) {
+      const e2 = evenNodes[0];
+      const xyz = evenPoint(e2);
+      const pr = project3D(xyz.x, xyz.y, xyz.z);
+      ctx.font = "700 10px sans-serif";
+      ctx.fillStyle = EVEN_LINE;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("2", pr.px, pr.py - 7);
+    }
+
+    updateHands(dt);
+    drawClockHands();
+
+    if (torusMorph < 0.45) drawSelectedNode(dense);
+
+    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
+      const lastEven = evenNodes[evenCeil / 2 - 1];
+      if (lastEven && lastEven.spoke === 0) {
+        const xyz = evenPoint(lastEven);
+        const pr = project3D(xyz.x, xyz.y, xyz.z);
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = S0_COLOR;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(String(lastEven.n), pr.px, pr.py + 6);
+      }
+    }
+
+    drawClosureLink(wholeK);
+    drawPolarLockNodes();
+    drawDivideOverlay(wholeK);
+
+    requestAnimationFrame(frame);
+  }
+
+  syncMergeButton();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
