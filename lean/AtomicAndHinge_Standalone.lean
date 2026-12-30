@@ -4,11 +4,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic
 
 /-!
-# Base-9 Atomic Shells, `<5>`-Hinge Symmetry & Prime 137 (`AtomicAndHinge_Standalone`)
+# Base-9 odd sums, `<5>` pairing, and prime 137 (`AtomicAndHinge_Standalone`)
 Standalone Lean 4 + Mathlib module containing:
-1. `electron_shell_spin_capacity`: Odd-orbital sum `n^2` & spin-doubled atomic shell capacities `2n^2` (`2, 8, 18, 32`, with `n = 3` locking at `18 = 2 * 9`)
+1. `odd_sum_eq_sq_and_two_mul_sq_values`: sum of the first `n` values of `2ℓ + 1` equals `n^2`, and `2n^2` equals `2, 8, 18, 32` for `n = 1, 2, 3, 4`
 2. `five_hinge_palindrome_symmetry`: Bilateral `<5>`-hinge pairing (`1+9 = 2+8 = 3+7 = 4+6 = 2 * 5`), `ZMod 9` additive inverse closure on `activeCircuit`, halving `2 * 5 = 1`, & `5^2 ∈ {1, 4, 7}`
-3. `fine_structure_137_anchor`: Prime `137 > 3` landing on `2 ∈ activeCircuit` with `137^2 = 4 ∈ primeSquareTriangle`
+3. `prime_137_mod_nine_eq_two`: Prime `137 > 3` landing on `2 ∈ activeCircuit` with `137^2 = 4 ∈ primeSquareTriangle`
 -/
 
 namespace Base9AtomicAndHinge
@@ -22,14 +22,14 @@ def activeCircuit : Finset (ZMod 9) := {1, 2, 4, 5, 7, 8}
 /-- Equilateral triangle of quadratic residues (`{1, 4, 7}`) in `ZMod 9`. -/
 def primeSquareTriangle : Finset (ZMod 9) := {1, 4, 7}
 
-/-- Number of spatial orbitals `2ℓ + 1` in the `ℓ`-th angular momentum subshell (`s, p, d, f, ...`). -/
+/-- The odd natural number `2ℓ + 1`. -/
 def subshellOrbitals (l : ℕ) : ℕ := 2 * l + 1
 
-/-- Total electron spin capacity `2n^2` of the `n`-th principal atomic shell. -/
+/-- The natural number `2n^2`. -/
 def shellElectronCapacity (n : ℕ) : ℕ := 2 * n ^ 2
 
-/-- Inductive law: the first `n` odd-integer orbital subshells sum to `n^2` spatial orbitals. -/
-lemma sum_subshell_orbitals_eq_sq (n : ℕ) :
+/-- The first `n` values of `2ℓ + 1` sum to `n^2`. -/
+lemma sum_range_two_mul_add_one_eq_sq (n : ℕ) :
     (∑ l ∈ Finset.range n, subshellOrbitals l) = n ^ 2 := by
   induction n with
   | zero => simp
@@ -38,18 +38,16 @@ lemma sum_subshell_orbitals_eq_sq (n : ℕ) :
     unfold subshellOrbitals
     ring
 
-/-- Theorem 13.1 (Quantum Atomic Shells `2n^2`):
-The first `n` odd-integer subshells sum to `n^2` spatial orbitals, and spin doubling (`2n^2`)
-yields the exact atomic shell capacities `2, 8, 18, 32` for `n = 1, 2, 3, 4`—locking principal
-shell `n = 3` (`s + p + d`) at `9` spatial orbitals and `18 = 2 * 9` electrons. -/
-theorem electron_shell_spin_capacity :
+/-- The first `n` values of `2ℓ + 1` sum to `n^2`, and `2n^2` equals `2`, `8`, `18`, and `32`
+for `n = 1, 2, 3, 4`, with `2 * 3^2 = 2 * 9`. -/
+theorem odd_sum_eq_sq_and_two_mul_sq_values :
     (∀ n : ℕ, (∑ l ∈ Finset.range n, subshellOrbitals l) = n ^ 2) ∧
     shellElectronCapacity 1 = 2 ∧
     shellElectronCapacity 2 = 8 ∧
     shellElectronCapacity 3 = 18 ∧
     shellElectronCapacity 3 = 2 * 9 ∧
     shellElectronCapacity 4 = 32 := by
-  exact ⟨sum_subshell_orbitals_eq_sq, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨sum_range_two_mul_add_one_eq_sq, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Theorem 13.2 (`1(234<5>678)9` Symmetric `<5>`-Hinge):
 Formalizes bilateral pairing around the `<5>` pivot (`1 + 9 = 2 + 8 = 3 + 7 = 4 + 6 = 2 * 5`),
@@ -62,10 +60,9 @@ theorem five_hinge_palindrome_symmetry :
     ((5 : ZMod 9) ^ 2) ∈ primeSquareTriangle := by
   decide
 
-/-- Theorem 13.3 (Prime `137` on the Active Circuit):
-`137` is prime and `> 3`, landing at `(137 : ZMod 9) = 2 ∈ activeCircuit` (avoiding the
-`{0, 3, 6}` stationary axis) with square `((137 : ZMod 9) ^ 2) = 4 ∈ primeSquareTriangle`. -/
-theorem fine_structure_137_anchor :
+/-- `137` is prime and `> 3`, `(137 : ZMod 9) = 2 ∈ activeCircuit`,
+`(137 : ZMod 9) ∉ stationaryAxis`, and `((137 : ZMod 9) ^ 2) = 4 ∈ primeSquareTriangle`. -/
+theorem prime_137_mod_nine_eq_two :
     Nat.Prime 137 ∧
     137 > 3 ∧
     (137 : ZMod 9) = 2 ∧
@@ -75,12 +72,12 @@ theorem fine_structure_137_anchor :
     ((137 : ZMod 9) ^ 2) ∈ primeSquareTriangle := by
   refine ⟨by norm_num, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-#check electron_shell_spin_capacity
+#check odd_sum_eq_sq_and_two_mul_sq_values
 #check five_hinge_palindrome_symmetry
-#check fine_structure_137_anchor
+#check prime_137_mod_nine_eq_two
 
-#print axioms electron_shell_spin_capacity
+#print axioms odd_sum_eq_sq_and_two_mul_sq_values
 #print axioms five_hinge_palindrome_symmetry
-#print axioms fine_structure_137_anchor
+#print axioms prime_137_mod_nine_eq_two
 
 end Base9AtomicAndHinge

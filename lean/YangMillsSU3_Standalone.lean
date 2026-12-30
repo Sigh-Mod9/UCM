@@ -6,32 +6,27 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic
 
 /-!
-# Base-9 & SU(3) Yang-Mills Gauge Structure (`YangMillsSU3_Standalone`)
-Standalone Lean 4 + Mathlib module formalizing the exact algebraic and geometric foundations
-connecting `U(3) / SU(3)` gauge theory to the Base-9 register:
-1. `su3_octet_and_nine_matrix_partition`: `3 × 3 = 9 = 8 + 1` gluon octet + singlet partition,
-   `7`-strata fencepost (`1 + 7 + 1 = 9`), and 4D scale invariance (`4 * 90 = 360 = 40 * 9`).
-2. `su3_center_triad_confinement`: Center group `Z(SU(3)) ≅ ℤ/3ℤ` realized on the `{0, 3, 6}`
-   poles (`1, ω, ω²` at `0, 2π/3, 4π/3`), proving `ω ^ 3 = 1` and exact color-neutral
-   confinement cancellation `1 + ω + ω ^ 2 = 0`.
-3. `nonabelian_yang_mills_self_interaction`: Explicit `3 × 3` Gell-Mann generators `λ₁, λ₂`,
-   proving tracelessness (`Tr(λ₁) = Tr(λ₂) = 0`), non-vanishing commutator `[λ₁, λ₂]₀₀ = 2i`,
-   and full Lie algebra closure `[λ₁, λ₂] = 2i · λ₃ ≠ 0` (`A ∧ A ≠ 0` self-interaction).
+# Integer identities, a cube root of unity, and Gell-Mann matrix commutators (`YangMillsSU3_Standalone`)
+Standalone Lean 4 + Mathlib module containing:
+1. `three_sq_eight_plus_one_and_angle_products`: `3^2 = 9`, `3^2 - 1 = 8`, `8 + 1 = 9`,
+   `1 + 7 + 1 = 9`, `4 * 90 = 360`, and `360 = 40 * 9`.
+2. `exp_two_pi_div_three_cube_and_sum_zero`: for `ω = exp(2πi / 3)`, `ω ^ 3 = 1`, `ω ≠ 1`,
+   and `1 + ω + ω ^ 2 = 0`.
+3. `gell_mann_trace_zero_and_commutator_eq`: the matrices named `gellMann1`, `gellMann2`,
+   and `gellMann3` are traceless, `[λ₁, λ₂] = (2i) • λ₃`, the `(0,0)` entry is `2i`,
+   and the commutator is nonzero.
 -/
 
 namespace Base9YangMillsSU3
 
-/-- Real dimension `N^2` of the unitary group `U(N)`. -/
+/-- The natural number `N^2`. -/
 def unitaryDim (N : ℕ) : ℕ := N ^ 2
 
-/-- Real dimension `N^2 - 1` of the special unitary group `SU(N)`. -/
+/-- The natural number `N^2 - 1`. -/
 def specialUnitaryDim (N : ℕ) : ℕ := N ^ 2 - 1
 
-/-- Theorem 15.1 (`3 × 3 = 8 + 1` Gluon Octet & Base-9 Matrix Partition):
-`U(3)` has `3^2 = 9` real generators partitioning into `8` traceless `SU(3)` gluons plus `1`
-color-singlet trace (`8 + 1 = 9`), matching the `7`-strata fencepost (`1 + 7 + 1 = 9`) and 4D
-orthogonal circle scale invariance (`4 * 90 = 360 = 40 * 9`). -/
-theorem su3_octet_and_nine_matrix_partition :
+/-- `3^2 = 9`, `3^2 - 1 = 8`, `8 + 1 = 9`, `1 + 7 + 1 = 9`, `4 * 90 = 360`, and `360 = 40 * 9`. -/
+theorem three_sq_eight_plus_one_and_angle_products :
     unitaryDim 3 = 9 ∧
     specialUnitaryDim 3 = 8 ∧
     specialUnitaryDim 3 + 1 = unitaryDim 3 ∧
@@ -40,15 +35,12 @@ theorem su3_octet_and_nine_matrix_partition :
     360 = 40 * 9 := by
   decide
 
-/-- Primitive cube root of unity `ω = exp(i * 3 * (2π / 9)) = exp(2πi / 3)` sitting at pole `3`
-of the 9-spoke wheel (`{0, 3, 6} ↔ {1, ω, ω²}`). -/
+/-- The complex number `exp(i * 3 * (2π / 9)) = exp(2πi / 3)`. -/
 noncomputable def su3CenterGenerator : ℂ :=
   Complex.exp (((3 : ℝ) * (2 * Real.pi / 9) : ℝ) * Complex.I)
 
-/-- Theorem 15.2 (`Z(SU(3)) ≅ ℤ/3ℤ` Center Triad & Color Confinement):
-The center element `ω` at spoke `3` (`2π / 3`) satisfies `ω ^ 3 = 1` (cyclic closure across
-`{0, 3, 6}`) and `1 + ω + ω ^ 2 = 0` (exact RGB color-neutral confinement cancellation). -/
-theorem su3_center_triad_confinement :
+/-- For `ω = su3CenterGenerator`: `ω ^ 3 = 1`, `ω ≠ 1`, and `1 + ω + ω ^ 2 = 0`. -/
+theorem exp_two_pi_div_three_cube_and_sum_zero :
     su3CenterGenerator ^ 3 = 1 ∧
     su3CenterGenerator ≠ 1 ∧
     1 + su3CenterGenerator + su3CenterGenerator ^ 2 = 0 := by
@@ -101,11 +93,10 @@ noncomputable def gellMann3 : Matrix (Fin 3) (Fin 3) ℂ :=
 noncomputable def lieCommutator (A B : Matrix (Fin 3) (Fin 3) ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
   A * B - B * A
 
-/-- Theorem 15.3 (Non-Abelian Yang-Mills Self-Interaction & `su(3)` Lie Closure):
-The `3 × 3` Gell-Mann generators `λ₁, λ₂, λ₃` are strictly traceless (`Tr(λ_a) = 0`), satisfy
-the exact `su(3)` structure-constant closure `[λ₁, λ₂] = (2i) • λ₃` (`f_{123} = 1`), and yield
-non-zero self-interaction `[λ₁, λ₂]₀₀ = 2i ≠ 0` (`[λ₁, λ₂] ≠ 0`). -/
-theorem nonabelian_yang_mills_self_interaction :
+/-- `gellMann1`, `gellMann2`, and `gellMann3` have trace `0`;
+`[gellMann1, gellMann2] = (2i) • gellMann3`; the `(0,0)` entry of the commutator is `2i`;
+and the commutator is not the zero matrix. -/
+theorem gell_mann_trace_zero_and_commutator_eq :
     Matrix.trace gellMann1 = 0 ∧
     Matrix.trace gellMann2 = 0 ∧
     Matrix.trace gellMann3 = 0 ∧
@@ -134,12 +125,12 @@ theorem nonabelian_yang_mills_self_interaction :
     simp at hi
   exact ⟨h_tr1, h_tr2, h_tr3, h_bracket, h_00, h_ne0⟩
 
-#check su3_octet_and_nine_matrix_partition
-#check su3_center_triad_confinement
-#check nonabelian_yang_mills_self_interaction
+#check three_sq_eight_plus_one_and_angle_products
+#check exp_two_pi_div_three_cube_and_sum_zero
+#check gell_mann_trace_zero_and_commutator_eq
 
-#print axioms su3_octet_and_nine_matrix_partition
-#print axioms su3_center_triad_confinement
-#print axioms nonabelian_yang_mills_self_interaction
+#print axioms three_sq_eight_plus_one_and_angle_products
+#print axioms exp_two_pi_div_three_cube_and_sum_zero
+#print axioms gell_mann_trace_zero_and_commutator_eq
 
 end Base9YangMillsSU3

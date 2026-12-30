@@ -14,12 +14,12 @@ import Mathlib.Tactic
 Ground-up formalization ordered strictly from geometric seed to Golden Ratio, Golden Angle & Pi closure:
 1. `Base9VisualOrigin`: 1^3 seed, 7-strata fencepost (`1 + 7 + 1 = 9`), 3D cube axes, `K_9` 36-edge saturation, `.9 = 1` inversion
 2. `Base9Register`: `{0, 3, 6}` stationary axis & `{1, 2, 4, 5, 7, 8}` active circuit (`9 + 27 = 36 = 4 * 9`)
-3. `Base9Dynamics`: 6-step recursive doubling orbit (`2^6 = 1`) & prime firewall onto `{1, 4, 7}`
+3. `Base9Dynamics`: 6-step recursive doubling orbit (`2^6 = 1`) and primes `p > 3` landing in `{1, 2, 4, 5, 7, 8}` with squares in `{1, 4, 7}`
 4. `Base9Harmonics`: Pythagorean `3-4-5` bridge, Euclidean coprimality, & Pythagorean comma (`531441 / 524288`)
 5. `Base9WaveCycles`: 3-6-9 ladder, 24-step Fibonacci Pisano loop, & standing-wave 3-axis equilibrium
 6. `Base9AnalyticLayers`: Mod-9 Dirichlet character cancellation, Riemann critical-line reflection, & toroidal `1/r^2` closure
 7. `Base9HigherBranches`: Cyclic group isomorphism `(ZMod 9)ˣ ≃* Multiplicative (ZMod 6)` & 9-fold trigonometric annihilation
-8. `Base9StrataSpeciation`: "Hiding in Plane Sight" (`1 * 1 = 1`), infinite fractal strata `10^-(d+1)`, & phase-locked lineage speciation
+8. `Base9StrataSpeciation`: `1 * 1 = 1`, positive decreasing quantities `10^-(d+1)`, and floor identities for `1 + δ` with `0 ≤ δ < 1`
 9. `Base9GoldenPi`: Golden Ratio (`φ^2 = φ + 1`), unit partition (`1/φ + 1/φ^2 = 1`), Golden Angle (`2π/φ^2`), & `2π` circle seal
 10. `Base9UnifiedSynthesis`: Master theorem chaining all layers with `#check` and `#print axioms` verification
 11. `Base12ZeroRing`: Canonical Zero-Ring indexing, quarter-mark Base-12 clock, & Spoke-12 (`p + 1`) center-lock closure
@@ -36,10 +36,8 @@ def strataIntervalCount (s : ℕ) : ℕ := s + 1
 /-- Total edges in a complete graph `K_n` (`n choose 2`). -/
 def completeGraphEdges (n : ℕ) : ℕ := Nat.choose n 2
 
-/-- Theorem 1.1 (Seed & 7-Strata Fencepost): `1^3 = 1` radiating across `4` orthogonal `90°`
-increments (`360° = 40 * 9`), with `7` interior strata between `.1` and `.9` yielding `9` nodes
-and `8` intervals, matching a 3D cube's `6` directional faces + `3` internal axes = `9`. -/
-theorem seed_seven_strata_and_cube :
+/-- `1^3 = 1`, `1 + 7 + 1 = 9`, `7 + 1 = 8`, `6 + 3 = 9`, `4 * 90 = 360`, and `360 = 40 * 9`. -/
+theorem one_cubed_seven_strata_counts_and_angle_products :
     (1 : ℕ) ^ 3 = 1 ∧
     strataNodeCount 7 = 9 ∧
     strataIntervalCount 7 = 8 ∧
@@ -48,9 +46,7 @@ theorem seed_seven_strata_and_cube :
     360 = 40 * 9 := by
   decide
 
-/-- Theorem 1.2 (Complete Graph `K_9` Saturation & Bilateral Symmetry): A 9-node graph saturates
-at `36` edges (`9` perimeter + `27` interior chords), while 5-fold mirror symmetry (`0..5..0`)
-yields `10` intervals across `11` ticks (`2 * 5 = 10`). -/
+/-- `Nat.choose 9 2 = 36`, `9 + 27 = 36`, `2 * 5 = 10`, and `1 + 9 + 1 = 11`. -/
 theorem complete_graph_k9_and_mirror :
     completeGraphEdges 9 = 36 ∧
     9 + 27 = 36 ∧
@@ -58,9 +54,8 @@ theorem complete_graph_k9_and_mirror :
     strataNodeCount 9 = 11 := by
   decide
 
-/-- Theorem 1.3 (`.9 = 1` Inversion & `4.5` Quadrant Balance): Nine tenths plus one inversion
-quantum seals into `1` cycle, while `4.5` half-spans balance across `9.0`. -/
-theorem unit_inversion_and_quadrant_balance :
+/-- `(9 : ℚ) * (1/10) + 1/10 = 1`, `(9/2) + (9/2) = 9`, and `(9/2) - (9/2) = 0`. -/
+theorem nine_tenths_plus_tenth_eq_one :
     (9 : ℚ) * (1 / 10) + (1 / 10) = 1 ∧
     ((9 : ℚ) / 2) + ((9 : ℚ) / 2) = 9 ∧
     ((9 : ℚ) / 2) - ((9 : ℚ) / 2) = 0 := by
@@ -105,15 +100,15 @@ namespace Base9Dynamics
 
 open Base9Register
 
-/-- Recursive doubling sequence `2^k` in `ZMod 9`. -/
+/-- The sequence `k ↦ 2^k` in `ZMod 9`. -/
 def vortexStep (k : ℕ) : ZMod 9 := (2 : ZMod 9) ^ k
 
-/-- Concrete 6-step doubling orbit starting from `1`. -/
+/-- The list `[1, 2, 4, 8, 7, 5]` in `ZMod 9`. -/
 def vortexOrbit : List (ZMod 9) := [1, 2, 4, 8, 7, 5]
 
-/-- Theorem 3.1 (Infinite 6-Step Doubling Orbit): `2^(k + 6) = 2^k` in `ZMod 9`, tracing
-`[1, 2, 4, 8, 7, 5]` and closing back to `1`. -/
-theorem vortex_doubling_orbit :
+/-- `2^(k + 6) = 2^k` in `ZMod 9`; the first six powers equal `[1, 2, 4, 8, 7, 5]`;
+`2^6 = 1`; and membership in `activeCircuit` is equivalent to membership in that list. -/
+theorem two_pow_period_six_mod_nine :
     (∀ k : ℕ, vortexStep (k + 6) = vortexStep k) ∧
     [vortexStep 0, vortexStep 1, vortexStep 2, vortexStep 3, vortexStep 4, vortexStep 5] = vortexOrbit ∧
     vortexStep 6 = 1 ∧
@@ -129,9 +124,9 @@ theorem vortex_doubling_orbit :
       List.mem_cons, List.not_mem_nil, or_false]
     fin_cases x <;> tauto
 
-/-- Theorem 3.2 (Prime Firewall & `{1, 4, 7}` Triangle): Every prime `p > 3` lands on
-`activeCircuit`, and its square lands on `primeSquareTriangle`. -/
-theorem prime_firewall_and_triangle (p : ℕ) (hp : p.Prime) (hp3 : p > 3) :
+/-- Every prime `p > 3` satisfies `(p : ZMod 9) ∈ activeCircuit` and
+`((p : ZMod 9) ^ 2) ∈ primeSquareTriangle`. -/
+theorem prime_gt_three_mod_nine_in_units_and_sq_in_one_four_seven (p : ℕ) (hp : p.Prime) (hp3 : p > 3) :
     (p : ZMod 9) ∈ activeCircuit ∧ ((p : ZMod 9) ^ 2) ∈ primeSquareTriangle := by
   have h_not_dvd : ¬ (3 ∣ p) := by
     intro h
@@ -634,11 +629,9 @@ noncomputable def strataQuantum (d : ℕ) : ℝ :=
 noncomputable def strataTick (d k : ℕ) : ℝ :=
   (k : ℝ) * strataQuantum d
 
-/-- Theorem 10.1 ("Hiding in Plane Sight" & Infinite Fractal Strata Cascade):
-Unit multiplication `1 * 1 = 1` preserves the macro boundary while every strata depth `d : ℕ`
-embeds `9` active interior ticks (`k = 1..9`) strictly inside `(0, 1)`, with strictly shrinking
-resolution `strataQuantum (d + 1) < strataQuantum d` generating infinite downstream subdivision. -/
-theorem infinite_strata_fractal_cascade :
+/-- `1 * 1 = 1`; `strataQuantum d > 0`; `strataQuantum (d + 1) < strataQuantum d`;
+and for `1 ≤ k ≤ 9`, `0 < strataTick d k < 1`. -/
+theorem strata_quantum_pos_strict_anti_ticks_mem_Ioo :
     (1 : ℕ) * 1 = 1 ∧
     (∀ d : ℕ, 0 < strataQuantum d) ∧
     (∀ d : ℕ, strataQuantum (d + 1) < strataQuantum d) ∧
@@ -666,11 +659,9 @@ theorem infinite_strata_fractal_cascade :
     · rw [mul_one_div, div_lt_one (by positivity)]
       linarith
 
-/-- Theorem 10.2 (Phase-Locked Eclipse & Lineage Speciation):
-Two distinct micro-deviations `0 ≤ δ₁ < δ₂ < 1` appear phase-locked at macro integer scale
-(`⌊1 + δ₁⌋ = ⌊1 + δ₂⌋ = 1`), yet at any strata depth `d` whose quantum resolves their gap
-(`strataQuantum d < δ₂ - δ₁`), their scaled registers diverge (`⌊(1 + δ₁) * 10^(d+1)⌋ < ⌊(1 + δ₂) * 10^(d+1)⌋`). -/
-theorem phase_locked_eclipse_and_speciation
+/-- If `0 ≤ δ₁ < δ₂ < 1`, then `⌊1 + δ₁⌋ = ⌊1 + δ₂⌋ = 1`, and whenever
+`strataQuantum d < δ₂ - δ₁`, `⌊(1 + δ₁) * 10^(d+1)⌋ < ⌊(1 + δ₂) * 10^(d+1)⌋`. -/
+theorem floor_one_add_lt_one_eq_one_and_scaled_floors_lt
     (δ₁ δ₂ : ℝ) (h0 : 0 ≤ δ₁) (hlt : δ₁ < δ₂) (h1 : δ₂ < 1) :
     Int.floor (1 + δ₁) = 1 ∧
     Int.floor (1 + δ₂) = 1 ∧
@@ -791,12 +782,10 @@ open Base9VisualOrigin Base9Register Base9Dynamics
 open Base9Harmonics Base9WaveCycles Base9AnalyticLayers
 open Base9HigherBranches Base9StrataSpeciation Base9GoldenPi
 
-/-- Master Ground-Up Synthesis (`Base9GeometricOrigin_v4`):
-Chains visual origin, 9-point register partition, 6-step doubling circuit, prime firewall,
-Pythagorean & musical comma harmonics, 24-step Fibonacci cycle, 3-axis standing wave,
-Dirichlet cancellation, Riemann critical-line reflection, toroidal scaling,
-cyclic group isomorphism `(ZMod 9)ˣ ≃* Multiplicative (ZMod 6)`, 9-fold trigonometric annihilation,
-infinite fractal strata lineage speciation, and Golden Ratio / Golden Angle / `2π` circle closure. -/
+/-- Conjunction of selected earlier statements: strata counts, register partition, doubling period,
+prime residue membership, Pythagorean and comma residues, Fibonacci period, standing-wave sum,
+Dirichlet character sum, `completedRiemannZeta` zero reflection, inverse-square scaling,
+unit-group isomorphism, cosine and sine sums, floor separation, and Golden Ratio identities. -/
 theorem unified_base9_geometric_origin
     (p : ℕ) (hp : p.Prime) (hp3 : p > 3)
     (s : ℂ) (hs : completedRiemannZeta s = 0)
@@ -827,13 +816,13 @@ theorem unified_base9_geometric_origin
       1 / goldenRatio + 1 / (goldenRatio ^ 2) = 1 ∧
       goldenMajorArc + goldenAngle = 2 * Real.pi) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨seed_seven_strata_and_cube.2.1, complete_graph_k9_and_mirror.1,
-      unit_inversion_and_quadrant_balance.1⟩
+  · exact ⟨one_cubed_seven_strata_counts_and_angle_products.2.1, complete_graph_k9_and_mirror.1,
+      nine_tenths_plus_tenth_eq_one.1⟩
   · exact ⟨full_register_partition.1, full_register_partition.2.1⟩
-  · exact vortex_doubling_orbit.1
-  · exact prime_firewall_and_triangle p hp hp3
+  · exact two_pow_period_six_mod_nine.1
+  · exact prime_gt_three_mod_nine_in_units_and_sq_in_one_four_seven p hp hp3
   · refine ⟨pythagorean_345_bridge.2.2.2.1, ?_, pythagorean_musical_harmonics.2.2.2.1⟩
-    have hp_act : (p : ZMod 9) ∈ activeCircuit := (prime_firewall_and_triangle p hp hp3).1
+    have hp_act : (p : ZMod 9) ∈ activeCircuit := (prime_gt_three_mod_nine_in_units_and_sq_in_one_four_seven p hp hp3).1
     have h_gcd := euclidean_coprime_and_inverse_closure (p : ZMod 9) hp_act
     simpa [ZMod.val_natCast] using h_gcd.1
   · exact ⟨pisano_24_and_opposite_halves.1, standing_wave_3axis_equilibrium.2.2.2⟩
@@ -842,7 +831,7 @@ theorem unified_base9_geometric_origin
   · exact ⟨torus_and_inverse_square_closure.2.1, torus_and_inverse_square_closure.2.2 r k hr hk⟩
   · exact ⟨active_circuit_group_isomorphism.1, trig_nine_spoke_annihilation.2.2.2.1,
       trig_nine_spoke_annihilation.2.2.2.2⟩
-  · have h_spec := phase_locked_eclipse_and_speciation δ₁ δ₂ hδ0 hδlt hδ1
+  · have h_spec := floor_one_add_lt_one_eq_one_and_scaled_floors_lt δ₁ δ₂ hδ0 hδlt hδ1
     exact ⟨h_spec.1, h_spec.2.1, h_spec.2.2 d hd⟩
   · exact ⟨golden_ratio_self_similarity.2.1, golden_ratio_self_similarity.2.2.2,
       golden_angle_pi_circle_closure.1⟩
@@ -850,12 +839,12 @@ theorem unified_base9_geometric_origin
 /-!
 ## Verification Checks & Axiom Audit
 -/
-#check seed_seven_strata_and_cube
+#check one_cubed_seven_strata_counts_and_angle_products
 #check complete_graph_k9_and_mirror
-#check unit_inversion_and_quadrant_balance
+#check nine_tenths_plus_tenth_eq_one
 #check full_register_partition
-#check vortex_doubling_orbit
-#check prime_firewall_and_triangle
+#check two_pow_period_six_mod_nine
+#check prime_gt_three_mod_nine_in_units_and_sq_in_one_four_seven
 #check pythagorean_345_bridge
 #check euclidean_coprime_and_inverse_closure
 #check pythagorean_musical_harmonics
@@ -867,8 +856,8 @@ theorem unified_base9_geometric_origin
 #check torus_and_inverse_square_closure
 #check active_circuit_group_isomorphism
 #check trig_nine_spoke_annihilation
-#check infinite_strata_fractal_cascade
-#check phase_locked_eclipse_and_speciation
+#check strata_quantum_pos_strict_anti_ticks_mem_Ioo
+#check floor_one_add_lt_one_eq_one_and_scaled_floors_lt
 #check golden_ratio_self_similarity
 #check golden_angle_pi_circle_closure
 #check unified_base9_geometric_origin
