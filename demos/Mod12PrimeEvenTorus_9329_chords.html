@@ -2954,36 +2954,43 @@
     return nodes;
   }
 
-  function pingHopState(nodes, phase) {
-    const last = nodes.length - 1;
-    if (last <= 0) return { from: 0, to: 0, t: 0, hop: 0, hops: 0, last: 0 };
-    const hops = last * 2;
-    const u = clamp(phase, 0, 0.999999) * hops;
-    const hop = Math.min(hops - 1, Math.floor(u));
-    const t = u - hop;
-    let a;
-    let b;
-    if (hop < last) {
-      a = hop;
-      b = hop + 1;
-    } else {
-      const back = hop - last;
-      a = last - back;
-      b = last - back - 1;
-    }
-    return { from: a, to: b, t, hop: u, hops, last };
+  function pingLoopIndex(last, hop, reverse) {
+    const loop = last + 1;
+    if (hop <= 0) return 0;
+    if (!reverse) return Math.min(last, hop);
+    return loop - hop;
   }
 
-  function pingNodeFlash(index, state) {
-    if (state.hops <= 0) return 1;
-    const outDist = state.hop - index;
-    const backDist = state.hop - (state.hops - index);
-    let dist = Infinity;
-    if (outDist >= 0) dist = Math.min(dist, outDist);
-    if (backDist >= 0) dist = Math.min(dist, backDist);
-    const trail = Math.max(8, state.hops * (PING_FADE_MS / PING_ROUND_MS));
-    if (dist === Infinity || dist > trail) return 0;
-    return 1 - dist / trail;
+  function pingNodeHop(index, last, reverse) {
+    if (index <= 0) return 0;
+    return reverse ? (last + 1 - index) : index;
+  }
+
+  function pingTrailFlash(index, last, travel, reverse, towardMid, trail) {
+    const hop = pingNodeHop(index, last, reverse);
+    const behind = towardMid ? travel - hop : hop - travel;
+    if (behind < -0.001 || behind > trail) return 0;
+    return 1 - Math.max(0, behind) / trail;
+  }
+
+  function pingHeadPoint(nodes, hop, reverse) {
+    const last = nodes.length - 1;
+    const loop = last + 1;
+    const iHop = clamp(Math.floor(hop), 0, loop);
+    const t = hop - iHop;
+    const a = pingNodePoint(nodes[pingLoopIndex(last, iHop, reverse)]);
+    const bHop = Math.min(loop, iHop + 1);
+    const bIndex = bHop >= loop ? 0 : pingLoopIndex(last, bHop, reverse);
+    const b = pingNodePoint(nodes[bIndex]);
+    return {
+      a,
+      b,
+      head: {
+        x: lerp(a.x, b.x, t),
+        y: lerp(a.y, b.y, t),
+        z: lerp(a.z, b.z, t)
+      }
+    };
   }
 
   function drawPingGlow(xyz, radius, alpha) {
@@ -3006,11 +3013,40 @@
     ctx.globalAlpha = prev;
   }
 
+  function drawPingHead(nodes, hop, reverse) {
+    const pose = pingHeadPoint(nodes, hop, reverse);
+    const pa = project3D(pose.a.x, pose.a.y, pose.a.z);
+    const pb = project3D(pose.b.x, pose.b.y, pose.b.z);
+    if (pa.visible && pb.visible) {
+      ctx.beginPath();
+      ctx.moveTo(pa.px, pa.py);
+      ctx.lineTo(pb.px, pb.py);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 3.1;
+      ctx.stroke();
+    }
+    drawPingGlow(pose.head, 6.4, 1);
+  }
+
   function drawOneStrandPing(spoke, limitN, phase) {
     const nodes = strandNodeList(spoke, limitN);
-    const state = pingHopState(nodes, phase);
+    const last = nodes.length - 1;
+    if (last <= 0) {
+      drawPingGlow(pingNodePoint(0), 6.4, 1);
+      return;
+    }
+    const towardMid = phase < 0.5;
+    const midHop = (last + 1) * 0.5;
+    const travel = (towardMid ? phase * 2 : (1 - phase) * 2) * midHop;
+    const trail = Math.max(2, midHop * (PING_FADE_MS / (PING_ROUND_MS * 0.5)));
+    const meet = Math.max(0, 1 - Math.abs(phase - 0.5) / 0.045);
+    const meetIndex = midHop;
     for (let i = 0; i < nodes.length; i++) {
-      const flash = pingNodeFlash(i, state);
+      let flash = Math.max(
+        pingTrailFlash(i, last, travel, false, towardMid, trail),
+        pingTrailFlash(i, last, travel, true, towardMid, trail)
+      );
+      if (meet > 0 && Math.abs(i - meetIndex) <= 1.01) flash = Math.max(flash, 0.55 + meet * 0.45);
       if (flash <= 0.04) continue;
       const xyz = pingNodePoint(nodes[i]);
       const p = project3D(xyz.x, xyz.y, xyz.z);
@@ -3023,24 +3059,12 @@
       ctx.fill();
       ctx.globalAlpha = prev;
     }
-    const a = pingNodePoint(nodes[state.from]);
-    const b = pingNodePoint(nodes[state.to]);
-    const head = {
-      x: lerp(a.x, b.x, state.t),
-      y: lerp(a.y, b.y, state.t),
-      z: lerp(a.z, b.z, state.t)
-    };
-    const pa = project3D(a.x, a.y, a.z);
-    const pb = project3D(b.x, b.y, b.z);
-    if (pa.visible && pb.visible) {
-      ctx.beginPath();
-      ctx.moveTo(pa.px, pa.py);
-      ctx.lineTo(pb.px, pb.py);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-      ctx.lineWidth = 3.1;
-      ctx.stroke();
+    drawPingHead(nodes, travel, false);
+    drawPingHead(nodes, travel, true);
+    if (meet > 0.08) {
+      const hit = pingHeadPoint(nodes, midHop, false);
+      drawPingGlow(hit.head, 7.2 + meet * 5.5, 0.55 + meet * 0.45);
     }
-    drawPingGlow(head, 6.4, 1);
   }
 
   function drawStrandPing(limitN) {
