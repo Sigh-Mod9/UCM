@@ -1403,6 +1403,20 @@
   const oddLineColGL = gl ? gl.createBuffer() : null;
   const primeLineColGL = gl ? gl.createBuffer() : null;
   const pillarLineColGL = gl ? gl.createBuffer() : null;
+  const PING_PRIME_STRIP = primes.length + 2;
+  const PING_EVEN_STRIP = EVEN_COUNT + 2;
+  const PING_ODD_STRIP = ODD_COUNT + 2;
+  const pingPrimeStrip = new Float32Array(PING_PRIME_STRIP * 3);
+  const pingEvenStrip = new Float32Array(PING_EVEN_STRIP * 3);
+  const pingOddStrip = new Float32Array(PING_ODD_STRIP * 3);
+  const pingPrimeStripGL = gl ? gl.createBuffer() : null;
+  const pingEvenStripGL = gl ? gl.createBuffer() : null;
+  const pingOddStripGL = gl ? gl.createBuffer() : null;
+  let pingPrimeLoop = 0;
+  let pingEvenLoop = 0;
+  let pingOddLoop = 0;
+  let pingStripReady = false;
+  let pingStripKey = "";
 
   function uploadStaticPointAttrs() {
     if (!gl) return;
@@ -2154,13 +2168,12 @@
   let pingPhase = 0;
   let pingSpeed = 1;
   let pingSpeedIndex = 2;
-  const PING_SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+  const PING_SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
   const PING_ROUND_MS = 7000;
   const PING_TRAIL_HOPS = 36;
   const PING_TRAIL_CAP = 28;
-  const PING_SPARK_CAP = 420;
-  let pingSparkSeed = 0;
-  let pingPrevPhase = [0, 0, 0, 0];
+  let pingPrevRaw = 0;
+  let pingPrevPrimeRaw = 0;
   const PING_STRANDS = ["All", "Primes", "Evens", "Odds"];
   let pingCacheKey = "";
   let pingPrimeNodes = [0];
@@ -2796,7 +2809,8 @@
   function resetPingCue() {
     pingElapsed = 0;
     pingPhase = 0;
-    pingPrevPhase = [0, 0, 0, 0];
+    pingPrevRaw = 0;
+    pingPrevPrimeRaw = 0;
   }
   speedPrev.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -3779,7 +3793,141 @@
     ctx.globalAlpha = prev;
   }
 
-  function drawOneStrandPing(kind, nodes, phase, limitN, prevPhase) {
+  function writePingXYZ(kind, n, out, o) {
+    if (n <= 0) {
+      const p = node0Point();
+      out[o] = p.x;
+      out[o + 1] = p.y;
+      out[o + 2] = p.z;
+      return;
+    }
+    if (kind === 3 && n === 1) {
+      const p = node1Point();
+      out[o] = p.x;
+      out[o + 1] = p.y;
+      out[o + 2] = p.z;
+      return;
+    }
+    if (kind === 2) {
+      evenLineXYZ(n, pingScratch);
+      out[o] = pingScratch[0];
+      out[o + 1] = pingScratch[1];
+      out[o + 2] = pingScratch[2];
+      return;
+    }
+    const i = n * 3;
+    out[o] = posAll[i];
+    out[o + 1] = posAll[i + 1];
+    out[o + 2] = posAll[i + 2];
+  }
+
+  function fillPingStrip(kind, nodes, out) {
+    const loop = nodes.length;
+    for (let i = 0; i < loop; i++) writePingXYZ(kind, nodes[i], out, i * 3);
+    writePingXYZ(kind, nodes[0], out, loop * 3);
+    return loop;
+  }
+
+  function uploadPingStrip(buf, data, loop) {
+    if (!gl || loop <= 0) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const bytes = (loop + 1) * 3 * 4;
+    if (!pingStripReady) gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, (loop + 1) * 3));
+    return bytes;
+  }
+
+  function syncPingStrips(limitN) {
+    ensurePingNodeLists(limitN);
+    ensurePose();
+    const key = pingCacheKey + ":" + poseStampTwist + ":" + poseStampMorph + ":" + poseStampPoloidal + ":" + poseStampHeight + ":" + poseStampMaxN + ":" + poseStampSpacing;
+    if (key === pingStripKey && pingStripReady) return;
+    pingPrimeLoop = fillPingStrip(1, pingPrimeNodes, pingPrimeStrip);
+    pingEvenLoop = fillPingStrip(2, pingEvenNodes, pingEvenStrip);
+    pingOddLoop = fillPingStrip(3, pingOddNodes, pingOddStrip);
+    uploadPingStrip(pingPrimeStripGL, pingPrimeStrip, pingPrimeLoop);
+    uploadPingStrip(pingEvenStripGL, pingEvenStrip, pingEvenLoop);
+    uploadPingStrip(pingOddStripGL, pingOddStrip, pingOddLoop);
+    pingStripReady = true;
+    pingStripKey = key;
+  }
+
+  function drawPingStripRange(buf, loop, start, segs, alpha) {
+    if (!gl || !buf || loop <= 0 || segs <= 0 || alpha <= 0.01) return;
+    gl.useProgram(lineProg);
+    setCommonUniforms(lineUni);
+    gl.uniform3f(lineUni.color, COL_WHITE[0], COL_WHITE[1], COL_WHITE[2]);
+    gl.uniform1f(lineUni.alpha, alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(lineAttr.pos);
+    gl.vertexAttribPointer(lineAttr.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.lineWidth(1);
+    const end = start + segs;
+    if (end <= loop) {
+      gl.drawArrays(gl.LINE_STRIP, start, segs + 1);
+      return;
+    }
+    gl.drawArrays(gl.LINE_STRIP, start, loop - start + 1);
+    const rest = end - loop;
+    if (rest > 0) gl.drawArrays(gl.LINE_STRIP, 0, rest + 1);
+  }
+
+  function drawPingStreakGL(buf, loop, nodes, kind, phase, prevRaw, limitN) {
+    if (phase < 0 || loop <= 1) return;
+    const span = Math.min(1, Math.max(0, phase - prevRaw));
+    if (span <= 1e-6) return;
+    const curr = pingLocate(kind, nodes, pingWrapPhase(phase), limitN).index;
+    let start;
+    let segs;
+    if (span >= 1 - 1e-6) {
+      start = curr;
+      segs = loop;
+    } else {
+      const prev = pingLocate(kind, nodes, pingWrapPhase(prevRaw), limitN).index;
+      segs = curr - prev;
+      if (segs < 0) segs += loop;
+      if (segs > loop) segs = loop;
+      start = prev;
+    }
+    if (segs <= 0) return;
+    const dens = clamp(0.42 * Math.pow(120 / Math.max(120, segs), 0.92), 0.012, 0.42);
+    const bands = 4;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    for (let b = 0; b < bands; b++) {
+      const a0 = Math.floor(segs * b / bands);
+      const a1 = Math.floor(segs * (b + 1) / bands);
+      const nseg = a1 - a0;
+      if (nseg <= 0) continue;
+      const bandStart = (start + a0) % loop;
+      const fade = 0.28 + 0.72 * ((b + 1) / bands);
+      drawPingStripRange(buf, loop, bandStart, nseg, fade * dens);
+    }
+    gl.depthMask(true);
+  }
+
+  function drawPingStreaksGL(limitN) {
+    if (!gl || pingSpeed <= 1.01) return;
+    syncPingStrips(limitN);
+    const primeRaw = strandPick !== 0 ? pingPhase : pingPhase - 1 / 3;
+    if (strandPick === 0 || strandPick === 1) {
+      if (strandPick === 1 || showPrimesLayer) {
+        drawPingStreakGL(pingPrimeStripGL, pingPrimeLoop, pingPrimeNodes, 1, primeRaw, pingPrevPrimeRaw, limitN);
+      }
+    }
+    if (strandPick === 0 || strandPick === 2) {
+      if (strandPick === 2 || showEvensLayer) {
+        drawPingStreakGL(pingEvenStripGL, pingEvenLoop, pingEvenNodes, 2, pingPhase, pingPrevRaw, limitN);
+      }
+    }
+    if (strandPick === 0 || strandPick === 3) {
+      if (strandPick === 3 || showOddsLayer) {
+        drawPingStreakGL(pingOddStripGL, pingOddLoop, pingOddNodes, 3, pingPhase, pingPrevRaw, limitN);
+      }
+    }
+  }
+
+  function drawOneStrandPing(kind, nodes, phase, limitN) {
     if (phase < 0) {
       drawPingGlow(pingStrandPoint(kind, 0), 2.4, 0.55, pingStrandColor(kind));
       return;
@@ -3806,45 +3954,6 @@
         ctx.fill();
         ctx.globalAlpha = prev;
       }
-    } else {
-      let from = pingWrapPhase(prevPhase);
-      let span = loopPhase - from;
-      if (span < 0) span += 1;
-      if (pingSpeed >= 128) span = Math.max(span, 1);
-      if (span < 0.002) span = 0.002;
-      const samples = Math.min(PING_SPARK_CAP, Math.max(24, Math.ceil(span * 420)));
-      pingSparkSeed = (pingSparkSeed + 0.6180339887) % 1;
-      const jitter = pingSparkSeed / samples;
-      let prevPx = 0;
-      let prevPy = 0;
-      let havePrev = false;
-      for (let s = 0; s < samples; s++) {
-        const u = pingWrapPhase(loopPhase - span + span * ((s + jitter) / samples));
-        const loc = pingLocate(kind, nodes, u, limitN);
-        const xyz = pingStrandPoint(kind, loc.n <= 0 ? 0 : (nodes[loc.index] || loc.a));
-        const p = project3D(xyz.x, xyz.y, xyz.z);
-        if (!p.visible) {
-          havePrev = false;
-          continue;
-        }
-        const fade = 0.28 + 0.72 * (s / samples);
-        const prev = ctx.globalAlpha;
-        ctx.globalAlpha = prev * fade;
-        if (havePrev) {
-          ctx.beginPath();
-          ctx.moveTo(prevPx, prevPy);
-          ctx.lineTo(p.px, p.py);
-          ctx.strokeStyle = "rgba(255,255,255,0.55)";
-          ctx.lineWidth = 1.15;
-          ctx.stroke();
-        }
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(p.px - 1.05, p.py - 1.05, 2.1, 2.1);
-        ctx.globalAlpha = prev;
-        prevPx = p.px;
-        prevPy = p.py;
-        havePrev = true;
-      }
     }
     const pa = project3D(pose.a.x, pose.a.y, pose.a.z);
     const pb = project3D(pose.b.x, pose.b.y, pose.b.z);
@@ -3855,6 +3964,16 @@
       ctx.strokeStyle = rgba(color, 0.95);
       ctx.lineWidth = 1.6;
       ctx.stroke();
+    } else if (fast && pa.visible) {
+      const ph = project3D(pose.head.x, pose.head.y, pose.head.z);
+      if (ph.visible) {
+        ctx.beginPath();
+        ctx.moveTo(pa.px, pa.py);
+        ctx.lineTo(ph.px, ph.py);
+        ctx.strokeStyle = "rgba(255,255,255,0.72)";
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+      }
     }
     drawPingGlow(pose.head, 2.4, 1, color);
   }
@@ -3865,22 +3984,21 @@
     const primePhase = primeCuePhase();
     if (strandPick === 0 || strandPick === 1) {
       if (strandPick === 1 || showPrimesLayer) {
-        drawOneStrandPing(1, pingPrimeNodes, primePhase, limitN, pingPrevPhase[1]);
-        pingPrevPhase[1] = primePhase < 0 ? 0 : primePhase;
+        drawOneStrandPing(1, pingPrimeNodes, primePhase, limitN);
       }
     }
     if (strandPick === 0 || strandPick === 2) {
       if (strandPick === 2 || showEvensLayer) {
-        drawOneStrandPing(2, pingEvenNodes, phase, limitN, pingPrevPhase[2]);
-        pingPrevPhase[2] = phase;
+        drawOneStrandPing(2, pingEvenNodes, phase, limitN);
       }
     }
     if (strandPick === 0 || strandPick === 3) {
       if (strandPick === 3 || showOddsLayer) {
-        drawOneStrandPing(3, pingOddNodes, phase, limitN, pingPrevPhase[3]);
-        pingPrevPhase[3] = phase;
+        drawOneStrandPing(3, pingOddNodes, phase, limitN);
       }
     }
+    pingPrevRaw = pingPhase;
+    pingPrevPrimeRaw = strandPick !== 0 ? pingPhase : Math.max(0, pingPhase - 1 / 3);
   }
 
   function selectedNodePoint(n) {
@@ -4166,7 +4284,8 @@
     setPingPhase(phase) {
       pingPhase = Math.max(0, Number(phase) || 0);
       pingElapsed = pingPhase * PING_ROUND_MS;
-      pingPrevPhase = [pingPhase, pingPhase, pingPhase, pingPhase];
+      pingPrevRaw = pingPhase;
+      pingPrevPrimeRaw = strandPick !== 0 ? pingPhase : Math.max(0, pingPhase - 1 / 3);
     },
     pingState() {
       return { strandPick, pingPlaying, pingElapsed, pingPhase, pingSpeed, poses: pingPoseReport() };
@@ -4344,6 +4463,7 @@
     if (pingPlaying) {
       pingPhase += rawDt * 1000 * pingSpeed / PING_ROUND_MS;
       pingElapsed = pingPhase * PING_ROUND_MS;
+      drawPingStreaksGL(wholeK);
       drawStrandPing(wholeK);
     }
 
