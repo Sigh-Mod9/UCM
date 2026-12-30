@@ -672,7 +672,8 @@
     .hud-top { top: 36px; }
   }
 
-  .tap-center {
+  .tap-center,
+  .numbers-btn {
     position: fixed;
     top: 6px;
     right: 8px;
@@ -695,19 +696,32 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
   .tap-center:hover,
-  .tap-center:focus-visible {
+  .tap-center:focus-visible,
+  .numbers-btn:hover,
+  .numbers-btn:focus-visible {
     color: #38bdf8;
     border-color: rgba(56, 189, 248, 0.6);
     outline: none;
   }
-  .tap-center:focus-visible {
+  .tap-center:focus-visible,
+  .numbers-btn:focus-visible {
     box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
   }
+  .numbers-btn {
+    top: 40px;
+  }
+  .numbers-btn[hidden] { display: none; }
+  .numbers-btn[aria-pressed="false"] {
+    color: #94a3b8;
+  }
   @media (max-width: 860px) {
-    .tap-center {
+    .hud-top { top: 92px; }
+    .tap-center,
+    .numbers-btn {
       min-height: 36px;
       padding: 8px 11px;
     }
+    .numbers-btn { top: 48px; }
     .fly-btn,
     .fly-move {
       min-height: 36px;
@@ -720,6 +734,7 @@
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
+<button type="button" class="numbers-btn" id="numbersBtn" aria-pressed="true" aria-label="Clock numbers">Numbers</button>
 
 <canvas id="scene"></canvas>
 <canvas id="overlay"></canvas>
@@ -2308,303 +2323,14 @@
     if (badge) badge.textContent = "#" + PRIME_COUNT + " · " + CLOSURE_PRIME;
   }
 
-  const HAND_DUR = 0.26;
-  const PRIME_HAND_COLOR = "#38bdf8";
-
-  function makeHand(ccw) {
-    return {
-      n: -1,
-      shown: false,
-      ccw: !!ccw,
-      spoke: 0,
-      ring: 0,
-      fromSpoke: 0,
-      fromRing: 0,
-      toSpoke: 0,
-      toRing: 0,
-      t: 1,
-      dur: HAND_DUR
-    };
-  }
-
-  const clockHands = {
-    prime: makeHand(false),
-    even: makeHand(false),
-    odd: makeHand(false)
-  };
-
-  const ODD_SWEEP_DUR = 0.42;
-  let lastSyncedN = targetK;
   let oddDrawnRing = Math.floor(targetK / 12);
-  let oddSweepRing = 0;
-  let oddSweepT = 1;
-  let oddSweepStartSpoke = 1;
-  let oddSweepTargetN = 0;
-  let oddSweepPendingN = 0;
-
-  function isEvenHandN(n) {
-    return n >= 2 && n % 2 === 0;
-  }
-
-  function isOddHandN(n) {
-    return n >= 1 && n % 2 === 1;
-  }
-
-  function isPrimeHandN(n) {
-    return n === 1 || isPrimeN(n);
-  }
-
-  function spokeOfN(n) {
-    if (n <= 0) return 0;
-    return n % 12;
-  }
-
-  function handRingOf(n) {
-    if (n <= 0) return 0;
-    return ringOf(n);
-  }
-
-  function spokeNumber12(spoke) {
-    const s = ((spoke % 12) + 12) % 12;
-    return s === 0 ? 12 : s;
-  }
-
-  function directedSpokeTarget(fromSpoke, toSpoke, ccw) {
-    const fromN = spokeNumber12(fromSpoke);
-    const toN = spokeNumber12(toSpoke);
-    if (ccw) {
-      let delta = fromN - toN;
-      while (delta < 0) delta += 12;
-      return fromSpoke - delta;
-    }
-    let delta = toN - fromN;
-    while (delta < 0) delta += 12;
-    return fromSpoke + delta;
-  }
-
-  function primeHandColor(n) {
-    const spoke = spokeOfN(n);
-    if (n === 1 || PILLARS.includes(spoke)) return SPOKE_COLOR[spoke === 0 ? 1 : spoke] || PRIME_HAND_COLOR;
-    return PRIME_HAND_COLOR;
-  }
-
-  function moveHand(hand, n, snap) {
-    const spoke = spokeOfN(n);
-    const ring = handRingOf(n);
-    if (!hand.shown || snap) {
-      hand.n = n;
-      hand.shown = true;
-      hand.spoke = spoke;
-      hand.ring = ring;
-      hand.fromSpoke = spoke;
-      hand.fromRing = ring;
-      hand.toSpoke = spoke;
-      hand.toRing = ring;
-      hand.t = 1;
-      hand.dur = HAND_DUR;
-      return;
-    }
-    if (hand.n === n && hand.t >= 1) return;
-    hand.fromSpoke = hand.spoke;
-    hand.fromRing = hand.ring;
-    hand.toSpoke = directedSpokeTarget(hand.fromSpoke, spoke, hand.ccw);
-    hand.toRing = ring;
-    hand.n = n;
-    hand.t = 0;
-    const travel = Math.abs(hand.toSpoke - hand.fromSpoke);
-    hand.dur = HAND_DUR + travel * 0.028;
-  }
-
-  function isOddSpokeOne(n) {
-    return n >= 1 && n % 12 === 1;
-  }
-
-  function cancelOddSweep() {
-    oddSweepPendingN = 0;
-    oddSweepTargetN = 0;
-    oddSweepRing = 0;
-    oddSweepT = 1;
-  }
-
-  function finishOddSweep() {
-    const restN = oddSweepTargetN;
-    oddSweepPendingN = 0;
-    oddSweepTargetN = 0;
-    oddSweepRing = 0;
-    oddSweepT = 1;
-    if (restN >= 1) moveHand(clockHands.odd, restN, true);
-  }
-
-  function startOddSweep(n) {
-    const spoke = spokeOfN(n);
-    const ring = handRingOf(n);
-    oddSweepTargetN = n;
-    oddSweepRing = ring;
-    oddSweepT = 0;
-    oddSweepStartSpoke = spoke;
-    clockHands.odd.shown = true;
-    clockHands.odd.n = n;
-    clockHands.odd.spoke = spoke;
-    clockHands.odd.ring = ring;
-    clockHands.odd.fromSpoke = spoke;
-    clockHands.odd.fromRing = ring;
-    clockHands.odd.toSpoke = spoke;
-    clockHands.odd.toRing = ring;
-    clockHands.odd.t = 1;
-  }
-
-  function maybeStartOddSweep() {
-    if (!oddSweepPendingN || oddSweepRing) return;
-    const hand = clockHands.odd;
-    if (!hand.shown || hand.n !== oddSweepPendingN || hand.t < 1) return;
-    startOddSweep(oddSweepPendingN);
-    oddSweepPendingN = 0;
-  }
-
-  function syncOddStrand(n, snap, prevN) {
-    const oddN = lastOddAt(n);
-    if (snap) {
-      cancelOddSweep();
-      return;
-    }
-    if ((oddSweepRing && oddN !== oddSweepTargetN) || (oddSweepPendingN && oddN !== oddSweepPendingN)) {
-      cancelOddSweep();
-    }
-    if (oddN !== lastOddAt(prevN) && isOddSpokeOne(oddN)) oddSweepPendingN = oddN;
-  }
-
-  function oddSweepRadius() {
-    return oddSweepTargetN === 1 ? RADIUS : ODD_RADIUS;
-  }
-
-  function oddSweepPose() {
-    const spoke = oddSweepStartSpoke - 12 * clamp(oddSweepT, 0, 1);
-    return {
-      spoke,
-      ring: oddSweepRing,
-      xyz: pointFromRing(spoke, oddSweepRing, oddSweepRadius())
-    };
-  }
-
-  function updateOddSweep(dt) {
-    maybeStartOddSweep();
-    if (!oddSweepRing) return;
-    oddSweepT = Math.min(1, oddSweepT + dt / ODD_SWEEP_DUR);
-    const pose = oddSweepPose();
-    clockHands.odd.shown = true;
-    clockHands.odd.spoke = pose.spoke;
-    clockHands.odd.ring = pose.ring;
-    clockHands.odd.t = 1;
-    if (oddSweepT >= 1) finishOddSweep();
-  }
-
-  function hideHand(hand) {
-    hand.n = -1;
-    hand.shown = false;
-    hand.spoke = 0;
-    hand.ring = 0;
-    hand.fromSpoke = 0;
-    hand.fromRing = 0;
-    hand.toSpoke = 0;
-    hand.toRing = 0;
-    hand.t = 1;
-  }
-
-  function lastEvenAt(n) {
-    if (n < 2) return -1;
-    return n % 2 === 0 ? n : n - 1;
-  }
-
-  function lastOddAt(n) {
-    if (n < 1) return -1;
-    return n % 2 === 1 ? n : n - 1;
-  }
-
-  function lastPrimeAt(n) {
-    if (n < 1) return -1;
-    if (n < 2) return 1;
-    for (let i = primes.length - 1; i >= 0; i--) {
-      if (primes[i].n <= n) return primes[i].n;
-    }
-    return 1;
-  }
-
-  function restHandsAtZero(snap) {
-    moveHand(clockHands.prime, 0, snap);
-    moveHand(clockHands.even, 0, snap);
-    moveHand(clockHands.odd, 0, snap);
-  }
-
-  function pullHandsToOne(snap) {
-    moveHand(clockHands.prime, 1, snap);
-    moveHand(clockHands.even, 1, snap);
-    moveHand(clockHands.odd, 1, snap);
-  }
-
-  function syncHandsToN(n, snap) {
-    const shownN = clamp(Math.round(n), 0, MAX_N);
-    const prevN = lastSyncedN;
-    if (shownN <= 0) {
-      restHandsAtZero(snap || prevN <= 0);
-    } else if (snap) {
-      if (shownN === 1) {
-        pullHandsToOne(true);
-      } else {
-        const primeN = lastPrimeAt(shownN);
-        const evenN = lastEvenAt(shownN);
-        const oddN = lastOddAt(shownN);
-        if (primeN > 0) moveHand(clockHands.prime, primeN, true);
-        else hideHand(clockHands.prime);
-        if (evenN > 0) moveHand(clockHands.even, evenN, true);
-        else hideHand(clockHands.even);
-        if (oddN > 0) moveHand(clockHands.odd, oddN, true);
-        else hideHand(clockHands.odd);
-      }
-    } else if (prevN <= 0) {
-      pullHandsToOne(false);
-      if (shownN !== 1) {
-        if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
-        if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-        if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
-      }
-    } else {
-      if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
-      if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-      if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
-    }
-    syncOddStrand(shownN, snap, prevN);
-    lastSyncedN = shownN;
-    maybeStartOddSweep();
-  }
-
-  function updateHands(dt) {
-    const keys = ["prime", "even", "odd"];
-    for (let i = 0; i < keys.length; i++) {
-      const hand = clockHands[keys[i]];
-      if (hand === clockHands.odd && oddSweepRing) continue;
-      if (!hand.shown || hand.t >= 1) continue;
-      hand.t = Math.min(1, hand.t + dt / Math.max(0.08, hand.dur));
-      const e = easeInOutCubic(hand.t);
-      hand.spoke = lerp(hand.fromSpoke, hand.toSpoke, e);
-      hand.ring = lerp(hand.fromRing, hand.toRing, e);
-      if (hand.t >= 1) {
-        hand.spoke = spokeOfN(hand.n);
-        hand.ring = handRingOf(hand.n);
-        hand.toSpoke = hand.spoke;
-        hand.fromSpoke = hand.spoke;
-        hand.fromRing = hand.ring;
-        hand.toRing = hand.ring;
-      }
-    }
-    updateOddSweep(dt);
-  }
+  let showClockNumbers = true;
 
   function applyPrime(k, snap) {
     targetK = clamp(Math.round(k), 0, MAX_N);
     if (snap) smoothK = targetK;
     if (torusClosed && !mergeUnlocked(targetK)) startTorusAnim(false);
     if (targetK < MAX_N) mergeBuildClose = false;
-    syncHandsToN(targetK, !!snap);
     syncDepthStepper();
     syncMergeButton();
   }
@@ -2689,7 +2415,6 @@
 
   uploadStaticPointAttrs();
   syncDepthStepper();
-  syncHandsToN(targetK, true);
 
   function roundTwist(val) {
     return clamp(Math.round(val * 10) / 10, TWIST_MIN, TWIST_MAX);
@@ -3056,6 +2781,16 @@
     e.preventDefault();
     e.stopPropagation();
     restoreFraming();
+  });
+  const numbersBtn = document.getElementById("numbersBtn");
+  numbersBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
+  numbersBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showClockNumbers = !showClockNumbers;
+    syncNumbersBtn();
   });
   orientStraightDown();
   window.addEventListener("pageshow", orientStraightDown);
@@ -4015,91 +3750,70 @@
     return ODD_COLOR;
   }
 
-  function handAxisPoint(ring) {
-    const y = mappedY(ring);
-    return bendXYZ(0, y, 0);
+  function clockFaceVisible() {
+    return torusMorph < 0.98;
   }
 
-  function handRadius(hand) {
-    if (hand === clockHands.even) return EVEN_RADIUS;
-    if (hand === clockHands.odd) return ODD_RADIUS;
-    return RADIUS;
+  function syncNumbersBtn() {
+    const btn = document.getElementById("numbersBtn");
+    if (!btn) return;
+    const show = clockFaceVisible() && !torusClosed;
+    btn.hidden = !show;
+    btn.setAttribute("aria-pressed", showClockNumbers ? "true" : "false");
   }
 
-  function handNodePoint(hand) {
-    const n = hand.n;
-    if (n <= 0) return pointFromRing(0, 0, handRadius(hand));
-    if (hand === clockHands.even) {
-      if (n === 1) return node1Point();
-      return evenPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
-    }
-    if (hand === clockHands.odd) {
-      if (oddSweepRing) return oddSweepPose().xyz;
-      if (n === 1) return node1Point();
-      return oddPoint({ n, spoke: spokeOfN(n), ring: ringOf(n) });
-    }
-    if (n === 1) return node1Point();
-    return primePoint({ spoke: spokeOfN(n), ring: ringOf(n) });
-  }
-
-  function handTipPoint(hand) {
-    if (hand === clockHands.odd && oddSweepRing) return oddSweepPose().xyz;
-    if (hand.t >= 1) return handNodePoint(hand);
-    const spoke = ((hand.spoke % 12) + 12) % 12;
-    return pointFromRing(spoke, hand.ring, handRadius(hand));
-  }
-
-  function drawOneHand(hand, color, lineWidth) {
-    if (!hand.shown) return;
-    const axisRing = (hand === clockHands.odd && oddSweepRing) ? oddSweepPose().ring : hand.ring;
-    const axis = handAxisPoint(axisRing);
-    const tip = handTipPoint(hand);
-    const radius = handRadius(hand);
-    const steps = torusMorph > 0.02 ? 10 : (effectiveTwistDeg() > 0.05 ? 4 : 2);
+  function drawClockFace() {
+    const fade = 1 - torusMorph;
+    if (fade <= 0.02) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * fade;
     ctx.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      let xyz;
-      if (hand.t >= 1) {
-        xyz = {
-          x: lerp(axis.x, tip.x, u),
-          y: lerp(axis.y, tip.y, u),
-          z: lerp(axis.z, tip.z, u)
-        };
-      } else {
-        const y = mappedY(hand.ring);
-        const rad = spokeAngle(hand.spoke, hand.ring);
-        const cyl = {
-          x: Math.sin(rad) * radius * u,
-          y,
-          z: Math.cos(rad) * radius * u
-        };
-        xyz = bendXYZ(cyl.x, cyl.y, cyl.z);
-      }
+    let started = false;
+    for (let i = 0; i <= 72; i++) {
+      const xyz = pointFromRing((i / 72) * 12, 1, RADIUS);
       const p = project3D(xyz.x, xyz.y, xyz.z);
-      if (i === 0) ctx.moveTo(p.px, p.py);
-      else ctx.lineTo(p.px, p.py);
+      if (!p.visible) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        ctx.moveTo(p.px, p.py);
+        started = true;
+      } else {
+        ctx.lineTo(p.px, p.py);
+      }
     }
-    ctx.strokeStyle = rgba(color, 0.94);
-    ctx.lineWidth = lineWidth;
-    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.92)";
+    ctx.lineWidth = 1.7;
     ctx.stroke();
-    const tp = project3D(tip.x, tip.y, tip.z);
-    const r = clamp(3.1 * DENSE_NODE * Math.min(tp.scale, 1.25), 1.0, 2.4);
-    ctx.beginPath();
-    ctx.arc(tp.px, tp.py, r, 0, TWO_PI);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = "#070b14";
-    ctx.stroke();
-  }
-
-  function drawClockHands() {
-    if (torusMorph > 1e-5) return;
-    drawOneHand(clockHands.even, EVEN_LINE, 5.6 * DENSE_NODE);
-    drawOneHand(clockHands.odd, ODD_COLOR, 3.5 * DENSE_NODE);
-    drawOneHand(clockHands.prime, primeHandColor(clockHands.prime.n), 1.8 * DENSE_NODE);
+    for (let s = 0; s < 12; s++) {
+      const a = pointFromRing(s, 1, RADIUS * 0.90);
+      const b = pointFromRing(s, 1, RADIUS * 1.04);
+      const pa = project3D(a.x, a.y, a.z);
+      const pb = project3D(b.x, b.y, b.z);
+      if (!pa.visible || !pb.visible) continue;
+      ctx.beginPath();
+      ctx.moveTo(pa.px, pa.py);
+      ctx.lineTo(pb.px, pb.py);
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      if (!showClockNumbers) continue;
+      const label = pointFromRing(s, 1, RADIUS * 1.20);
+      const pl = project3D(label.x, label.y, label.z);
+      if (!pl.visible) continue;
+      const num = s === 0 ? "12" : String(s);
+      ctx.font = "700 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "#070b14";
+      ctx.strokeText(num, pl.px, pl.py);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(num, pl.px, pl.py);
+    }
+    ctx.globalAlpha = prevAlpha;
   }
 
   function drawSelectedNode(dense) {
@@ -4248,17 +3962,8 @@
         lastOdd: oddNodes[oddNodes.length - 1],
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
         primeReadout: primeVal.textContent,
-        hands: {
-          prime: { n: clockHands.prime.n, shown: clockHands.prime.shown, spoke: clockHands.prime.spoke, ring: clockHands.prime.ring, t: clockHands.prime.t, fromSpoke: clockHands.prime.fromSpoke, toSpoke: clockHands.prime.toSpoke, ccw: clockHands.prime.ccw },
-          even: { n: clockHands.even.n, shown: clockHands.even.shown, spoke: clockHands.even.spoke, ring: clockHands.even.ring, t: clockHands.even.t, fromSpoke: clockHands.even.fromSpoke, toSpoke: clockHands.even.toSpoke, ccw: clockHands.even.ccw },
-          odd: { n: clockHands.odd.n, shown: clockHands.odd.shown, spoke: clockHands.odd.spoke, ring: clockHands.odd.ring, t: clockHands.odd.t, fromSpoke: clockHands.odd.fromSpoke, toSpoke: clockHands.odd.toSpoke, ccw: clockHands.odd.ccw }
-        },
         oddDrawnRing,
-        oddSweepRing,
-        oddSweepT,
-        oddSweepTargetN,
-        oddSweepPendingN,
-        handsVisible: torusMorph <= 1e-5
+        clockNumbers: showClockNumbers
       };
     },
     setDepth(k) { applyPrime(k, true); },
@@ -4441,8 +4146,8 @@
       ctx.fillText("2", pr.px, pr.py - 7);
     }
 
-    updateHands(dt);
-    drawClockHands();
+    drawClockFace();
+    syncNumbersBtn();
 
     if (torusMorph < 0.45) drawSelectedNode(dense);
 
