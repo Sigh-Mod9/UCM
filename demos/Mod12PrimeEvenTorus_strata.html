@@ -505,10 +505,6 @@
       <button type="button" class="closure-btn" id="depthNext" aria-label="Next step">Next step ›</button>
     </div>
     <div class="ctrl">
-      <label>Layer spacing <span id="spacingVal">48</span></label>
-      <input type="range" id="spacingSlider" min="0" max="160" step="1" value="48" />
-    </div>
-    <div class="ctrl">
       <label>Helical Twist <span id="twistVal">0.0°</span></label>
       <div class="twist-row">
         <input type="range" id="twistSlider" min="0" max="360" step="0.1" value="0" />
@@ -581,9 +577,6 @@
   const CAM_DIST = 520;
   const TWIST_MIN = 0;
   const TWIST_MAX = 360;
-  const SPACING_MIN = 0;
-  const SPACING_MAX = 160;
-  const SPACING_DEFAULT = 48;
   const POLOIDAL_MIN = 1;
   const POLOIDAL_MAX = 36;
   const POLOIDAL_DEFAULT = 9;
@@ -609,8 +602,6 @@
   const depthNext = document.getElementById("depthNext");
   const maxBtn = document.getElementById("maxBtn");
   const resetBtn = document.getElementById("resetBtn");
-  const spacingSlider = document.getElementById("spacingSlider");
-  const spacingVal = document.getElementById("spacingVal");
   const poloidalPrev = document.getElementById("poloidalPrev");
   const poloidalNext = document.getElementById("poloidalNext");
   const poloidalCount = document.getElementById("poloidalCount");
@@ -798,10 +789,25 @@
   }
 
   function densityForLayers(layers) {
-    if (layers <= 1) return { node: 1, line: 0.62, prime: 0.22 };
-    if (layers <= 7) return { node: 0.72, line: 0.28, prime: 0.12 };
-    if (layers <= 21) return { node: 0.52, line: 0.16, prime: 0.08 };
-    return { node: 0.38, line: 0.10, prime: 0.06 };
+    const n = Math.max(1, layers);
+    const root = Math.sqrt(n);
+    return {
+      node: clamp(1 / Math.pow(n, 0.18), 0.34, 1),
+      line: clamp(0.46 / Math.pow(n, 0.28), 0.09, 0.46),
+      prime: clamp(0.18 / Math.pow(n, 0.28), 0.045, 0.18),
+      point: clamp(0.78 / Math.pow(n, 0.26), 0.16, 0.78)
+    };
+  }
+
+  function layerTint(col, layer) {
+    if (layerCount <= 1) return col;
+    const t = layer / (layerCount - 1);
+    const lift = 0.72 + 0.28 * t;
+    return [
+      Math.min(1, col[0] * lift + 0.06 * (1 - t)),
+      Math.min(1, col[1] * lift),
+      Math.min(1, col[2] * lift + 0.05 * t)
+    ];
   }
 
   const EVEN_COUNT = ALLOC_MAX_N / 2;
@@ -840,13 +846,13 @@
   let DENSE_NODE = 1;
   let lineAlpha = 0.62;
   let primeLineAlpha = 0.22;
+  let pointAlpha = 0.92;
 
   let geomTwist = NaN;
   let geomPoloidal = NaN;
   let geomLayers = -1;
   let geomView = -1;
   let geomRender = "";
-  let geomSpacing = NaN;
 
   function hexToRgb01(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -1057,8 +1063,12 @@
     return (turns * 360) / span;
   }
 
+  function layerGap() {
+    return RADIUS * 0.42;
+  }
+
   function layerMajor(layer) {
-    return torusShape().rMajor + layer * layerSpacing;
+    return torusShape().rMajor + layer * layerGap();
   }
 
   function writeClosedPoint(layer, n, shellClose, out, oi) {
@@ -1066,17 +1076,16 @@
     const endN = layerEndN(layer);
     const localRings = layerLocalRings(layer);
     const local = n - startN;
-    const spoke = local <= 0 ? 0 : (n % 12);
-    const ring = local <= 0 ? 0 : Math.ceil(local / 12);
+    const lockSeat = n === startN || (n === endN && shellClose);
+    const spoke = lockSeat ? 0 : (n <= 0 ? 0 : n % 12);
+    const ring = lockSeat ? localRings : (local <= 0 ? 0 : Math.ceil(local / 12));
     const twistEff = layerTwistDeg(localRings);
     const turns = poloidalStep;
     const rMajor = layerMajor(layer);
-    const useRing = (n === startN || (n === endN && shellClose)) ? localRings : ring;
-    const useSpoke = (n === startN || (n === endN && shellClose)) ? 0 : spoke;
-    const rad = (useSpoke * 30 + useRing * twistEff) * Math.PI / 180;
+    const rad = (spoke * 30 + ring * twistEff) * Math.PI / 180;
     const x = Math.sin(rad) * RADIUS;
     const z = Math.cos(rad) * RADIUS;
-    const t = localRings <= 0 ? 0 : useRing / localRings;
+    const t = localRings <= 0 ? 0 : ring / localRings;
     const tubeR = Math.hypot(x, z);
     const theta = Math.atan2(x, z);
     const u = t * TWO_PI;
@@ -1119,6 +1128,7 @@
     DENSE_NODE = dens.node;
     lineAlpha = dens.line;
     primeLineAlpha = dens.prime;
+    pointAlpha = dens.point;
 
     evenDrawCount = 0;
     oddDrawCount = 0;
@@ -1138,7 +1148,7 @@
       for (let n = startN + 2; n < endN; n += 2) {
         writeClosedPoint(layer, n, false, evenPos, evenDrawCount * 3);
         const spoke = n % 12;
-        const col = spoke === 0 ? COL_S0 : COL_EVEN;
+        const col = layerTint(spoke === 0 ? COL_S0 : COL_EVEN, layer);
         evenCol[evenDrawCount * 3] = col[0];
         evenCol[evenDrawCount * 3 + 1] = col[1];
         evenCol[evenDrawCount * 3 + 2] = col[2];
@@ -1148,9 +1158,10 @@
 
       for (let n = startN + 1; n < endN; n += 2) {
         writeClosedPoint(layer, n, false, oddPos, oddDrawCount * 3);
-        oddCol[oddDrawCount * 3] = COL_ODD[0];
-        oddCol[oddDrawCount * 3 + 1] = COL_ODD[1];
-        oddCol[oddDrawCount * 3 + 2] = COL_ODD[2];
+        const oddTint = layerTint(COL_ODD, layer);
+        oddCol[oddDrawCount * 3] = oddTint[0];
+        oddCol[oddDrawCount * 3 + 1] = oddTint[1];
+        oddCol[oddDrawCount * 3 + 2] = oddTint[2];
         oddSize[oddDrawCount] = 1.45 * DENSE_NODE * 2.15;
         oddDrawCount += 1;
       }
@@ -1161,7 +1172,7 @@
         if (pn > layerPrime(layer)) break;
         if (pn < 5) continue;
         writeClosedPoint(layer, pn, false, primePos, primeDrawCount * 3);
-        const col = COL_SPOKE[pn % 12] || COL_WHITE;
+        const col = layerTint(COL_SPOKE[pn % 12] || COL_WHITE, layer);
         primeCol[primeDrawCount * 3] = col[0];
         primeCol[primeDrawCount * 3 + 1] = col[1];
         primeCol[primeDrawCount * 3 + 2] = col[2];
@@ -1400,8 +1411,7 @@
       || geomPoloidal !== poloidalStep
       || geomLayers !== layerCount
       || geomView !== viewMask
-      || geomRender !== renderMode
-      || geomSpacing !== layerSpacing;
+      || geomRender !== renderMode;
     if (dirty) {
       rebuildGpuGeometry();
       geomTwist = twistDeg;
@@ -1409,7 +1419,6 @@
       geomLayers = layerCount;
       geomView = viewMask;
       geomRender = renderMode;
-      geomSpacing = layerSpacing;
     }
 
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1418,24 +1427,22 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     if (showLinework()) {
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.16);
-      drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.12);
+      drawLines(guideLineGL, guideLineCount, COL_GUIDE, 0.10);
+      drawLines(pillarLineGL, pillarLineCount, COL_GUIDE, 0.08);
       if (showShell()) drawLines(evenLineGL, evenLineCount, COL_EVEN, lineAlpha);
       if (showOdds()) drawLines(oddLineGL, oddLineCount, COL_ODD, lineAlpha);
       if (showInterior()) drawLines(primeLineGL, primeLineCount, COL_PRIME_LINE, primeLineAlpha);
-      drawLines(closureLineGL, closureLineCount, COL_WHITE, layerCount > 7 ? 0.28 : 0.72);
-      gl.depthMask(true);
+      drawLines(closureLineGL, closureLineCount, COL_WHITE, clamp(0.48 / Math.pow(Math.max(1, layerCount), 0.28), 0.08, 0.48));
     }
     if (showDots()) {
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LEQUAL);
-      if (showShell()) drawPoints(evenPosBuf, evenColBuf, evenSizeBuf, evenDrawCount, 0.92);
-      if (showOdds()) drawPoints(oddPosBuf, oddColBuf, oddSizeBuf, oddDrawCount, 0.92);
-      if (showInterior()) drawPoints(primePosBuf, primeColBuf, primeSizeBuf, primeDrawCount, 0.95);
+      if (showShell()) drawPoints(evenPosBuf, evenColBuf, evenSizeBuf, evenDrawCount, pointAlpha);
+      if (showOdds()) drawPoints(oddPosBuf, oddColBuf, oddSizeBuf, oddDrawCount, pointAlpha);
+      if (showInterior()) drawPoints(primePosBuf, primeColBuf, primeSizeBuf, primeDrawCount, Math.min(0.95, pointAlpha + 0.04));
     }
+    gl.depthMask(true);
     gl.disableVertexAttribArray(pointAttr.pos);
     gl.disableVertexAttribArray(pointAttr.color);
     gl.disableVertexAttribArray(pointAttr.size);
@@ -1481,7 +1488,6 @@
   }
 
   let layerCount = parseStartLayers();
-  let layerSpacing = SPACING_DEFAULT;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
   let renderMode = "both";
@@ -1530,8 +1536,7 @@
         polarLegend.innerHTML = '<i class="dot" style="background:#f8fafc"></i>Polar Lock 0 · p+1 (S12)';
       } else {
         const even = layerEndN(layerCount - 1);
-        const start = layerStartN(layerCount - 1);
-        polarLegend.innerHTML = '<i class="dot" style="background:#f8fafc"></i>Polar Lock ' + even + ' · ' + start + ' (S12)';
+        polarLegend.innerHTML = '<i class="dot" style="background:#f8fafc"></i>Polar Lock ' + even + ' · 0 (S12)';
       }
     }
   }
@@ -1540,13 +1545,6 @@
     layerCount = clamp(next, 0, MAX_LAYERS);
     geomLayers = -1;
     syncStepper();
-  }
-
-  function setSpacing(val) {
-    layerSpacing = clamp(Math.round(Number(val) || 0), SPACING_MIN, SPACING_MAX);
-    spacingSlider.value = String(layerSpacing);
-    spacingVal.textContent = String(layerSpacing);
-    geomSpacing = NaN;
   }
 
   function resetBuild() {
@@ -1573,10 +1571,6 @@
   resetBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     resetBuild();
-  });
-
-  spacingSlider.addEventListener("input", (e) => {
-    setSpacing(e.target.value);
   });
 
   function roundTwist(val) {
@@ -1708,8 +1702,6 @@
   });
 
   syncViewButtons();
-  if (params.has("spacing")) setSpacing(params.get("spacing"));
-  else setSpacing(SPACING_DEFAULT);
   if (params.get("view")) setView(params.get("view"));
   if (params.get("twist")) setTwist(parseFloat(params.get("twist")));
   if (params.get("poloidal")) setPoloidal(parseFloat(params.get("poloidal")));
@@ -1949,10 +1941,10 @@
 
   function drawPolarLockNodes() {
     if (layerCount <= 0) return;
-    for (let layer = 0; layer < layerCount; layer++) {
-      const outer = layer === layerCount - 1;
-      drawClosedStartNode(layer, outer ? String(layerStartN(layer)) : "");
+    for (let layer = 1; layer < layerCount; layer++) {
+      drawClosedStartNode(layer, "");
     }
+    drawClosedStartNode(0, "0");
     const outer = layerCount - 1;
     drawPolarLockNode(pointOf(outer, layerEndN(outer), false), String(layerEndN(outer)), true);
   }
@@ -1980,7 +1972,7 @@
       return {
         layers: layerCount,
         maxLayers: MAX_LAYERS,
-        spacing: layerSpacing,
+        spacing: layerGap(),
         closurePrime: p,
         closureCount: p ? primeCountUpTo(p) : 0,
         closingEven: p ? p + 1 : 0,
@@ -2000,7 +1992,6 @@
       };
     },
     setLayerCount,
-    setSpacing,
     resetBuild,
     setZoom,
     setView,
