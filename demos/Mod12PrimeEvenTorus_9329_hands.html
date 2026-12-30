@@ -534,8 +534,8 @@
         </div>
         <div class="seg step-seg" id="stepSeg" role="tablist" aria-label="Step size">
           <button type="button" class="seg-btn active" data-step="1" role="tab" aria-selected="true">1</button>
-          <button type="button" class="seg-btn" data-step="12" role="tab" aria-selected="false">12</button>
           <button type="button" class="seg-btn" data-step="144" role="tab" aria-selected="false">144</button>
+          <button type="button" class="seg-btn" data-step="1728" role="tab" aria-selected="false">1728</button>
         </div>
       </div>
     </div>
@@ -2062,7 +2062,7 @@
   }
 
   function setDepthStep(step) {
-    depthStep = step === 12 || step === 144 ? step : 1;
+    depthStep = step === 144 || step === 1728 ? step : 1;
     syncStepButtons();
   }
 
