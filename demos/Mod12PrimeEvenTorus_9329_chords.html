@@ -613,8 +613,8 @@
   const STEM_TURNS = 2.55;
   const STEM_RAD = 6.4;
   const ZOOM_MIN = 0.45;
-  const ZOOM_MAX = 96;
-  const NEAR_PLANE = 1.2;
+  const ZOOM_MAX = 9600;
+  const NEAR_PLANE = 0.02;
   const DRAG_SENS = 0.0135;
   const PINCH_SENS = 1.22;
   const PILLARS = [1, 5, 7, 11];
@@ -968,14 +968,14 @@
     void main() {
       vec3 r = rotateByQuat(uOrient, aPos - uLook);
       float zCam = r.z + uCamDist;
-      if (zCam < 1.2) {
+      if (zCam < 0.02) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = 0.0;
         vColor = aColor;
         return;
       }
       float depth = uFov / (uFov + zCam);
-      float scale = uStageScale * depth;
+      float scale = uStageScale * uZoom * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
       float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
@@ -1017,14 +1017,14 @@
       float zCam = r.z + uCamDist;
       float zSafe = max(zCam, 0.001);
       float depth = uFov / (uFov + zSafe);
-      float scale = uStageScale * depth;
+      float scale = uStageScale * uZoom * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
       float ndcX = (px / uWidth) * 2.0 - 1.0;
       float ndcY = 1.0 - (py / uHeight) * 2.0;
-      float zClip = clamp((zCam - 1.2) / 40000.0, -0.999, 0.999);
+      float zClip = clamp((zCam - 0.02) / 40000.0, -0.999, 0.999);
       gl_Position = vec4(ndcX * zSafe, ndcY * zSafe, zClip * zSafe, zSafe);
-      if (zCam < 1.2) gl_Position.z = -zSafe - 0.01;
+      if (zCam < 0.02) gl_Position.z = -zSafe - 0.01;
     }
   `;
   const LINE_FS = `
@@ -1498,7 +1498,7 @@
     gl.uniform1f(uni.fov, FOV);
     gl.uniform1f(uni.cam, cameraDist());
     gl.uniform1f(uni.stageScale, stageScale);
-    gl.uniform1f(uni.zoom, 1);
+    gl.uniform1f(uni.zoom, smoothZoom);
     gl.uniform1f(uni.stageCx, stageCx);
     gl.uniform1f(uni.stageCy, stageCy);
     gl.uniform1f(uni.width, width);
@@ -1723,6 +1723,30 @@
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
     if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function screenToFocus(sx, sy) {
+    const cam = CAM_DIST / Math.max(targetZoom, 0.05);
+    const depth = FOV / (FOV + cam);
+    const scale = Math.max(stageScale * targetZoom * depth, 1e-6);
+    const rx = (sx - stageCx) / scale;
+    const ry = (stageCy - sy) / scale;
+    const inv = { x: -orient.x, y: -orient.y, z: -orient.z, w: orient.w };
+    const w = rotateByQuat(inv, rx, ry, 0);
+    return { x: lookX + w.x, y: lookY + w.y, z: lookZ + w.z };
+  }
+
+  function zoomToward(sx, sy, nextZoom, snapSmooth) {
+    const anchor = screenToFocus(sx, sy);
+    const z0 = Math.max(targetZoom, 0.05);
+    const m0 = z0 * FOV / (FOV + CAM_DIST / z0);
+    setZoom(nextZoom, snapSmooth);
+    const z1 = Math.max(targetZoom, 0.05);
+    const m1 = z1 * FOV / (FOV + CAM_DIST / z1);
+    const k = m0 / Math.max(m1, 1e-6);
+    lookX = anchor.x + (lookX - anchor.x) * k;
+    lookY = anchor.y + (lookY - anchor.y) * k;
+    lookZ = anchor.z + (lookZ - anchor.z) * k;
   }
 
   function cameraDist() {
@@ -2386,7 +2410,10 @@
       const dist = pointerDistance();
       if (pinchStartDist > 8 && dist > 0) {
         const ratio = dist / pinchStartDist;
-        setZoom(pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
+        const pts = Array.from(pointers.values());
+        const mx = (pts[0].x + pts[1].x) * 0.5;
+        const my = (pts[0].y + pts[1].y) * 0.5;
+        zoomToward(mx, my, pinchStartZoom * Math.pow(ratio, PINCH_SENS), true);
       }
       return;
     }
@@ -2429,7 +2456,7 @@
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     const factor = Math.exp(-e.deltaY * 0.0018);
-    setZoom(targetZoom * factor, false);
+    zoomToward(e.clientX, e.clientY, targetZoom * factor, false);
   }, { passive: false });
 
   let stageCx = 0, stageCy = 0, stageScale = 1;
@@ -2441,7 +2468,7 @@
   function projectView(r) {
     const zCam = r.z + cameraDist();
     const depth = FOV / (FOV + Math.max(zCam, NEAR_PLANE));
-    const scale = stageScale * depth;
+    const scale = stageScale * smoothZoom * depth;
     return {
       px: stageCx + r.x * scale,
       py: stageCy - r.y * scale,
@@ -3094,6 +3121,7 @@
     setClosureIndex,
     resetBuild,
     setZoom,
+    zoomToward,
     setView,
     setLayers,
     setLines,
@@ -3203,10 +3231,11 @@
 
     const bounds = measureBounds(topRing);
     const focus = zoomFocus();
-    const lookLerp = smoothZoom > 2.4 ? 1 : lerpK;
-    lookX += (focus.x - lookX) * lookLerp;
-    lookY += (focus.y - lookY) * lookLerp;
-    lookZ += (focus.z - lookZ) * lookLerp;
+    if (targetZoom <= 1.05 && smoothZoom <= 1.2) {
+      lookX += (focus.x - lookX) * lerpK;
+      lookY += (focus.y - lookY) * lerpK;
+      lookZ += (focus.z - lookZ) * lerpK;
+    }
 
     const availW = Math.max(140, width - 24);
     const availH = Math.max(140, stageBot - stageTop);
