@@ -192,13 +192,8 @@
     border-color: rgba(245, 176, 65, 0.45);
     color: #f5b041;
   }
-  .reset-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .reset-row .reset-btn {
-    grid-column: 2;
+  .closure-actions .stepper {
+    min-height: 46px;
   }
   .closure-actions .hud-btn,
   .closure-actions .merge-btn {
@@ -259,19 +254,6 @@
     border-radius: 8px;
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid rgba(148, 163, 184, 0.18);
-  }
-  .btn-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 8px;
-    align-items: stretch;
-  }
-  .divide-readout {
-    margin-top: 3px;
-    font-size: 10px;
-    line-height: 1.35;
-    color: #cbd5e1;
-    font-variant-numeric: tabular-nums;
   }
   .stepper {
     display: grid;
@@ -438,7 +420,8 @@
     button.max-btn,
     button.reset-btn,
     .closure-actions .hud-btn,
-    .closure-actions .merge-btn {
+    .closure-actions .merge-btn,
+    .closure-actions .stepper {
       min-height: 48px;
       font-size: 15px;
     }
@@ -601,25 +584,9 @@
         <button type="button" class="seg-btn active" data-render="both" role="tab" aria-selected="true">Both</button>
       </div>
     </div>
-    <div class="ctrl">
-      <label>Divide</label>
-      <div class="stepper" id="divideStepper" role="group" aria-label="Divide">
-        <button type="button" class="step-btn" id="dividePrev" aria-label="Previous division">‹</button>
-        <div class="step-readout" aria-live="polite">
-          <span class="step-count" id="divideVal">0°</span>
-        </div>
-        <button type="button" class="step-btn" id="divideNext" aria-label="Next division">›</button>
-      </div>
-      <div class="divide-readout" id="divideReadout" hidden></div>
-    </div>
     <div class="closure-actions">
       <button type="button" class="hud-btn merge-btn ready" id="mergeBtn" aria-pressed="false">Merge</button>
       <button type="button" class="max-btn" id="maxClosureBtn">Max Closure</button>
-    </div>
-    <div class="reset-row">
-      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
-    </div>
-    <div class="btn-row">
       <div class="stepper" id="poloidalStepper" role="group" aria-label="Poloidal steps">
         <button type="button" class="step-btn" id="poloidalPrev" aria-label="Decrease poloidal steps">‹</button>
         <div class="step-readout" id="poloidalVal" aria-live="polite">
@@ -628,6 +595,7 @@
         </div>
         <button type="button" class="step-btn" id="poloidalNext" aria-label="Increase poloidal steps">›</button>
       </div>
+      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
     </div>
   </div>
 </div>
@@ -645,7 +613,8 @@
   const STEM_TURNS = 2.55;
   const STEM_RAD = 6.4;
   const ZOOM_MIN = 0.45;
-  const ZOOM_MAX = 2.80;
+  const ZOOM_MAX = 96;
+  const NEAR_PLANE = 1.2;
   const DRAG_SENS = 0.0135;
   const PINCH_SENS = 1.22;
   const PILLARS = [1, 5, 7, 11];
@@ -698,19 +667,6 @@
   const renderSeg = document.getElementById("renderSeg");
   const viewSeg = document.getElementById("viewSeg");
   const mergeBtn = document.getElementById("mergeBtn");
-  const dividePrev = document.getElementById("dividePrev");
-  const divideNext = document.getElementById("divideNext");
-  const divideVal = document.getElementById("divideVal");
-  const divideReadout = document.getElementById("divideReadout");
-  const DIVIDE_STEPS = [
-    { n: 0, label: "0°" },
-    { n: 2, label: "1/2" },
-    { n: 3, label: "1/3" },
-    { n: 4, label: "1/4" },
-    { n: 6, label: "1/6 = ½ of ⅓" },
-    { n: 8, label: "1/8 = ½ of ¼" }
-  ];
-  let divideIndex = 0;
   const tapCenterBtn = document.getElementById("tapCenterBtn");
   const primeVal = document.getElementById("primeVal");
   const twistVal = document.getElementById("twistVal");
@@ -1011,8 +967,15 @@
     }
     void main() {
       vec3 r = rotateByQuat(uOrient, aPos - uLook);
-      float depth = uFov / (uFov + r.z + uCamDist);
-      float scale = uStageScale * uZoom * depth;
+      float zCam = r.z + uCamDist;
+      if (zCam < 1.2) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        gl_PointSize = 0.0;
+        vColor = aColor;
+        return;
+      }
+      float depth = uFov / (uFov + zCam);
+      float scale = uStageScale * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
       float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
@@ -1051,12 +1014,17 @@
     }
     void main() {
       vec3 r = rotateByQuat(uOrient, aPos - uLook);
-      float depth = uFov / (uFov + r.z + uCamDist);
-      float scale = uStageScale * uZoom * depth;
+      float zCam = r.z + uCamDist;
+      float zSafe = max(zCam, 0.001);
+      float depth = uFov / (uFov + zSafe);
+      float scale = uStageScale * depth;
       float px = uStageCx + r.x * scale;
       float py = uStageCy - r.y * scale;
-      float zClip = clamp(r.z / 40000.0, -0.999, 0.999);
-      gl_Position = vec4((px / uWidth) * 2.0 - 1.0, 1.0 - (py / uHeight) * 2.0, zClip, 1.0);
+      float ndcX = (px / uWidth) * 2.0 - 1.0;
+      float ndcY = 1.0 - (py / uHeight) * 2.0;
+      float zClip = clamp((zCam - 1.2) / 40000.0, -0.999, 0.999);
+      gl_Position = vec4(ndcX * zSafe, ndcY * zSafe, zClip * zSafe, zSafe);
+      if (zCam < 1.2) gl_Position.z = -zSafe - 0.01;
     }
   `;
   const LINE_FS = `
@@ -1528,9 +1496,9 @@
     gl.uniform3f(uni.look, lookX, lookY, lookZ);
     gl.uniform4f(uni.orient, orient.x, orient.y, orient.z, orient.w);
     gl.uniform1f(uni.fov, FOV);
-    gl.uniform1f(uni.cam, CAM_DIST);
+    gl.uniform1f(uni.cam, cameraDist());
     gl.uniform1f(uni.stageScale, stageScale);
-    gl.uniform1f(uni.zoom, smoothZoom);
+    gl.uniform1f(uni.zoom, 1);
     gl.uniform1f(uni.stageCx, stageCx);
     gl.uniform1f(uni.stageCy, stageCy);
     gl.uniform1f(uni.width, width);
@@ -1729,7 +1697,6 @@
   let smoothK = targetK;
   let twistDeg = 0;
   let poloidalStep = POLOIDAL_DEFAULT;
-  let divideN = 0;
   let renderMode = "both";
   let showEvensLayer = true;
   let showOddsLayer = true;
@@ -1756,6 +1723,21 @@
   function setZoom(next, snapSmooth) {
     targetZoom = clamp(next, ZOOM_MIN, ZOOM_MAX);
     if (snapSmooth) smoothZoom = targetZoom;
+  }
+
+  function cameraDist() {
+    return CAM_DIST / Math.max(smoothZoom, 0.05);
+  }
+
+  function zoomFocus() {
+    if (torusMorph > 0.15) return { x: 0, y: 0, z: 0 };
+    return node0Point();
+  }
+
+  function coreFade() {
+    if (smoothZoom <= 2.1) return 1;
+    if (smoothZoom >= 4.2) return 0;
+    return 1 - (smoothZoom - 2.1) / 2.1;
   }
 
   function mergeUnlocked(k) {
@@ -2254,192 +2236,6 @@
 
   setPoloidal(POLOIDAL_DEFAULT);
 
-  function divideNormDeg(deg) {
-    return ((deg % 360) + 360) % 360;
-  }
-
-  function divideClosedNodeXYZ(n) {
-    const spoke = n <= 0 ? 0 : n % 12;
-    const ring = n <= 0 ? MAX_RINGS : ringOf(n);
-    const rad = (spoke * 30 + ring * lockedTwistDeg()) * Math.PI / 180;
-    return sphericalTorusXYZ(Math.sin(rad) * RADIUS, mappedY(ring), Math.cos(rad) * RADIUS, mappedY(MAX_RINGS));
-  }
-
-  function divideRingIsExact(deg) {
-    const ring = divideNormDeg(deg) / 360 * MAX_RINGS;
-    return Math.abs(ring - Math.round(ring)) < 1e-8;
-  }
-
-  function divideOuterEquatorNodeOnRing(ring) {
-    const target = divideClosedOuterPoint((ring / MAX_RINGS) * 360);
-    let bestN = (ring - 1) * 12 + 1;
-    let bestD = Infinity;
-    for (let n = bestN; n <= ring * 12; n++) {
-      const p = divideClosedNodeXYZ(n);
-      const d = Math.hypot(p.x - target.x, p.y - target.y, p.z - target.z);
-      if (d < bestD) {
-        bestD = d;
-        bestN = n;
-      }
-    }
-    return bestN;
-  }
-
-  function divideNearestOuterEquatorNodes(deg) {
-    const ring = divideNormDeg(deg) / 360 * MAX_RINGS;
-    const a = divideOuterEquatorNodeOnRing(Math.max(1, Math.floor(ring)));
-    const b = divideOuterEquatorNodeOnRing(Math.min(MAX_RINGS, Math.ceil(ring)));
-    return a === b ? [a] : [a, b];
-  }
-
-  function divideOuterNodeAtAngle(deg) {
-    const north = divideNormDeg(deg) < 1e-9 || divideNormDeg(deg) > 360 - 1e-9;
-    const ring = north ? MAX_RINGS : Math.round(divideNormDeg(deg) / 360 * MAX_RINGS);
-    let bestN = (ring - 1) * 12 + 1;
-    let bestR = -1;
-    for (let n = bestN; n <= ring * 12; n++) {
-      const p = divideClosedNodeXYZ(n);
-      const r = Math.hypot(p.x, p.z);
-      if (r > bestR) {
-        bestR = r;
-        bestN = n;
-      }
-    }
-    return { n: north ? 0 : bestN, north, outerN: bestN, deg: north ? 0 : divideNormDeg(deg) };
-  }
-
-  function divideCuts() {
-    if (divideN < 2) return [];
-    const cuts = [];
-    for (let k = 1; k <= divideN; k++) {
-      const deg = k === divideN ? 0 : (k * 360) / divideN;
-      const at = divideOuterNodeAtAngle(deg);
-      const inv = divideOuterNodeAtAngle(deg + 180);
-      cuts.push({
-        k,
-        n: at.n,
-        ring: (divideNormDeg(deg) / 360) * MAX_RINGS,
-        deg,
-        closure: at.north,
-        inverse: inv
-      });
-    }
-    if (!cuts[cuts.length - 1].closure) {
-      cuts.push({
-        k: divideN,
-        n: 0,
-        ring: 0,
-        deg: 0,
-        closure: true,
-        inverse: divideOuterNodeAtAngle(180)
-      });
-    }
-    return cuts;
-  }
-
-  function closedDivideXYZ(n) {
-    const spoke = n % 12;
-    const ring = ringOf(n);
-    const rad = (spoke * 30 + ring * lockedTwistDeg()) * Math.PI / 180;
-    return sphericalTorusXYZ(Math.sin(rad) * RADIUS, mappedY(ring), Math.cos(rad) * RADIUS, mappedY(MAX_RINGS));
-  }
-
-  function divideToroidalDeg(n) {
-    const p = closedDivideXYZ(n);
-    let deg = Math.atan2(p.z, p.x) * 180 / Math.PI;
-    if (deg < 0) deg += 360;
-    return deg;
-  }
-
-  function divideAngleReport() {
-    const cuts = divideCuts();
-    if (!cuts.length) return null;
-    const zeroDeg = divideToroidalDeg(0);
-    const closureDeg = divideToroidalDeg(MAX_EVEN_N);
-    let share = Math.abs(divideNormDeg(zeroDeg) - divideNormDeg(closureDeg));
-    if (share > 180) share = 360 - share;
-    const rows = cuts.map((cut) => ({
-      n: cut.n,
-      deg: cut.closure ? 0 : cut.deg,
-      inverse: cut.inverse
-    }));
-    return {
-      n: divideN,
-      north: 0,
-      zeroDeg: divideNormDeg(zeroDeg),
-      closureDeg: divideNormDeg(closureDeg),
-      shareAngle: share < 1e-6,
-      cuts: rows
-    };
-  }
-
-  function divideEndLabel(end) {
-    return end.north ? "0" : String(end.n);
-  }
-
-  function divideEightLabel(end) {
-    if (end.north || divideRingIsExact(end.deg)) return divideEndLabel(end);
-    return divideNormDeg(end.deg) + "° " + divideNearestOuterEquatorNodes(end.deg).join("/");
-  }
-
-  function printDivideAngles() {
-    const report = divideAngleReport();
-    if (!report) return;
-    const lines = [
-      "Divide N=" + report.n + " North = node 0 outer wall",
-      "node 0 toroidal angle " + report.zeroDeg.toFixed(6) + "°",
-      "closure " + MAX_EVEN_N + " toroidal angle " + report.closureDeg.toFixed(6) + "°",
-      "0 and " + MAX_EVEN_N + " share toroidal angle: " + (report.shareAngle ? "yes" : "no")
-    ];
-    for (let i = 0; i < report.cuts.length; i++) {
-      const c = report.cuts[i];
-      if (report.n === 3) lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c));
-      else lines.push(c.deg.toFixed(6) + "° " + divideEndLabel(c) + " ↔ " + divideNormDeg(c.deg + 180).toFixed(6) + "° " + divideEndLabel(c.inverse));
-    }
-    console.log(lines.join("\n"));
-  }
-
-  function syncDivideReadout() {
-    const cuts = divideCuts();
-    divideVal.textContent = DIVIDE_STEPS[divideIndex].label;
-    dividePrev.disabled = divideIndex <= 0;
-    divideNext.disabled = divideIndex >= DIVIDE_STEPS.length - 1;
-    dividePrev.setAttribute("aria-disabled", dividePrev.disabled ? "true" : "false");
-    divideNext.setAttribute("aria-disabled", divideNext.disabled ? "true" : "false");
-    if (!cuts.length) {
-      divideReadout.hidden = true;
-      divideReadout.textContent = "";
-      return;
-    }
-    divideReadout.hidden = false;
-    if (divideN === 3) {
-      divideReadout.textContent = cuts.slice().sort((a, b) => a.deg - b.deg).map((cut) => divideEndLabel(cut)).join(" · ");
-    } else if (divideN === 8) {
-      divideReadout.textContent = cuts.map((cut) => divideEightLabel(cut) + " ↔ " + divideEightLabel(cut.inverse)).join(" · ");
-    } else {
-      divideReadout.textContent = cuts.map((cut) => divideEndLabel(cut) + " ↔ " + divideEndLabel(cut.inverse)).join(" · ");
-    }
-  }
-
-  function setDivideIndex(index) {
-    divideIndex = clamp(Math.round(Number(index) || 0), 0, DIVIDE_STEPS.length - 1);
-    divideN = DIVIDE_STEPS[divideIndex].n;
-    syncDivideReadout();
-    printDivideAngles();
-  }
-
-  dividePrev.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (dividePrev.disabled) return;
-    setDivideIndex(divideIndex - 1);
-  });
-  divideNext.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (divideNext.disabled) return;
-    setDivideIndex(divideIndex + 1);
-  });
-  setDivideIndex(0);
-
   function setRenderMode(mode) {
     renderMode = mode === "dots" || mode === "lines" ? mode : "both";
     const buttons = renderSeg.querySelectorAll(".seg-btn");
@@ -2638,16 +2434,41 @@
 
   let stageCx = 0, stageCy = 0, stageScale = 1;
 
-  function project3D(x, y, z) {
-    const r = rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
-    const depth = FOV / (FOV + r.z + CAM_DIST);
-    const scale = stageScale * smoothZoom * depth;
+  function viewXYZ(x, y, z) {
+    return rotateByQuat(orient, x - lookX, y - lookY, z - lookZ);
+  }
+
+  function projectView(r) {
+    const zCam = r.z + cameraDist();
+    const depth = FOV / (FOV + Math.max(zCam, NEAR_PLANE));
+    const scale = stageScale * depth;
     return {
       px: stageCx + r.x * scale,
       py: stageCy - r.y * scale,
       z: r.z,
-      scale
+      scale,
+      zCam,
+      visible: zCam >= NEAR_PLANE
     };
+  }
+
+  function project3D(x, y, z) {
+    return projectView(viewXYZ(x, y, z));
+  }
+
+  function clipViewNear(a, b) {
+    const cam = cameraDist();
+    const za = a.z + cam;
+    const zb = b.z + cam;
+    if (za < NEAR_PLANE && zb < NEAR_PLANE) return null;
+    if (za >= NEAR_PLANE && zb >= NEAR_PLANE) return [a, b];
+    const t = (NEAR_PLANE - za) / ((zb - za) || 1e-6);
+    const hit = {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      z: a.z + (b.z - a.z) * t
+    };
+    return za < NEAR_PLANE ? [hit, b] : [a, hit];
   }
 
   function twistRingSpan() {
@@ -2784,8 +2605,10 @@
   }
 
   function strokeMapped(a, b, steps) {
-    const pa = project3D(a.x, a.y, a.z);
-    const pb = project3D(b.x, b.y, b.z);
+    const clipped = clipViewNear(viewXYZ(a.x, a.y, a.z), viewXYZ(b.x, b.y, b.z));
+    if (!clipped) return;
+    const pa = projectView(clipped[0]);
+    const pb = projectView(clipped[1]);
     ctx.beginPath();
     ctx.moveTo(pa.px, pa.py);
     ctx.lineTo(pb.px, pb.py);
@@ -2919,7 +2742,12 @@
   }
 
   function drawPolarLockNode(xyz, label, locked) {
+    const fade = coreFade();
+    if (fade <= 0.02) return;
     const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * fade;
     const r = locked
       ? clamp(8.2 * DENSE_NODE * Math.min(p.scale, 1.4), 2.4, 5.2)
       : clamp(4.6 * DENSE_NODE * Math.min(p.scale, 1.25), 1.4, 3.2);
@@ -2941,11 +2769,17 @@
     ctx.strokeStyle = "#070b14";
     ctx.stroke();
     drawPolarLockLabel(label, p.px, p.py + r + 3);
+    ctx.globalAlpha = prevAlpha;
   }
 
   function drawClosedZeroNode() {
+    const fade = coreFade();
+    if (fade <= 0.02) return;
     const xyz = node0Point();
     const p = project3D(xyz.x, xyz.y, xyz.z);
+    if (!p.visible) return;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * fade;
     const dense = primeCountUpTo(clamp(Math.round(targetK), 0, MAX_N)) > 220;
     const base = (dense ? 2.15 : 2.85) * DENSE_NODE;
     const r = clamp(base * Math.min(p.scale, 1.25), 0.7, dense ? 2.0 : 2.4);
@@ -2981,6 +2815,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("0", x2 + dx * 6, y2 + dy * 6);
+    ctx.globalAlpha = prevAlpha;
   }
 
   function drawPolarLockNodes() {
@@ -3006,234 +2841,6 @@
     if (n === 1) return node1Point();
     if (n === MAX_N) return evenPoint({ n: MAX_N, spoke: 0, ring: ringOf(MAX_N) });
     return pointFromRing(n % 12, ringOf(n), RADIUS);
-  }
-
-  function divideNodePoint(n) {
-    if (n <= 0) return node0Point();
-    if (n === MAX_EVEN_N) return evenShellPoint({ n: MAX_EVEN_N, spoke: 0, ring: ringOf(MAX_EVEN_N) });
-    return pointFromRing(n % 12, ringOf(n), RADIUS);
-  }
-
-  function divideClosedOuterPoint(relDeg) {
-    const shell = divideClosedNodeXYZ(MAX_EVEN_N);
-    const north = Math.atan2(shell.z, shell.x);
-    const u = north + relDeg * Math.PI / 180;
-    const shape = torusShape();
-    const radius = shape.rMajor + RADIUS;
-    return {
-      x: radius * Math.cos(u),
-      y: 0,
-      z: radius * Math.sin(u)
-    };
-  }
-
-  function divideLadderWallPoint(relDeg) {
-    const ring = divideNormDeg(relDeg) / 360 * MAX_RINGS;
-    return helixXYZ(0, mappedY(ring), RADIUS, ring);
-  }
-
-  function divideWallPoint(relDeg) {
-    const ladder = divideLadderWallPoint(relDeg);
-    const tor = divideClosedOuterPoint(relDeg);
-    const m = torusMorph;
-    return {
-      x: lerp(ladder.x, tor.x, m),
-      y: lerp(ladder.y, tor.y, m),
-      z: lerp(ladder.z, tor.z, m)
-    };
-  }
-
-  function drawDivideMarker(n, cut, closure) {
-    const xyz = divideNodePoint(n);
-    const p = project3D(xyz.x, xyz.y, xyz.z);
-    const color = selectedNodeColor(n);
-    const base = (closure ? 7.4 : (cut ? 6.1 : 4.2)) * DENSE_NODE;
-    const r = clamp(base * Math.min(p.scale, 1.3), cut ? 1.8 : 1.2, closure ? 4.6 : 3.6);
-    if (cut) {
-      const glow = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * (closure ? 3.6 : 2.8));
-      glow.addColorStop(0, rgba(color, closure ? 0.95 : 0.72));
-      glow.addColorStop(0.4, rgba(color, closure ? 0.38 : 0.24));
-      glow.addColorStop(1, rgba(color, 0));
-      ctx.beginPath();
-      ctx.arc(p.px, p.py, r * (closure ? 3.6 : 2.8), 0, TWO_PI);
-      ctx.fillStyle = glow;
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, r, 0, TWO_PI);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.lineWidth = closure ? 2.1 : (cut ? 1.5 : 1.1);
-    ctx.strokeStyle = cut ? "#f8fafc" : "#070b14";
-    ctx.stroke();
-    if (cut) {
-      ctx.font = "700 10px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#070b14";
-      ctx.strokeText(String(n), p.px, p.py - r - 3);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(String(n), p.px, p.py - r - 3);
-    }
-  }
-
-  function drawDivideEndMarks(end, wholeK, marked) {
-    const key = end.north ? 0 : end.n;
-    if (wholeK < MAX_EVEN_N || marked[key]) return;
-    marked[key] = true;
-    drawDivideMarker(end.north ? 0 : end.n, true, end.north);
-  }
-
-  function drawDivideOverlay(wholeK) {
-    const cuts = divideCuts();
-    if (!cuts.length || wholeK < MAX_EVEN_N) return;
-    const drawn = {};
-    ctx.lineCap = "round";
-    const core = { x: 0, y: 0, z: 0 };
-    for (let i = 0; i < cuts.length; i++) {
-      const cut = cuts[i];
-      const aDeg = cut.deg;
-      if (divideN === 3) {
-        ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
-        ctx.lineWidth = 2.2;
-        strokeMapped(core, divideWallPoint(aDeg), Math.max(8, pathSteps(4)));
-        continue;
-      }
-      const bDeg = cut.deg + 180;
-      const key = Math.min(divideNormDeg(aDeg), divideNormDeg(bDeg)).toFixed(6);
-      if (drawn[key]) continue;
-      drawn[key] = true;
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.88)";
-      ctx.lineWidth = 2.2;
-      strokeMapped(divideWallPoint(aDeg), divideWallPoint(bDeg), Math.max(8, pathSteps(4)));
-    }
-    const marked = {};
-    for (let i = 0; i < cuts.length; i++) {
-      if (divideN === 8 && !cuts[i].closure && !divideRingIsExact(cuts[i].deg)) {
-        drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].deg), wholeK, marked);
-      } else {
-        drawDivideEndMarks(cuts[i], wholeK, marked);
-      }
-      if (divideN !== 3) {
-        if (divideN === 8 && !cuts[i].inverse.north && !divideRingIsExact(cuts[i].inverse.deg)) {
-          drawDivideFaintNodes(divideNearestOuterEquatorNodes(cuts[i].inverse.deg), wholeK, marked);
-        } else {
-          drawDivideEndMarks(cuts[i].inverse, wholeK, marked);
-        }
-      }
-    }
-  }
-
-  function drawDivideFaintNodes(nodes, wholeK, marked) {
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (n < 1 || n > wholeK || marked[n]) continue;
-      marked[n] = true;
-      ctx.save();
-      ctx.globalAlpha = 0.48;
-      drawDivideMarker(n, true, false);
-      ctx.restore();
-    }
-  }
-
-  function divideNodeToroidalDeg(n) {
-    const p = n <= 0 ? divideClosedNodeXYZ(MAX_EVEN_N) : divideClosedNodeXYZ(n);
-    let deg = Math.atan2(p.z, p.x) * 180 / Math.PI;
-    if (deg < 0) deg += 360;
-    return deg;
-  }
-
-  function divideCompassText(angle, intercardinalOnly) {
-    const marks = intercardinalOnly
-      ? [{ name: "NW", deg: 45 }, { name: "SW", deg: 135 }, { name: "SE", deg: 225 }, { name: "NE", deg: 315 }]
-      : [
-        { name: "N", deg: 0 }, { name: "NW", deg: 45 }, { name: "W", deg: 90 }, { name: "SW", deg: 135 },
-        { name: "S", deg: 180 }, { name: "SE", deg: 225 }, { name: "E", deg: 270 }, { name: "NE", deg: 315 }
-      ];
-    let best = marks[0];
-    let bestAbs = 999;
-    for (let i = 0; i < marks.length; i++) {
-      let d = angle - marks[i].deg;
-      while (d > 180) d -= 360;
-      while (d < -180) d += 360;
-      if (Math.abs(d) < bestAbs) {
-        bestAbs = Math.abs(d);
-        best = { name: marks[i].name, dev: d };
-      }
-    }
-    const dev = Math.round(best.dev * 100) / 100;
-    if (Math.abs(dev) < 0.05) return best.name;
-    return best.name + " " + (dev > 0 ? "+" : "−") + Math.abs(dev) + "°";
-  }
-
-  function drawDivideCardinals() {
-    const marks = [];
-    const nS = divideOuterNodeAtAngle(180).n;
-    const nW = divideOuterNodeAtAngle(90).n;
-    const nE = divideOuterNodeAtAngle(270).n;
-    const nT1 = divideOuterNodeAtAngle(120).n;
-    const nT2 = divideOuterNodeAtAngle(240).n;
-    const nX1 = divideOuterNodeAtAngle(60).n;
-    const nX5 = divideOuterNodeAtAngle(300).n;
-    if (divideN === 2) {
-      marks.push({ n: 0, text: "N" }, { n: nS, text: "S" });
-    } else if (divideN === 3) {
-      marks.push(
-        { n: 0, text: "N" },
-        { n: nT1, text: divideCompassText(divideNodeToroidalDeg(nT1), true) },
-        { n: nT2, text: divideCompassText(divideNodeToroidalDeg(nT2), true) }
-      );
-    } else if (divideN === 4) {
-      marks.push({ n: 0, text: "N" }, { n: nW, text: "W" }, { n: nS, text: "S" }, { n: nE, text: "E" });
-    } else if (divideN === 6) {
-      marks.push(
-        { n: 0, text: "N" },
-        { n: nS, text: "S" },
-        { n: nX1, text: divideCompassText(divideNodeToroidalDeg(nX1), true) },
-        { n: nT1, text: divideCompassText(divideNodeToroidalDeg(nT1), true) },
-        { n: nT2, text: divideCompassText(divideNodeToroidalDeg(nT2), true) },
-        { n: nX5, text: divideCompassText(divideNodeToroidalDeg(nX5), true) }
-      );
-    } else if (divideN === 8) {
-      marks.push(
-        { n: 0, text: "N" },
-        { deg: 45, text: "NW" },
-        { n: nW, text: "W" },
-        { deg: 135, text: "SW" },
-        { n: nS, text: "S" },
-        { deg: 225, text: "SE" },
-        { n: nE, text: "E" },
-        { deg: 315, text: "NE" }
-      );
-    }
-    if (!marks.length) return;
-    const core = project3D(0, 0, 0);
-    const topHud = document.querySelector(".hud-top").getBoundingClientRect();
-    const botHud = document.querySelector(".hud-bottom").getBoundingClientRect();
-    ctx.font = "700 12px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (let i = 0; i < marks.length; i++) {
-      const xyz = marks[i].deg == null ? divideNodePoint(marks[i].n) : divideWallPoint(marks[i].deg);
-      const p = project3D(xyz.x, xyz.y, xyz.z);
-      let dx = p.px - core.px;
-      let dy = p.py - core.py;
-      const len = Math.hypot(dx, dy) || 1;
-      dx /= len;
-      dy /= len;
-      let lx = p.px + dx * 20;
-      let ly = p.py + dy * 20;
-      if (ly < topHud.bottom + 12 || ly > botHud.top - 12) {
-        lx = p.px + (dx >= 0 ? 18 : -18);
-        ly = Math.min(Math.max(p.py, topHud.bottom + 12), botHud.top - 12);
-      }
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = "#070b14";
-      ctx.strokeText(marks[i].text, lx, ly);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(marks[i].text, lx, ly);
-    }
   }
 
   function selectedNodeColor(n) {
@@ -3437,6 +3044,10 @@
         closurePrime: CLOSURE_PRIME,
         closureCount: PRIME_COUNT,
         twistDeg,
+        zoom: smoothZoom,
+        targetZoom,
+        camDist: cameraDist(),
+        coreFade: coreFade(),
         effectiveTwistDeg: effectiveTwistDeg(),
         lockedTwistTurns: lockedTwistTurns(),
         lockedTwistDeg: lockedTwistDeg(),
@@ -3482,6 +3093,7 @@
     setDepth(k) { applyPrime(k, true); },
     setClosureIndex,
     resetBuild,
+    setZoom,
     setView,
     setLayers,
     setLines,
@@ -3590,9 +3202,11 @@
     morphTopRing = Math.max(2, topRing);
 
     const bounds = measureBounds(topRing);
-    lookX += (bounds.cx - lookX) * lerpK;
-    lookY += (bounds.cy - lookY) * lerpK;
-    lookZ += (bounds.cz - lookZ) * lerpK;
+    const focus = zoomFocus();
+    const lookLerp = smoothZoom > 2.4 ? 1 : lerpK;
+    lookX += (focus.x - lookX) * lookLerp;
+    lookY += (focus.y - lookY) * lookLerp;
+    lookZ += (focus.z - lookZ) * lookLerp;
 
     const availW = Math.max(140, width - 24);
     const availH = Math.max(140, stageBot - stageTop);
@@ -3651,7 +3265,6 @@
 
     drawClosureLink(wholeK);
     drawPolarLockNodes();
-    drawDivideOverlay(wholeK);
 
     requestAnimationFrame(frame);
   }
