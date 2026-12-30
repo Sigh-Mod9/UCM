@@ -672,8 +672,7 @@
     .hud-top { top: 36px; }
   }
 
-  .tap-center,
-  .numbers-btn {
+  .tap-center {
     position: fixed;
     top: 6px;
     right: 8px;
@@ -696,32 +695,19 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
   .tap-center:hover,
-  .tap-center:focus-visible,
-  .numbers-btn:hover,
-  .numbers-btn:focus-visible {
+  .tap-center:focus-visible {
     color: #38bdf8;
     border-color: rgba(56, 189, 248, 0.6);
     outline: none;
   }
-  .tap-center:focus-visible,
-  .numbers-btn:focus-visible {
+  .tap-center:focus-visible {
     box-shadow: 0 0 0 2px #050811, 0 0 0 4px #38bdf8;
   }
-  .numbers-btn {
-    top: 40px;
-  }
-  .numbers-btn[hidden] { display: none; }
-  .numbers-btn[aria-pressed="false"] {
-    color: #94a3b8;
-  }
   @media (max-width: 860px) {
-    .hud-top { top: 92px; }
-    .tap-center,
-    .numbers-btn {
+    .tap-center {
       min-height: 36px;
       padding: 8px 11px;
     }
-    .numbers-btn { top: 48px; }
     .fly-btn,
     .fly-move {
       min-height: 36px;
@@ -734,7 +720,6 @@
 <body>
 <a class="gallery-back" href="../index.html" aria-label="Back to demo gallery">← Gallery</a>
 <button type="button" class="tap-center" id="tapCenterBtn" aria-label="Tap to center">Tap to center</button>
-<button type="button" class="numbers-btn" id="numbersBtn" aria-pressed="true" aria-label="Clock numbers">Numbers</button>
 
 <canvas id="scene"></canvas>
 <canvas id="overlay"></canvas>
@@ -2324,7 +2309,6 @@
   }
 
   let oddDrawnRing = Math.floor(targetK / 12);
-  let showClockNumbers = true;
 
   function applyPrime(k, snap) {
     targetK = clamp(Math.round(k), 0, MAX_N);
@@ -2782,16 +2766,6 @@
     e.stopPropagation();
     restoreFraming();
   });
-  const numbersBtn = document.getElementById("numbersBtn");
-  numbersBtn.addEventListener("pointerdown", (e) => {
-    e.stopPropagation();
-  });
-  numbersBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    showClockNumbers = !showClockNumbers;
-    syncNumbersBtn();
-  });
   orientStraightDown();
   window.addEventListener("pageshow", orientStraightDown);
 
@@ -3243,35 +3217,11 @@
       ctx.lineWidth = 0.8;
       ctx.strokeStyle = "#070b14";
       ctx.stroke();
-      if (torusMorph < 0.45) {
-        ctx.font = "700 10px sans-serif";
-        ctx.fillStyle = "#e2e8f0";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText("1", p.px, p.py + r + 2);
-      }
       ctx.globalAlpha = prevAlpha;
     }
   }
 
-  function drawPolarLockLabel(text, px, py) {
-    ctx.font = "700 11px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    const tw = ctx.measureText(text).width;
-    const padX = 4;
-    const padY = 2;
-    ctx.fillStyle = "rgba(7, 11, 20, 0.90)";
-    ctx.fillRect(px - tw * 0.5 - padX, py - padY, tw + padX * 2, 14);
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3.4;
-    ctx.strokeStyle = "#070b14";
-    ctx.strokeText(text, px, py);
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillText(text, px, py);
-  }
-
-  function drawPolarLockNode(xyz, label, locked) {
+  function drawPolarLockNode(xyz, locked) {
     const fade = coreFade();
     if (fade <= 0.02) return;
     const p = project3D(xyz.x, xyz.y, xyz.z);
@@ -3298,7 +3248,6 @@
     ctx.lineWidth = locked ? 1.85 : 0.8;
     ctx.strokeStyle = "#070b14";
     ctx.stroke();
-    if (!locked && label === "0") drawPolarLockLabel(label, p.px, p.py + r + 3);
     ctx.globalAlpha = prevAlpha;
   }
 
@@ -3320,41 +3269,16 @@
     ctx.lineWidth = 0.7;
     ctx.strokeStyle = "#070b14";
     ctx.stroke();
-    let dx = p.px - stageCx;
-    let dy = p.py - stageCy;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 1e-3) {
-      dx = 1;
-      dy = -1;
-    } else {
-      dx /= dist;
-      dy /= dist;
-    }
-    const x1 = p.px + dx * (r + 1.5);
-    const y1 = p.py + dy * (r + 1.5);
-    const x2 = p.px + dx * (r + 14);
-    const y2 = p.py + dy * (r + 14);
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.font = "600 10px sans-serif";
-    ctx.fillStyle = "#e2e8f0";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("0", x2 + dx * 6, y2 + dy * 6);
     ctx.globalAlpha = prevAlpha;
   }
 
   function drawPolarLockNodes() {
     if (torusMorph >= 0.45) {
       const closureEven = { n: MAX_EVEN_N, spoke: 0, ring: MAX_RINGS };
-      drawPolarLockNode(evenPoint(closureEven), "", true);
+      drawPolarLockNode(evenPoint(closureEven), true);
       drawClosedZeroNode();
     } else {
-      drawPolarLockNode(node0Point(), "0", false);
+      drawPolarLockNode(node0Point(), false);
     }
   }
 
@@ -3750,18 +3674,6 @@
     return ODD_COLOR;
   }
 
-  function clockFaceVisible() {
-    return torusMorph < 0.98;
-  }
-
-  function syncNumbersBtn() {
-    const btn = document.getElementById("numbersBtn");
-    if (!btn) return;
-    const show = clockFaceVisible() && !torusClosed;
-    btn.hidden = !show;
-    btn.setAttribute("aria-pressed", showClockNumbers ? "true" : "false");
-  }
-
   function drawClockFace() {
     const fade = 1 - torusMorph;
     if (fade <= 0.02) return;
@@ -3798,20 +3710,6 @@
       ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      if (!showClockNumbers) continue;
-      const label = pointFromRing(s, 1, RADIUS * 1.20);
-      const pl = project3D(label.x, label.y, label.z);
-      if (!pl.visible) continue;
-      const num = s === 0 ? "12" : String(s);
-      ctx.font = "700 12px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = "#070b14";
-      ctx.strokeText(num, pl.px, pl.py);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(num, pl.px, pl.py);
     }
     ctx.globalAlpha = prevAlpha;
   }
@@ -3835,13 +3733,6 @@
     ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
     ctx.lineWidth = 1.25;
     ctx.stroke();
-    if (!(shownN === MAX_EVEN_N && torusMorph > 1e-5)) {
-      ctx.font = "700 11px sans-serif";
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(String(shownN), p.px, p.py - r - 5);
-    }
   }
 
   function primeLineNodes(endN) {
@@ -3963,7 +3854,6 @@
         form: torusMorph > 0.55 ? "Torus" : "Ladder",
         primeReadout: primeVal.textContent,
         oddDrawnRing,
-        clockNumbers: showClockNumbers
       };
     },
     setDepth(k) { applyPrime(k, true); },
@@ -4125,44 +4015,9 @@
     drawGpuScene(wholeK, evenCeil, oddCeil, builtK);
     drawStem(builtK);
 
-    if (showDots() && showInterior() && wholeK >= 5 && wholeK <= 19) {
-      const p5 = primes[2];
-      const xyz = primePoint(p5);
-      const pr = project3D(xyz.x, xyz.y, xyz.z);
-      ctx.font = "700 10px sans-serif";
-      ctx.fillStyle = "#f59e0b";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText("5", pr.px, pr.py - 7);
-    }
-    if (showDots() && showShell() && evenCeil >= 2 && wholeK <= 19) {
-      const e2 = evenNodes[0];
-      const xyz = evenPoint(e2);
-      const pr = project3D(xyz.x, xyz.y, xyz.z);
-      ctx.font = "700 10px sans-serif";
-      ctx.fillStyle = EVEN_LINE;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText("2", pr.px, pr.py - 7);
-    }
-
     drawClockFace();
-    syncNumbersBtn();
 
     if (torusMorph < 0.45) drawSelectedNode(dense);
-
-    if (torusMorph < 0.45 && showDots() && showShell() && evenCeil >= 12) {
-      const lastEven = evenNodes[evenCeil / 2 - 1];
-      if (lastEven && lastEven.spoke === 0 && !(lastEven.n === MAX_EVEN_N && torusMorph > 1e-5)) {
-        const xyz = evenPoint(lastEven);
-        const pr = project3D(xyz.x, xyz.y, xyz.z);
-        ctx.font = "700 10px sans-serif";
-        ctx.fillStyle = S0_COLOR;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText(String(lastEven.n), pr.px, pr.py + 6);
-      }
-    }
 
     drawPolarLockNodes();
     if (pingPlaying) {
