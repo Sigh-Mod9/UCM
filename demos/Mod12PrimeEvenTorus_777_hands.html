@@ -801,6 +801,10 @@
     return !!primeSet[n];
   }
 
+  function oddLineN(n) {
+    return n === 1 || n === 3 || (n > 3 && n % 2 === 1 && !isPrimeN(n));
+  }
+
   function evenCeilingForN(n) {
     if (n <= 0) return 0;
     return (n % 2 === 0) ? n : n - 1;
@@ -1160,7 +1164,9 @@
 
   function lastOddAt(n) {
     if (n < 1) return -1;
-    return n % 2 === 1 ? n : n - 1;
+    let odd = n % 2 === 1 ? n : n - 1;
+    while (odd >= 1 && !oddLineN(odd)) odd -= 2;
+    return odd >= 1 ? odd : -1;
   }
 
   function lastPrimeAt(n) {
@@ -1208,12 +1214,12 @@
       if (shownN !== 1) {
         if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
         if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-        if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+        if (isOddHandN(shownN) && oddLineN(shownN)) moveHand(clockHands.odd, shownN, false);
       }
     } else {
       if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
       if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-      if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+      if (isOddHandN(shownN) && oddLineN(shownN)) moveHand(clockHands.odd, shownN, false);
     }
     syncOddStrand(shownN, snap, prevN);
     lastSyncedN = shownN;
@@ -2250,7 +2256,7 @@
   }
 
   function oddVisible(c, ceilN) {
-    return c.n <= ceilN;
+    return c.n <= ceilN && oddLineN(c.n);
   }
 
   function oddSpokeNumber(spoke) {

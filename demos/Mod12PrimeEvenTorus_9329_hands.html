@@ -815,6 +815,10 @@
     return !!primeSet[n];
   }
 
+  function oddLineN(n) {
+    return n === 1 || n === 3 || (n > 3 && n % 2 === 1 && !isPrimeN(n));
+  }
+
 
   const DENSE_NODE = 0.42;
   const EVEN_COUNT = MAX_EVEN_N / 2;
@@ -1243,6 +1247,7 @@
 
     oddDrawCount = 0;
     for (let n = 1; n <= oddCeil; n += 2) {
+      if (!oddLineN(n)) continue;
       if (n === 1) copyXYZ(oddPos, oddDrawCount * 3, n1.x, n1.y, n1.z);
       else copyN(oddPos, oddDrawCount * 3, n);
       oddDrawCount += 1;
@@ -1303,6 +1308,7 @@
       let prevN = 1;
       scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
       for (let n = 3; n <= oddCeil; n += 2) {
+        if (!oddLineN(n)) continue;
         copyN(scratchB, 0, n);
         const spokeA = prevN % 12;
         const ringA = Math.ceil(prevN / 12);
@@ -1325,7 +1331,7 @@
         prevN = n;
       }
       if (morph > 0.55 && oddCeil >= 1) {
-        const lastN = oddCeil % 2 === 1 ? oddCeil : oddCeil - 1;
+        const lastN = prevN;
         if (lastN === 1) {
           scratchA[0] = n1.x; scratchA[1] = n1.y; scratchA[2] = n1.z;
         } else copyN(scratchA, 0, lastN);
@@ -1972,7 +1978,9 @@
 
   function lastOddAt(n) {
     if (n < 1) return -1;
-    return n % 2 === 1 ? n : n - 1;
+    let odd = n % 2 === 1 ? n : n - 1;
+    while (odd >= 1 && !oddLineN(odd)) odd -= 2;
+    return odd >= 1 ? odd : -1;
   }
 
   function lastPrimeAt(n) {
@@ -2020,12 +2028,12 @@
       if (shownN !== 1) {
         if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
         if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-        if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+        if (isOddHandN(shownN) && oddLineN(shownN)) moveHand(clockHands.odd, shownN, false);
       }
     } else {
       if (isPrimeHandN(shownN)) moveHand(clockHands.prime, shownN, false);
       if (isEvenHandN(shownN)) moveHand(clockHands.even, shownN, false);
-      if (isOddHandN(shownN)) moveHand(clockHands.odd, shownN, false);
+      if (isOddHandN(shownN) && oddLineN(shownN)) moveHand(clockHands.odd, shownN, false);
     }
     syncOddStrand(shownN, snap, prevN);
     lastSyncedN = shownN;
