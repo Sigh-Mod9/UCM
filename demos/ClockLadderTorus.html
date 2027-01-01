@@ -226,6 +226,8 @@
 <aside class="panel" id="panel">
   <h1>Clock Ladder</h1>
   <button type="button" class="wide" id="centerBtn">Center View</button>
+  <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">Doubling Circuit</button>
+  <button type="button" class="wide" id="closeBtn">Close Torus</button>
   <div class="stepper" data-control="step">
     <span class="stepper-label">Step</span>
     <button type="button" class="nudge" data-nudge="step" data-dir="-1">‹</button>
@@ -233,11 +235,10 @@
     <button type="button" class="nudge" data-nudge="step" data-dir="1">›</button>
     <div class="sizes">
       <button type="button" class="size" data-size="step" data-amount="1" aria-pressed="true">1</button>
-      <button type="button" class="size" data-size="step" data-amount="10" aria-pressed="false">10</button>
-      <button type="button" class="size" data-size="step" data-amount="100" aria-pressed="false">100</button>
+      <button type="button" class="size" data-size="step" data-amount="12" aria-pressed="false">12</button>
+      <button type="button" class="size" data-size="step" data-amount="144" aria-pressed="false">144</button>
     </div>
   </div>
-  <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">Doubling Circuit</button>
   <div class="stepper" id="stretchRow" data-control="stretch">
     <span class="stepper-label">Z Stretch</span>
     <button type="button" class="nudge" data-nudge="stretch" data-dir="-1">‹</button>
@@ -267,11 +268,10 @@
     <button type="button" class="nudge" data-nudge="twist" data-dir="1">›</button>
     <div class="sizes">
       <button type="button" class="size" data-size="twist" data-amount="1" aria-pressed="true">1</button>
-      <button type="button" class="size" data-size="twist" data-amount="5" aria-pressed="false">5</button>
+      <button type="button" class="size" data-size="twist" data-amount="6" aria-pressed="false">6</button>
       <button type="button" class="size" data-size="twist" data-amount="12" aria-pressed="false">12</button>
     </div>
   </div>
-  <button type="button" class="wide" id="closeBtn">Close Torus</button>
   <label class="check"><input id="showPrimes" type="checkbox" checked /> Show Primes</label>
   <label class="check"><input id="showEvens" type="checkbox" checked /> Show Evens</label>
   <label class="check"><input id="showOdds" type="checkbox" checked /> Show Odds</label>
