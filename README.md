@@ -42,7 +42,7 @@ The canonical geometry (December 2026) is the `3–6–9` spine, the `1–2–4�
 - [Run `lean/Base9GeometricOrigin_v4.lean` in Lean 4](https://live.lean-lang.org/#url=https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean)
 - [Raw `lean/Base9GeometricOrigin_v4.lean`](https://raw.githubusercontent.com/Sigh-Mod9/UCM/refs/heads/main/lean/Base9GeometricOrigin_v4.lean)
 
-The hub currently links the `#777` hands torus, the dense `9329`-prime hands torus, the straight-chord torus, and the 2D and 3D periodic tables. The other HTML demos remain in [`demos/`](demos/) and are listed below.
+The hub currently links the Prime Torus and the 2D and 3D periodic tables. The other HTML demos remain in [`demos/`](demos/) and are listed below.
 
 ---
 
@@ -222,7 +222,7 @@ The membrane prime list used for drawing keeps primes `≥ 5`. Later shells keep
 
 Hub: **[https://sigh-mod9.github.io/UCM/](https://sigh-mod9.github.io/UCM/)**
 
-There are **24** HTML demos in [`demos/`](demos/). Each link below is the live GitHub Pages URL. The hub itself currently shows five of them.
+There are **25** HTML demos in [`demos/`](demos/). Each link below is the live GitHub Pages URL. The hub itself currently shows five of them.
 
 ### Pages linked from the hub
 
@@ -242,6 +242,7 @@ There are **24** HTML demos in [`demos/`](demos/). Each link below is the live G
 - [Spoke-11 Seed-to-Torus](https://sigh-mod9.github.io/UCM/demos/Spoke11SeedTorus.html) — Primes-only Mod-12 ladder from Ring 0 to a chosen spoke-11 prime. Presets include `71`, `5,903`, `35,423`, and `100,019`.
 - [3-Hand Mod-12 Clock & 33-Prime Ladder](https://sigh-mod9.github.io/UCM/demos/Mod12Clock3Hands137.html) — Red prime, green even, and blue odd hands from `n = 0` to `137`.
 - [Vortex Corkscrew Torus](https://sigh-mod9.github.io/UCM/demos/VortexCorkscrewTorus.html) — Zero-Ring / Spoke-12 prime torus in a pulsing vortex-ring field. The flow imagery is a visual metaphor.
+- [Prime Torus](https://sigh-mod9.github.io/UCM/demos/ClockLadderTorus.html) — Mod-12 clock ladder with prime, even, and odd strands. Close Torus bends the ladder into a ring. Default step `4608`.
 - [Prime Ladder 144 RGB](https://sigh-mod9.github.io/UCM/demos/PrimeLadder144_RGB.html) — Zero-Ring 12-spoke clock that splits at `1` into even, odd-placeholder, and prime strands through the 144th prime, `827`.
 - [Mod-12 Fractal Prime–Even Ladder](https://sigh-mod9.github.io/UCM/demos/TwistedMod12PrimeHelix_2000Rings.html) — Zero-Ring prime–even double helix through `#777`, with three `11/12` folds and a helical twist slider.
 - [Mod-12 Torus Trig Chords](https://sigh-mod9.github.io/UCM/demos/Mod12TorusTrigChords.html) — Closed 12-spoke torus on Zero-Ring indexing. Tap two nodes to read spoke angle, sine, cosine, and chord length.
