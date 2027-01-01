@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>UCM Mod-12 · Prime Torus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #2b2b2b;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    width: 100dvw;
+    user-select: none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .gallery-back {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(18, 18, 18, 0.82);
+    color: #e2e8f0;
+    font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+    text-decoration: none;
+  }
+  .panel {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 20;
+    width: min(292px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    background: rgba(28, 28, 28, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    touch-action: pan-y;
+  }
+  .panel h1 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    gap: 4px;
+    align-items: center;
+  }
+  .row.twist {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  }
+  .nudge, .wide, .ping, .toggle {
+    min-height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #1a1a1a;
+    color: #e5e7eb;
+    font: 650 11px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .wide, .toggle, .ping { width: 100%; padding: 6px 8px; }
+  .toggle[aria-pressed="true"], .ping[aria-pressed="true"], .lock[aria-pressed="true"] {
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    background: #123044;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .field span, .meta, .check {
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .field input[type="range"], .field input[type="number"] {
+    width: 100%;
+  }
+  .field input[type="number"] {
+    min-height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #111;
+    color: #f8fafc;
+    padding: 0 6px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .meta { line-height: 1.35; }
+  #labels {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    overflow: hidden;
+  }
+  .lab {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 700 13px/1 ui-sans-serif, system-ui, sans-serif;
+    color: #fff;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+    white-space: nowrap;
+  }
+  .lab.zero { color: #bfbfbf; font-size: 11px; }
+  .lab.tip { font-size: 11px; }
+  @media (max-width: 720px) {
+    .panel {
+      top: auto;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      width: 100%;
+      max-height: 38dvh;
+      border-radius: 12px 12px 0 0;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="gallery-back" href="../index.html">← Gallery</a>
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+<aside class="panel" id="panel">
+  <h1>Clock Ladder</h1>
+  <button type="button" class="wide" id="centerBtn">Center View</button>
+  <div class="row">
+    <button type="button" class="nudge" data-nudge="step" data-dir="-1">‹</button>
+    <label class="field"><span>Step <b id="stepVal">4608</b></span><input id="step" type="range" min="0" max="96912" step="1" value="4608" /></label>
+    <button type="button" class="nudge" data-nudge="step" data-dir="1">›</button>
+  </div>
+  <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">12 Lock</button>
+  <div class="row">
+    <button type="button" class="nudge" data-nudge="tilt" data-dir="-1">‹</button>
+    <label class="field"><span>Tilt / Rotate <b id="tiltVal">0</b></span><input id="tilt" type="range" min="-180" max="180" step="1" value="0" /></label>
+    <button type="button" class="nudge" data-nudge="tilt" data-dir="1">›</button>
+  </div>
+  <div class="row">
+    <button type="button" class="nudge" data-nudge="stretch" data-dir="-1">‹</button>
+    <label class="field"><span>Z Stretch <b id="stretchVal">1.00</b></span><input id="stretch" type="range" min="0" max="100" step="0.1" value="1" /></label>
+    <button type="button" class="nudge" data-nudge="stretch" data-dir="1">›</button>
+  </div>
+  <div class="row">
+    <button type="button" class="nudge" data-nudge="thickness" data-dir="-1">‹</button>
+    <label class="field"><span>Strand Thickness <b id="thickVal">1.00</b></span><input id="thickness" type="range" min="0.1" max="5" step="0.1" value="1" /></label>
+    <button type="button" class="nudge" data-nudge="thickness" data-dir="1">›</button>
+  </div>
+  <div class="row twist">
+    <button type="button" class="nudge" data-nudge="twist" data-dir="-1">‹</button>
+    <label class="field"><span>Helical Twist (turns)</span><input id="twist" type="number" min="-144" max="144" step="1" value="0" /></label>
+    <button type="button" class="nudge" data-nudge="twist" data-dir="1">›</button>
+  </div>
+  <button type="button" class="wide" id="closeBtn">Close Torus</button>
+  <label class="check"><input id="loop" type="checkbox" /> Loop Section</label>
+  <div class="pair"><label class="check"><input id="showPrimes" type="checkbox" checked /> Show Primes</label><button type="button" class="ping" id="pingPrimes" aria-pressed="false">Ping Primes</button></div>
+  <div class="pair"><label class="check"><input id="showEvens" type="checkbox" checked /> Show Evens</label><button type="button" class="ping" id="pingEvens" aria-pressed="false">Ping Evens</button></div>
+  <div class="pair"><label class="check"><input id="showOdds" type="checkbox" checked /> Show Odds</label><button type="button" class="ping" id="pingOdds" aria-pressed="false">Ping Odds</button></div>
+  <label class="check"><input id="showConnectors" type="checkbox" /> Show Spoke Connectors</label>
+  <label class="check"><input id="showClock" type="checkbox" checked /> Show Clock Faces</label>
+  <label class="check"><input id="showRings" type="checkbox" checked /> Show Rings</label>
+  <label class="check"><input id="bottomNumerals" type="checkbox" checked /> Bottom Clock Numerals</label>
+  <label class="check"><input id="topNumerals" type="checkbox" checked /> Top Clock Numerals</label>
+  <label class="check"><input id="tipLabels" type="checkbox" checked /> Tip Labels</label>
+  <div class="meta" id="status"></div>
+  <div class="row">
+    <button type="button" class="nudge" data-nudge="pingRate" data-dir="-1">‹</button>
+    <label class="field"><span>Ping Rate (pings/s) <b id="rateVal">1</b></span><input id="pingRate" type="range" min="1" max="60" step="1" value="1" /></label>
+    <button type="button" class="nudge" data-nudge="pingRate" data-dir="1">›</button>
+  </div>
+</aside>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+
+function makeDotTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, 64, 64);
+  g.beginPath();
+  g.arc(32, 32, 28, 0, Math.PI * 2);
+  g.fillStyle = "#ffffff";
+  g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const MAX_N = 96912;
+const RADIUS = 68;
+const RING_SPACING = 1.18;
+const TORUS_STEP = 9;
+const TORUS_SHAPE_SPAN = 11;
+const TWO_PI = Math.PI * 2;
+const TUBE_RADIUS = 0.22;
+const NODE_RADIUS = 0.55;
+const KINDS = ["Primes", "Evens", "Odds"];
+const COLORS = { Primes: 0xff0000, Evens: 0x00ff00, Odds: 0x0000ff };
+const TARGET = { Primes: 5, Evens: 2, Odds: 3 };
+const OPEN_FRAME = [0, 0, 1, 1, 0, 0, 0, 1, 0];
+const CLOSED_FRAME = [-1, 0, 0, 0, -1, 0, 0, 0, 1];
+
+const state = {
+  step: 4608,
+  tilt: 0,
+  stretch: 1,
+  thickness: 1,
+  twist: 0,
+  close: false,
+  loop: false,
+  lock: false,
+  showPrimes: true,
+  showEvens: true,
+  showOdds: true,
+  showConnectors: false,
+  showClock: true,
+  showRings: true,
+  bottomNumerals: true,
+  topNumerals: true,
+  tipLabels: true,
+  pingRate: 1
+};
+
+const flags = sieve(MAX_N);
+const fold = { active: false, target: false, raw: 0, anchor: 0, started: 0, topRing: 0, stretch: 1, sources: null };
+const pings = {};
+const labelRoot = document.getElementById("labels");
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.setClearColor(0x2b2b2b, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+const root = new THREE.Group();
+scene.add(root);
+scene.add(new THREE.AmbientLight(0xffffff, 1));
+
+const objects = {};
+const lineMats = [];
+const dotTex = makeDotTexture();
+
+function sieve(limit) {
+  const s = new Uint8Array(limit + 1);
+  s.fill(1);
+  s[0] = 0;
+  if (limit >= 1) s[1] = 0;
+  for (let i = 2; i * i <= limit; i++) {
+    if (!s[i]) continue;
+    for (let j = i * i; j <= limit; j += i) s[j] = 0;
+  }
+  return s;
+}
+
+function ringOf(n) {
+  if (n <= 0) return 0;
+  return Math.ceil(n / 12);
+}
+
+function nearestTwelve(value) {
+  const k = Math.floor((Math.trunc(value) + 6) / 12);
+  return 12 * Math.min(Math.floor(MAX_N / 12), Math.max(1, k));
+}
+
+function torusShape() {
+  const p = (TORUS_STEP - 1) / TORUS_SHAPE_SPAN;
+  const rMinor = 46 + (58 - 46) * p;
+  const aspect = 2.55 + (1.06 - 2.55) * p;
+  return [rMinor, rMinor * aspect];
+}
+
+function helixTurns() {
+  const loop = state.loop && !state.close && !fold.active;
+  return loop ? state.twist / 2 : state.twist;
+}
+
+function rotateClock(x, y, angle) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [x * c + y * s, y * c - x * s];
+}
+
+function helicalXY(x, y, z, topRing) {
+  const turns = helixTurns();
+  if (!turns || topRing <= 0 || !z) return [x, y];
+  return rotateClock(x, y, (Math.PI * 2 * turns) * z / (topRing * RING_SPACING));
+}
+
+function spokeAngle(spoke) {
+  return spoke * Math.PI / 6;
+}
+
+function strandNodes(step) {
+  const primes = [];
+  const evens = [];
+  const odds = [];
+  for (let n = 1; n <= step; n++) {
+    if (n === 1 || (n >= 5 && flags[n])) primes.push(n);
+    if (n % 2 === 0) evens.push(n);
+    if (n % 2 === 1 && (n === 3 || !flags[n])) odds.push(n);
+  }
+  return { Primes: primes, Evens: evens, Odds: odds };
+}
+
+function openXYZ(spoke, height, topRing) {
+  const ang = spokeAngle(spoke);
+  let x = Math.sin(ang) * RADIUS;
+  let y = Math.cos(ang) * RADIUS;
+  const z = height * RING_SPACING;
+  const h = helicalXY(x, y, z, topRing);
+  return [h[0], h[1], z];
+}
+
+function bendClock(x, y, height, topRing) {
+  let z = height * RING_SPACING;
+  const h = helicalXY(x, y, z, topRing);
+  return [h[0], h[1], z];
+}
+
+function matToQuat(m) {
+  const m00 = m[0], m01 = m[1], m02 = m[2];
+  const m10 = m[3], m11 = m[4], m12 = m[5];
+  const m20 = m[6], m21 = m[7], m22 = m[8];
+  const tr = m00 + m11 + m22;
+  let x, y, z, w;
+  if (tr > 0) {
+    const s = Math.sqrt(tr + 1) * 2;
+    w = 0.25 * s;
+    x = (m21 - m12) / s;
+    y = (m02 - m20) / s;
+    z = (m10 - m01) / s;
+  } else if (m00 > m11 && m00 > m22) {
+    const s = Math.sqrt(1 + m00 - m11 - m22) * 2;
+    w = (m21 - m12) / s;
+    x = 0.25 * s;
+    y = (m01 + m10) / s;
+    z = (m02 + m20) / s;
+  } else if (m11 > m22) {
+    const s = Math.sqrt(1 + m11 - m00 - m22) * 2;
+    w = (m02 - m20) / s;
+    x = (m01 + m10) / s;
+    y = 0.25 * s;
+    z = (m12 + m21) / s;
+  } else {
+    const s = Math.sqrt(1 + m22 - m00 - m11) * 2;
+    w = (m10 - m01) / s;
+    x = (m02 + m20) / s;
+    y = (m12 + m21) / s;
+    z = 0.25 * s;
+  }
+  const n = Math.hypot(x, y, z, w) || 1;
+  return [x / n, y / n, z / n, w / n];
+}
+
+function quatSlerp(a, b, t) {
+  let ax = a[0], ay = a[1], az = a[2], aw = a[3];
+  let bx = b[0], by = b[1], bz = b[2], bw = b[3];
+  let dot = ax * bx + ay * by + az * bz + aw * bw;
+  if (dot < 0) {
+    bx = -bx; by = -by; bz = -bz; bw = -bw; dot = -dot;
+  }
+  if (dot > 0.9995) {
+    const x = ax + t * (bx - ax);
+    const y = ay + t * (by - ay);
+    const z = az + t * (bz - az);
+    const w = aw + t * (bw - aw);
+    const n = Math.hypot(x, y, z, w) || 1;
+    return [x / n, y / n, z / n, w / n];
+  }
+  const theta = Math.acos(Math.min(1, dot));
+  const s = Math.sin(theta);
+  const w1 = Math.sin((1 - t) * theta) / s;
+  const w2 = Math.sin(t * theta) / s;
+  return [ax * w1 + bx * w2, ay * w1 + by * w2, az * w1 + bz * w2, aw * w1 + bw * w2];
+}
+
+function quatToMat(q) {
+  const x = q[0], y = q[1], z = q[2], w = q[3];
+  const xx = x * x, yy = y * y, zz = z * z;
+  const xy = x * y, xz = x * z, yz = y * z;
+  const wx = w * x, wy = w * y, wz = w * z;
+  return [
+    1 - 2 * (yy + zz), 2 * (xy - wz), 2 * (xz + wy),
+    2 * (xy + wz), 1 - 2 * (xx + zz), 2 * (yz - wx),
+    2 * (xz - wy), 2 * (yz + wx), 1 - 2 * (xx + yy)
+  ];
+}
+
+const OPEN_Q = matToQuat(OPEN_FRAME);
+const CLOSED_Q = matToQuat(CLOSED_FRAME);
+
+function foldPoint(x, y, z, progress, topRing, stretch) {
+  if (progress <= 0 || topRing <= 0) return [x, y, z * stretch];
+  const height = topRing * RING_SPACING;
+  const t = z / height;
+  const shape = torusShape();
+  const rMajor = shape[1];
+  if (progress >= 1) {
+    const u = t * TWO_PI;
+    const cx = rMajor + y;
+    return [cx * Math.cos(u), cx * Math.sin(u), x * stretch];
+  }
+  const f = progress;
+  const basis = quatToMat(quatSlerp(OPEN_Q, CLOSED_Q, f));
+  const mz = height * 0.5 * stretch * (1 - f);
+  const mx = -rMajor * f;
+  const length = height * stretch * (1 - f) + TWO_PI * rMajor * f;
+  const bend = TWO_PI * f;
+  const angle = (t - 0.5) * bend;
+  const ca = Math.cos(angle);
+  const sa = Math.sin(angle);
+  const radius = length / bend;
+  const a = radius * (ca - 1) + y * ca;
+  const b = radius * sa + y * sa;
+  const c = x * (1 + (stretch - 1) * f);
+  return [
+    mx + a * basis[0] + b * basis[3] + c * basis[6],
+    a * basis[1] + b * basis[4] + c * basis[7],
+    mz + a * basis[2] + b * basis[5] + c * basis[8]
+  ];
+}
+
+function closedPoint(x, y, z, topRing, stretch) {
+  return foldPoint(x, y, z, 1, topRing, stretch);
+}
+
+function displayPoint(src, closed, topRing, stretch, progress) {
+  if (progress != null) return foldPoint(src[0], src[1], src[2], progress, topRing, stretch);
+  if (closed) return closedPoint(src[0], src[1], src[2], topRing, stretch);
+  return [src[0], src[1], src[2] * stretch];
+}
+
+function nodeSource(n, topRing) {
+  return openXYZ(n % 12, n / 12, topRing);
+}
+
+function circleSources(height, topRing) {
+  const pts = [];
+  for (let j = 0; j < 96; j++) {
+    const a = spokeAngle((j / 96) * 12);
+    pts.push(bendClock(Math.sin(a) * RADIUS, Math.cos(a) * RADIUS, height, topRing));
+  }
+  return pts;
+}
+
+function clockSources(height, topRing) {
+  const polys = [];
+  const circle = [];
+  for (let s = 0; s < 97; s++) {
+    const a = spokeAngle((s / 96) * 12);
+    circle.push(bendClock(Math.sin(a) * RADIUS, Math.cos(a) * RADIUS, height, topRing));
+  }
+  polys.push({ pts: circle, cyclic: false });
+  for (let s = 0; s < 12; s++) {
+    const a = spokeAngle(s);
+    polys.push({
+      pts: [
+        bendClock(0, 0, height, topRing),
+        bendClock(Math.sin(a) * RADIUS, Math.cos(a) * RADIUS, height, topRing)
+      ],
+      cyclic: false
+    });
+  }
+  return polys;
+}
+
+function connectorSources(topRing) {
+  const polys = [];
+  const turns = helixTurns();
+  for (let k = 0; k < 12; k++) {
+    const a = spokeAngle(k);
+    const x = Math.sin(a) * RADIUS;
+    const y = Math.cos(a) * RADIUS;
+    if (turns && topRing > 0) {
+      const count = Math.max(12, Math.ceil(Math.abs(turns) * 24));
+      const pts = [];
+      for (let j = 0; j <= count; j++) pts.push(bendClock(x, y, topRing * j / count, topRing));
+      polys.push({ pts, cyclic: false });
+    } else {
+      polys.push({
+        pts: [bendClock(x, y, 0, topRing), bendClock(x, y, topRing, topRing)],
+        cyclic: false
+      });
+    }
+  }
+  return polys;
+}
+
+function startSources(topRing) {
+  const a1 = spokeAngle(1);
+  const x1 = Math.sin(a1) * RADIUS;
+  const y1 = Math.cos(a1) * RADIUS;
+  let px = y1 - RADIUS;
+  let py = -x1;
+  const plen = Math.hypot(px, py) || 1;
+  px /= plen;
+  py /= plen;
+  const out = {};
+  for (let j = 0; j < 3; j++) {
+    const dx = px * (j - 1) * 1.2;
+    const dy = py * (j - 1) * 1.2;
+    out[KINDS[j]] = [{
+      pts: [
+        bendClock(dx, RADIUS + dy, 0, topRing),
+        bendClock(x1 + dx, y1 + dy, 1 / 12, topRing)
+      ],
+      cyclic: false
+    }];
+  }
+  return out;
+}
+
+function strandLineSources(kind, nodes, topRing, closed) {
+  let arr = nodes[kind].slice();
+  if (closed) arr = arr.filter((n) => n !== 1);
+  const pts = arr.map((n) => nodeSource(n, topRing));
+  const polys = [];
+  let linePts = pts;
+  if (!closed && kind === "Evens" && pts.length) linePts = [nodeSource(1, topRing)].concat(pts);
+  if (linePts.length >= 2) polys.push({ pts: linePts, cyclic: false });
+  const target = TARGET[kind];
+  if (closed && arr.length && arr[arr.length - 1] > target) {
+    if (pts.length >= 3 && polys.length === 1) polys[0] = { pts: linePts, cyclic: true };
+    else {
+      const targetPos = pts[arr.indexOf(target)];
+      polys.push({ pts: [pts[pts.length - 1], targetPos], cyclic: false });
+    }
+  }
+  return { arr, pts, polys };
+}
+
+function buildModel(closed) {
+  const step = state.step;
+  const topRing = ringOf(step);
+  const nodes = strandNodes(step);
+  const model = {
+    topRing,
+    closed,
+    points: {},
+    lines: {},
+    rings: [],
+    zero: closed ? null : openXYZ(0, 0, topRing),
+    phantom: closed ? [] : circleSources(0, topRing),
+    starts: closed || step < 1 ? { Primes: [], Evens: [], Odds: [] } : startSources(topRing),
+    bottomClock: clockSources(0, topRing),
+    topClock: clockSources(topRing, topRing),
+    connectors: state.showConnectors ? connectorSources(topRing) : []
+  };
+  for (const kind of KINDS) {
+    const built = strandLineSources(kind, nodes, topRing, closed);
+    model.points[kind] = built.pts;
+    model.lines[kind] = built.polys;
+    model[kind + "Nodes"] = built.arr;
+  }
+  if (state.showRings) {
+    for (let ring = 0; ring <= topRing; ring++) model.rings.push(circleSources(ring, topRing));
+    if (state.loop && !closed) {
+      for (let ring = topRing + 1; ring <= 2 * topRing; ring++) model.rings.push(circleSources(ring, topRing));
+    }
+  }
+  return model;
+}
+
+function mapPoly(poly, closed, topRing, stretch, progress) {
+  return {
+    pts: poly.pts.map((p) => displayPoint(p, closed, topRing, stretch, progress)),
+    cyclic: poly.cyclic
+  };
+}
+
+function mapModel(model, progress) {
+  const closed = model.closed;
+  const topRing = model.topRing;
+  const stretch = progress != null ? fold.stretch : state.stretch;
+  const out = {
+    points: {},
+    lines: {},
+    rings: model.rings.map((pts) => pts.map((p) => displayPoint(p, closed, topRing, stretch, progress))),
+    zero: model.zero ? displayPoint(model.zero, closed, topRing, stretch, progress) : null,
+    phantom: model.phantom.map((p) => displayPoint(p, closed, topRing, stretch, progress)),
+    starts: {},
+    bottomClock: model.bottomClock.map((poly) => mapPoly(poly, closed, topRing, stretch, progress)),
+    topClock: model.topClock.map((poly) => mapPoly(poly, closed, topRing, stretch, progress)),
+    connectors: model.connectors.map((poly) => mapPoly(poly, closed, topRing, stretch, progress))
+  };
+  for (const kind of KINDS) {
+    out.points[kind] = model.points[kind].map((p) => displayPoint(p, closed, topRing, stretch, progress));
+    out.lines[kind] = model.lines[kind].map((poly) => mapPoly(poly, closed, topRing, stretch, progress));
+    out.starts[kind] = (model.starts[kind] || []).map((poly) => mapPoly(poly, closed, topRing, stretch, progress));
+  }
+  if (state.loop && !closed && progress == null) applyLoop(out, model.topRing);
+  return out;
+}
+
+function rotateZ(p, angle) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]];
+}
+
+function applyLoop(out, topRing) {
+  const offset = topRing * RING_SPACING * state.stretch;
+  const ang = -helixTurns() * TWO_PI;
+  const lift = (p) => {
+    const r = rotateZ(p, ang);
+    return [r[0], r[1], r[2] + offset];
+  };
+  const liftPoly = (poly, trim) => {
+    let pts = poly.pts.map(lift);
+    if (trim && pts.length) pts = pts.slice(1);
+    return { pts, cyclic: false };
+  };
+  out.loop = {
+    points: {
+      Primes: out.points.Primes.slice(1).map(lift),
+      Evens: out.points.Evens.map(lift),
+      Odds: out.points.Odds.slice(1).map(lift)
+    },
+    lines: {
+      Primes: out.lines.Primes.map((poly) => liftPoly(poly, true)),
+      Evens: out.lines.Evens.map((poly) => liftPoly(poly, true)),
+      Odds: out.lines.Odds.map((poly) => liftPoly(poly, true))
+    },
+    bottomClock: out.bottomClock.map((poly) => liftPoly(poly, false)),
+    topClock: out.topClock.map((poly) => liftPoly(poly, false)),
+    connectors: out.connectors.map((poly) => liftPoly(poly, false))
+  };
+}
+
+function segsFromPolys(polys) {
+  const pos = [];
+  for (const poly of polys) {
+    const pts = poly.pts;
+    if (pts.length < 2) continue;
+    for (let i = 0; i < pts.length - 1; i++) {
+      pos.push(pts[i][0], pts[i][1], pts[i][2], pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]);
+    }
+    if (poly.cyclic) {
+      const a = pts[pts.length - 1];
+      const b = pts[0];
+      pos.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+    }
+  }
+  return pos;
+}
+
+function segsFromRings(rings) {
+  const polys = rings.map((pts) => ({ pts, cyclic: true }));
+  return segsFromPolys(polys);
+}
+
+function ensureFat(name, color, width) {
+  let obj = objects[name];
+  if (!obj) {
+    const geo = new LineSegmentsGeometry();
+    const mat = new LineMaterial({ color, linewidth: width, worldUnits: false, transparent: false });
+    mat.resolution.set(window.innerWidth, window.innerHeight);
+    lineMats.push(mat);
+    obj = new LineSegments2(geo, mat);
+    obj.frustumCulled = false;
+    root.add(obj);
+    objects[name] = obj;
+  }
+  obj.material.linewidth = width;
+  obj.material.color.setHex(color);
+  return obj;
+}
+
+function setFat(name, positions, color, width, visible) {
+  const obj = ensureFat(name, color, width);
+  const src = positions.length ? positions : [0, 0, 0, 0, 0, 0];
+  const geo = obj.geometry;
+  const attr = geo.getAttribute("instanceStart");
+  if (!attr || attr.data.array.length !== src.length) {
+    const next = new LineSegmentsGeometry();
+    next.setPositions(src);
+    geo.dispose();
+    obj.geometry = next;
+  } else {
+    geo.setPositions(src);
+  }
+  obj.visible = !!visible && positions.length > 0;
+}
+
+function ensureThin(name, color) {
+  let obj = objects[name];
+  if (!obj) {
+    const geo = new THREE.BufferGeometry();
+    const mat = new THREE.LineBasicMaterial({ color });
+    obj = new THREE.LineSegments(geo, mat);
+    obj.frustumCulled = false;
+    root.add(obj);
+    objects[name] = obj;
+  }
+  obj.material.color.setHex(color);
+  return obj;
+}
+
+function setThin(name, positions, color, visible) {
+  const obj = ensureThin(name, color);
+  const count = positions.length;
+  let attr = obj.geometry.getAttribute("position");
+  if (!attr || attr.array.length < Math.max(6, count)) {
+    obj.geometry.dispose();
+    obj.geometry = new THREE.BufferGeometry();
+    attr = new THREE.BufferAttribute(new Float32Array(Math.max(6, count)), 3);
+    obj.geometry.setAttribute("position", attr);
+  }
+  if (count) attr.array.set(positions);
+  attr.needsUpdate = true;
+  obj.geometry.setDrawRange(0, count / 3);
+  obj.visible = !!visible && count > 0;
+}
+
+function ensurePoints(name, color, size) {
+  let obj = objects[name];
+  if (!obj) {
+    const geo = new THREE.BufferGeometry();
+    const mat = new THREE.PointsMaterial({
+      color,
+      size,
+      map: dotTex,
+      transparent: true,
+      depthWrite: false,
+      sizeAttenuation: true,
+      alphaTest: 0.2
+    });
+    obj = new THREE.Points(geo, mat);
+    obj.frustumCulled = false;
+    root.add(obj);
+    objects[name] = obj;
+  }
+  obj.material.color.setHex(color);
+  obj.material.size = size;
+  return obj;
+}
+
+function setPoints(name, pts, color, size, visible) {
+  const obj = ensurePoints(name, color, size);
+  const need = Math.max(1, pts.length) * 3;
+  let attr = obj.geometry.getAttribute("position");
+  if (!attr || attr.array.length < need) {
+    obj.geometry.dispose();
+    obj.geometry = new THREE.BufferGeometry();
+    attr = new THREE.BufferAttribute(new Float32Array(need), 3);
+    obj.geometry.setAttribute("position", attr);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    attr.array[i * 3] = pts[i][0];
+    attr.array[i * 3 + 1] = pts[i][1];
+    attr.array[i * 3 + 2] = pts[i][2];
+  }
+  attr.needsUpdate = true;
+  obj.geometry.setDrawRange(0, pts.length);
+  obj.visible = !!visible && pts.length > 0;
+}
+
+function showKind(kind) {
+  if (kind === "Primes") return state.showPrimes;
+  if (kind === "Evens") return state.showEvens;
+  return state.showOdds;
+}
+
+function drawMapped(mapped, closed) {
+  const thick = 2.4 * state.thickness;
+  for (const kind of KINDS) {
+    const vis = showKind(kind);
+    setPoints(kind, mapped.points[kind], COLORS[kind], 2.4 * state.thickness, vis);
+    setFat(kind + "Line", segsFromPolys(mapped.lines[kind]), COLORS[kind], thick, vis);
+    setFat("Start" + kind, segsFromPolys(mapped.starts[kind] || []), COLORS[kind], 2.8, vis && !closed);
+    if (mapped.loop) {
+      setPoints("Loop" + kind, mapped.loop.points[kind], COLORS[kind], 2.4 * state.thickness, vis);
+      setFat("Loop" + kind + "Line", segsFromPolys(mapped.loop.lines[kind]), COLORS[kind], thick, vis);
+    } else {
+      setPoints("Loop" + kind, [], COLORS[kind], 2.4, false);
+      setFat("Loop" + kind + "Line", [], COLORS[kind], thick, false);
+    }
+  }
+  setPoints("Zero", mapped.zero ? [mapped.zero] : [], 0xffffff, 3.2, !closed);
+  setThin("Phantom", mapped.phantom.length ? segsFromRings([mapped.phantom]) : [], 0x7a7a7a, !closed);
+  setThin("Rings", segsFromRings(mapped.rings), 0x8d8d8d, state.showRings);
+  setThin("BottomClock", segsFromPolys(mapped.bottomClock), 0x99a6b8, state.showClock);
+  setThin("TopClock", segsFromPolys(mapped.topClock), 0x99a6b8, state.showClock);
+  setThin("Connectors", segsFromPolys(mapped.connectors), 0xffffff, state.showConnectors);
+  if (mapped.loop) {
+    setThin("LoopBottomClock", segsFromPolys(mapped.loop.bottomClock), 0x99a6b8, state.showClock);
+    setThin("LoopTopClock", segsFromPolys(mapped.loop.topClock), 0x99a6b8, state.showClock);
+    setThin("LoopConnectors", segsFromPolys(mapped.loop.connectors), 0xffffff, state.showConnectors);
+  } else {
+    setThin("LoopBottomClock", [], 0x99a6b8, false);
+    setThin("LoopTopClock", [], 0x99a6b8, false);
+    setThin("LoopConnectors", [], 0xffffff, false);
+  }
+  root.rotation.x = state.tilt * Math.PI / 180;
+}
+
+let liveModel = null;
+let liveMapped = null;
+
+function rebuild(progress) {
+  const closed = progress == null ? state.close : false;
+  liveModel = buildModel(closed);
+  liveMapped = mapModel(liveModel, progress);
+  drawMapped(liveMapped, closed && progress == null);
+  updateStatus();
+  updatePingButtons();
+}
+
+function updateStatus() {
+  const step = state.step;
+  const ring = ringOf(step);
+  const spoke = step % 12 === 0 ? 12 : step % 12;
+  const nodes = strandNodes(step);
+  const hits = KINDS.map((k) => nodes[k].length && nodes[k][nodes[k].length - 1] % 12 === 0);
+  const prev12 = step - (step % 12);
+  const lines = [
+    "n " + step + "   Ring " + ring + "   Spoke " + spoke,
+    step > 0 && step % 12 === 0 ? "Spoke 12 step" : "",
+    "Last node on spoke 12:  P " + (hits[0] ? "yes" : "no") + "  E " + (hits[1] ? "yes" : "no") + "  O " + (hits[2] ? "yes" : "no"),
+    "Spoke 12 steps: " + prev12 + "  |  " + (prev12 + 12)
+  ].filter(Boolean);
+  document.getElementById("status").textContent = lines.join("\n");
+  document.getElementById("status").style.whiteSpace = "pre-line";
+  document.getElementById("stepVal").textContent = String(step);
+  document.getElementById("tiltVal").textContent = String(state.tilt);
+  document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
+  document.getElementById("thickVal").textContent = state.thickness.toFixed(2);
+  document.getElementById("rateVal").textContent = String(state.pingRate);
+  document.getElementById("closeBtn").textContent = state.close ? "Open Ladder" : "Close Torus";
+  document.getElementById("lockBtn").setAttribute("aria-pressed", state.lock ? "true" : "false");
+}
+
+function pingSequence(kind) {
+  const step = state.step;
+  if (step < 1) return [];
+  const nodes = strandNodes(step);
+  let seq;
+  if (kind === "Primes") {
+    seq = [1];
+    for (let n = 5; n <= step; n++) if (flags[n]) seq.push(n);
+  } else if (kind === "Evens") {
+    seq = [1].concat(nodes.Evens);
+  } else {
+    seq = nodes.Odds.slice().reverse();
+  }
+  if (state.close && !fold.active) seq = seq.filter((n) => n !== 1);
+  return seq;
+}
+
+function stopPing(kind) {
+  delete pings[kind];
+  setPoints("Ping" + kind, [], COLORS[kind], 8, false);
+  updatePingButtons();
+}
+
+function startPing(kind) {
+  pings[kind] = { index: 0, last: 0, seq: pingSequence(kind) };
+  updatePingButtons();
+}
+
+function updatePingButtons() {
+  document.getElementById("pingPrimes").setAttribute("aria-pressed", pings.Primes ? "true" : "false");
+  document.getElementById("pingEvens").setAttribute("aria-pressed", pings.Evens ? "true" : "false");
+  document.getElementById("pingOdds").setAttribute("aria-pressed", pings.Odds ? "true" : "false");
+}
+
+function tickPings(now) {
+  const interval = 1000 / state.pingRate;
+  for (const kind of KINDS) {
+    const ping = pings[kind];
+    if (!ping) continue;
+    if (ping.index > 0 && now - ping.last < interval) continue;
+    let i = ping.index;
+    const seq = ping.seq;
+    if (kind === "Odds") {
+      while (i < seq.length && seq[i] > state.step) i++;
+    }
+    if (state.close && !fold.active && i < seq.length && seq[i] === 1) i++;
+    if (i >= seq.length || seq[i] > state.step) {
+      stopPing(kind);
+      continue;
+    }
+    const n = seq[i];
+    const topRing = ringOf(state.step);
+    const src = nodeSource(n, topRing);
+    const progress = fold.active ? eased(fold.raw) : null;
+    const closed = state.close && !fold.active;
+    const p = displayPoint(src, closed, topRing, fold.active ? fold.stretch : state.stretch, progress);
+    setPoints("Ping" + kind, [p], COLORS[kind], 8, showKind(kind));
+    ping.index = i + 1;
+    ping.last = now;
+  }
+}
+
+function eased(raw) {
+  return raw * raw * (3 - 2 * raw);
+}
+
+function finishFold() {
+  fold.active = false;
+  fold.sources = null;
+  rebuild(null);
+  centerView();
+}
+
+function startFold(target) {
+  if (state.step <= 0 || state.step > 20000) {
+    state.close = target;
+    if (target) state.loop = false;
+    document.getElementById("loop").checked = state.loop;
+    rebuild(null);
+    return;
+  }
+  if (target && state.loop) {
+    state.loop = false;
+    document.getElementById("loop").checked = false;
+  }
+  state.close = target;
+  fold.active = true;
+  fold.target = target;
+  fold.raw = target ? 0 : 1;
+  fold.anchor = fold.raw;
+  fold.started = performance.now();
+  fold.topRing = ringOf(state.step);
+  fold.stretch = state.stretch;
+  rebuild(eased(fold.raw));
+}
+
+function toggleFold() {
+  const target = fold.active ? !fold.target : !state.close;
+  if (fold.active) {
+    const direction = fold.target ? 1 : -1;
+    const now = performance.now();
+    fold.raw = Math.min(1, Math.max(0, fold.anchor + direction * (now - fold.started) / 3000));
+    fold.anchor = fold.raw;
+    fold.started = now;
+    fold.target = target;
+    state.close = target;
+    return;
+  }
+  startFold(target);
+}
+
+function tickFold(now) {
+  if (!fold.active) return;
+  const direction = fold.target ? 1 : -1;
+  let raw = fold.anchor + direction * (now - fold.started) / 3000;
+  raw = Math.min(1, Math.max(0, raw));
+  fold.raw = raw;
+  if ((direction > 0 && raw >= 1) || (direction < 0 && raw <= 0)) {
+    finishFold();
+    return;
+  }
+  if (!liveModel || liveModel.closed) {
+    rebuild(eased(raw));
+    return;
+  }
+  liveMapped = mapModel(liveModel, eased(raw));
+  drawMapped(liveMapped, false);
+}
+
+function labelPosition(spoke, top, closed, progress) {
+  const a = spokeAngle(spoke);
+  const r = RADIUS * 1.14;
+  const topRing = ringOf(state.step);
+  const src = bendClock(Math.sin(a) * r, Math.cos(a) * r, top ? topRing : 0, topRing);
+  return displayPoint(src, closed, topRing, fold.active ? fold.stretch : state.stretch, progress);
+}
+
+function projectLabel(p) {
+  const v = new THREE.Vector3(p[0], p[1], p[2]);
+  root.localToWorld(v);
+  v.project(camera);
+  if (v.z < -1 || v.z > 1) return null;
+  return {
+    x: (v.x * 0.5 + 0.5) * window.innerWidth,
+    y: (-v.y * 0.5 + 0.5) * window.innerHeight
+  };
+}
+
+function spokeLabel(side, k) {
+  if (k === 0) return side === "Top" ? "12 (" + ringOf(state.step) * 12 + ")" : "12";
+  return String(k);
+}
+
+function drawLabels() {
+  const progress = fold.active ? eased(fold.raw) : null;
+  const closed = state.close && !fold.active;
+  const items = [];
+  const sections = [["Bottom", false, 0], ["Top", true, 0]];
+  if (state.loop && !state.close && !fold.active) sections.push(["Bottom", false, 1], ["Top", true, 1]);
+  for (const section of sections) {
+    const side = section[0];
+    const top = section[1];
+    const i = section[2];
+    if (side === "Bottom" && !state.bottomNumerals) continue;
+    if (side === "Top" && !state.topNumerals) continue;
+    if (i === 1 && side === "Bottom" && state.topNumerals) continue;
+    for (let k = 0; k < 12; k++) {
+      let p = labelPosition(k, top, closed, progress);
+      if (i) {
+        const offset = ringOf(state.step) * RING_SPACING * state.stretch;
+        p = rotateZ(p, -helixTurns() * TWO_PI);
+        p = [p[0], p[1], p[2] + offset];
+      }
+      const q = projectLabel(p);
+      if (q) items.push({ text: spokeLabel(side, k), x: q.x, y: q.y, cls: "lab" });
+    }
+  }
+  if (state.bottomNumerals && (!state.close || fold.active) && liveMapped && liveMapped.zero) {
+    const q = projectLabel(liveMapped.zero);
+    if (q) items.push({ text: "(0,0,0)", x: q.x - 18, y: q.y, cls: "lab zero" });
+  }
+  if (state.tipLabels) {
+    const nodes = strandNodes(state.step);
+    for (let j = 0; j < KINDS.length; j++) {
+      const kind = KINDS[j];
+      if (!showKind(kind)) continue;
+      let tip = null;
+      for (let n = state.step; n >= 1; n--) {
+        let hit = false;
+        if (kind === "Primes") hit = n === 1 || (n >= 5 && flags[n]);
+        else if (kind === "Evens") hit = n % 2 === 0;
+        else hit = n % 2 === 1 && (n === 3 || !flags[n]);
+        if (hit && state.close && !fold.active && n === 1) break;
+        if (hit) { tip = n; break; }
+      }
+      if (tip == null) continue;
+      const topRing = ringOf(state.step);
+      const src = nodeSource(tip, topRing);
+      const p = displayPoint(src, closed, topRing, fold.active ? fold.stretch : state.stretch, progress);
+      const q = projectLabel(p);
+      if (!q) continue;
+      const spoke = tip % 12 || 12;
+      const color = kind === "Primes" ? "#ff0000" : kind === "Evens" ? "#00ff00" : "#0000ff";
+      items.push({ text: "spoke " + spoke + " · " + tip, x: q.x + 28, y: q.y + (1 - j) * 10, cls: "lab tip", color });
+    }
+  }
+  while (labelRoot.childNodes.length < items.length) {
+    const el = document.createElement("div");
+    labelRoot.appendChild(el);
+  }
+  for (let i = 0; i < labelRoot.childNodes.length; i++) {
+    const el = labelRoot.childNodes[i];
+    if (i >= items.length) {
+      el.style.display = "none";
+      continue;
+    }
+    const item = items[i];
+    el.style.display = "block";
+    el.className = item.cls;
+    el.textContent = item.text;
+    el.style.left = item.x + "px";
+    el.style.top = item.y + "px";
+    el.style.color = item.color || "";
+  }
+}
+
+function centerView() {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const point = new THREE.Vector3();
+  root.traverse((obj) => {
+    if (!obj.visible || !obj.geometry) return;
+    const geo = obj.geometry;
+    const start = geo.getAttribute("instanceStart");
+    const end = geo.getAttribute("instanceEnd");
+    if (start && end) {
+      const count = geo.instanceCount || start.count;
+      for (let i = 0; i < count; i++) {
+        point.fromBufferAttribute(start, i).applyMatrix4(obj.matrixWorld);
+        box.expandByPoint(point);
+        point.fromBufferAttribute(end, i).applyMatrix4(obj.matrixWorld);
+        box.expandByPoint(point);
+      }
+      return;
+    }
+    const pos = geo.getAttribute("position");
+    if (!pos) return;
+    const draw = geo.drawRange.count === Infinity ? pos.count : geo.drawRange.count;
+    for (let i = 0; i < draw; i++) {
+      point.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+      box.expandByPoint(point);
+    }
+  });
+  if (!isFinite(box.min.x)) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, RADIUS);
+  controls.target.copy(center);
+  const dir = (state.close && !fold.active)
+    ? new THREE.Vector3(0.42, -1.15, 0.62).normalize()
+    : new THREE.Vector3(0.95, -1.35, 0.48).normalize();
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov) * 0.5) * 1.12;
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(0.1, dist / 200);
+  camera.far = dist * 20;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+function resize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 720 ? 1.5 : 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  for (const mat of lineMats) mat.resolution.set(w, h);
+}
+
+function setStep(value, fromLock) {
+  let step = Math.max(0, Math.min(MAX_N, Math.trunc(value)));
+  if (state.lock) step = nearestTwelve(step);
+  state.step = step;
+  document.getElementById("step").value = String(step);
+  if (fold.active) finishFold();
+  rebuild(null);
+}
+
+function bind() {
+  document.getElementById("centerBtn").onclick = centerView;
+  document.getElementById("closeBtn").onclick = toggleFold;
+  document.getElementById("lockBtn").onclick = () => {
+    state.lock = !state.lock;
+    if (state.lock) setStep(state.step, true);
+    else updateStatus();
+  };
+  document.getElementById("step").oninput = (e) => setStep(Number(e.target.value));
+  document.getElementById("tilt").oninput = (e) => {
+    state.tilt = Number(e.target.value);
+    root.rotation.x = state.tilt * Math.PI / 180;
+    updateStatus();
+  };
+  document.getElementById("stretch").oninput = (e) => {
+    state.stretch = Number(e.target.value);
+    if (fold.active) finishFold();
+    else rebuild(null);
+  };
+  document.getElementById("thickness").oninput = (e) => {
+    state.thickness = Number(e.target.value);
+    rebuild(fold.active ? eased(fold.raw) : null);
+  };
+  document.getElementById("twist").onchange = (e) => {
+    let v = Math.trunc(Number(e.target.value) || 0);
+    v = Math.max(-144, Math.min(144, v));
+    state.twist = v;
+    e.target.value = String(v);
+    if (fold.active) finishFold();
+    else rebuild(null);
+  };
+  document.getElementById("pingRate").oninput = (e) => {
+    state.pingRate = Number(e.target.value);
+    updateStatus();
+  };
+  document.getElementById("loop").onchange = (e) => {
+    state.loop = e.target.checked;
+    if (state.loop && state.close) {
+      state.close = false;
+    }
+    if (fold.active) finishFold();
+    else rebuild(null);
+  };
+  const checks = [
+    ["showPrimes", "showPrimes"],
+    ["showEvens", "showEvens"],
+    ["showOdds", "showOdds"],
+    ["showConnectors", "showConnectors"],
+    ["showClock", "showClock"],
+    ["showRings", "showRings"],
+    ["bottomNumerals", "bottomNumerals"],
+    ["topNumerals", "topNumerals"],
+    ["tipLabels", "tipLabels"]
+  ];
+  for (const pair of checks) {
+    document.getElementById(pair[0]).onchange = (e) => {
+      state[pair[1]] = e.target.checked;
+      rebuild(fold.active ? eased(fold.raw) : null);
+    };
+  }
+  document.getElementById("pingPrimes").onclick = () => pings.Primes ? stopPing("Primes") : startPing("Primes");
+  document.getElementById("pingEvens").onclick = () => pings.Evens ? stopPing("Evens") : startPing("Evens");
+  document.getElementById("pingOdds").onclick = () => pings.Odds ? stopPing("Odds") : startPing("Odds");
+  for (const btn of document.querySelectorAll("[data-nudge]")) {
+    btn.onclick = () => {
+      const key = btn.getAttribute("data-nudge");
+      const dir = Number(btn.getAttribute("data-dir"));
+      if (key === "step") {
+        if (state.lock) setStep(Math.min(MAX_N, Math.max(12, nearestTwelve(state.step) + 12 * dir)));
+        else setStep(state.step + dir);
+      } else if (key === "tilt") {
+        state.tilt = Math.max(-180, Math.min(180, state.tilt + dir));
+        document.getElementById("tilt").value = String(state.tilt);
+        root.rotation.x = state.tilt * Math.PI / 180;
+        updateStatus();
+      } else if (key === "stretch") {
+        state.stretch = Math.max(0, Math.min(100, state.stretch + dir));
+        document.getElementById("stretch").value = String(state.stretch);
+        if (fold.active) finishFold();
+        else rebuild(null);
+      } else if (key === "thickness") {
+        state.thickness = Math.max(0.1, Math.min(5, Math.round((state.thickness + dir * 0.1) * 100) / 100));
+        document.getElementById("thickness").value = String(state.thickness);
+        rebuild(fold.active ? eased(fold.raw) : null);
+      } else if (key === "twist") {
+        state.twist = Math.max(-144, Math.min(144, state.twist + dir));
+        document.getElementById("twist").value = String(state.twist);
+        if (fold.active) finishFold();
+        else rebuild(null);
+      } else if (key === "pingRate") {
+        state.pingRate = Math.max(1, Math.min(60, state.pingRate + dir));
+        document.getElementById("pingRate").value = String(state.pingRate);
+        updateStatus();
+      }
+    };
+  }
+  window.addEventListener("resize", resize);
+}
+
+function animate(now) {
+  tickFold(now);
+  tickPings(now);
+  controls.update();
+  drawLabels();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+bind();
+resize();
+rebuild(null);
+centerView();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
