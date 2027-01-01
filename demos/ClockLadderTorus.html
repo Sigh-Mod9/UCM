@@ -209,7 +209,7 @@
     <label class="field"><span>Step <b id="stepVal">4608</b></span><input id="step" type="range" min="0" max="96912" step="1" value="4608" /></label>
     <button type="button" class="nudge" data-nudge="step" data-dir="1">›</button>
   </div>
-  <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">12 Lock</button>
+  <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">Doubling Circuit</button>
   <div class="row">
     <button type="button" class="nudge" data-nudge="tilt" data-dir="-1">‹</button>
     <label class="field"><span>Tilt / Rotate <b id="tiltVal">0</b></span><input id="tilt" type="range" min="-180" max="180" step="1" value="0" /></label>
@@ -334,12 +334,7 @@ function ringOf(n) {
   return Math.ceil(n / 12);
 }
 
-function nearestTwelve(value) {
-  const k = Math.floor((Math.trunc(value) + 6) / 12);
-  return 12 * Math.min(Math.floor(MAX_N / 12), Math.max(1, k));
-}
-
-const CLOSED_RUNGS = (() => {
+const DOUBLING_RUNGS = (() => {
   const rungs = [12, 24, 36, 72];
   let n = 72;
   while (n * 2 <= MAX_N) {
@@ -349,12 +344,12 @@ const CLOSED_RUNGS = (() => {
   return rungs;
 })();
 
-function nearestClosedRung(value) {
+function nearestDoublingRung(value) {
   const step = Math.trunc(value);
-  let best = CLOSED_RUNGS[0];
+  let best = DOUBLING_RUNGS[0];
   let bestDist = Math.abs(step - best);
-  for (let i = 1; i < CLOSED_RUNGS.length; i++) {
-    const rung = CLOSED_RUNGS[i];
+  for (let i = 1; i < DOUBLING_RUNGS.length; i++) {
+    const rung = DOUBLING_RUNGS[i];
     const dist = Math.abs(step - rung);
     if (dist < bestDist) {
       best = rung;
@@ -364,9 +359,13 @@ function nearestClosedRung(value) {
   return best;
 }
 
-function closedRungIndex(value) {
-  const rung = nearestClosedRung(value);
-  return CLOSED_RUNGS.indexOf(rung);
+function doublingRungIndex(value) {
+  const rung = nearestDoublingRung(value);
+  return DOUBLING_RUNGS.indexOf(rung);
+}
+
+function doublingLocked() {
+  return state.lock || state.close;
 }
 
 function torusShape() {
@@ -920,7 +919,7 @@ function startFold(target) {
 
 function prepareClose() {
   state.lock = true;
-  state.step = nearestClosedRung(state.step);
+  state.step = nearestDoublingRung(state.step);
   state.stretch = 1;
   document.getElementById("step").value = String(state.step);
   document.getElementById("stretch").value = "1";
@@ -1174,8 +1173,7 @@ function resize() {
 
 function setStep(value, fromLock) {
   let step = Math.max(0, Math.min(MAX_N, Math.trunc(value)));
-  if (state.close) step = nearestClosedRung(step);
-  else if (state.lock) step = nearestTwelve(step);
+  if (doublingLocked()) step = nearestDoublingRung(step);
   state.step = step;
   document.getElementById("step").value = String(step);
   if (fold.active) finishFold();
@@ -1239,11 +1237,10 @@ function bind() {
       const key = btn.getAttribute("data-nudge");
       const dir = Number(btn.getAttribute("data-dir"));
       if (key === "step") {
-        if (state.close) {
-          const index = Math.max(0, Math.min(CLOSED_RUNGS.length - 1, closedRungIndex(state.step) + dir));
-          setStep(CLOSED_RUNGS[index]);
-        } else if (state.lock) setStep(Math.min(MAX_N, Math.max(12, nearestTwelve(state.step) + 12 * dir)));
-        else setStep(state.step + dir);
+        if (doublingLocked()) {
+          const index = Math.max(0, Math.min(DOUBLING_RUNGS.length - 1, doublingRungIndex(state.step) + dir));
+          setStep(DOUBLING_RUNGS[index]);
+        } else setStep(state.step + dir);
       } else if (key === "tilt") {
         state.tilt = Math.max(-180, Math.min(180, state.tilt + dir));
         document.getElementById("tilt").value = String(state.tilt);
