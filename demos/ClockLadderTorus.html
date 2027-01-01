@@ -147,18 +147,18 @@
     bottom: max(12px, env(safe-area-inset-bottom));
     z-index: 25;
     display: grid;
-    grid-template-columns: 42px 42px 42px;
-    grid-template-rows: 42px 42px 42px;
-    gap: 4px;
+    grid-template-columns: 36px 36px 36px;
+    grid-template-rows: 36px 36px 36px;
+    gap: 1px;
   }
   .pan-btn {
-    min-width: 42px;
-    min-height: 42px;
-    border-radius: 8px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 6px;
     border: 1px solid rgba(148, 163, 184, 0.32);
     background: rgba(18, 18, 18, 0.88);
     color: #e5e7eb;
-    font: 700 18px/1 ui-sans-serif, system-ui, sans-serif;
+    font: 700 16px/1 ui-sans-serif, system-ui, sans-serif;
     cursor: pointer;
     touch-action: none;
   }
@@ -1201,10 +1201,50 @@ function bindPan() {
   }
 }
 
+function freeViewport() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const panel = document.getElementById("panel").getBoundingClientRect();
+  let left = 0;
+  let top = 0;
+  let right = w;
+  let bottom = h;
+  if (panel.width >= w * 0.8) {
+    if (panel.top > h * 0.5) bottom = Math.min(bottom, panel.top);
+    else top = Math.max(top, panel.bottom);
+  } else if (panel.left > w * 0.5) {
+    right = Math.min(right, panel.left);
+  } else if (panel.right < w * 0.5) {
+    left = Math.max(left, panel.right);
+  }
+  return {
+    left,
+    top,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top)
+  };
+}
+
+function applyViewOffset() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const free = freeViewport();
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  const cx = free.left + free.width / 2;
+  const cy = free.top + free.height / 2;
+  const ndcX = (cx - w / 2) * 2 / Math.max(w, 1);
+  const ndcY = -(cy - h / 2) * 2 / Math.max(h, 1);
+  camera.projectionMatrix.elements[8] -= ndcX;
+  camera.projectionMatrix.elements[9] -= ndcY;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
 function centerView() {
   spinQuat.identity();
   root.position.set(0, 0, 0);
   applyRootPose();
+  applyViewOffset();
   root.updateMatrixWorld(true);
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
@@ -1238,17 +1278,19 @@ function centerView() {
   const axis = new THREE.Vector3(0, 0, 1).transformDirection(root.matrixWorld).normalize();
   const up = new THREE.Vector3(0, 1, 0).transformDirection(root.matrixWorld).normalize();
   const span = Math.max(size.x, size.y, RADIUS * 2) * 1.2;
+  const free = freeViewport();
   const vFov = THREE.MathUtils.degToRad(camera.fov);
-  const distV = (span * 0.5) / Math.tan(vFov * 0.5);
-  const distH = distV / Math.max(camera.aspect, 0.1);
+  const tanHalf = Math.tan(vFov * 0.5);
+  const distV = (span * 0.5) / (tanHalf * free.height / Math.max(window.innerHeight, 1));
+  const distH = (span * 0.5) / (tanHalf * free.width / Math.max(window.innerHeight, 1));
   const dist = Math.max(distV, distH, size.z + RADIUS);
   controls.target.copy(center);
   camera.up.copy(up);
   camera.position.copy(center).addScaledVector(axis, dist);
   camera.near = Math.max(0.1, dist / 200);
   camera.far = dist * 20;
-  camera.updateProjectionMatrix();
   camera.lookAt(center);
+  applyViewOffset();
   controls.update();
 }
 
@@ -1257,8 +1299,7 @@ function resize() {
   const h = window.innerHeight;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 720 ? 1.5 : 2));
   renderer.setSize(w, h, false);
-  camera.aspect = w / Math.max(1, h);
-  camera.updateProjectionMatrix();
+  applyViewOffset();
   for (const mat of lineMats) mat.resolution.set(w, h);
 }
 
@@ -1356,6 +1397,9 @@ function bind() {
     };
   }
   window.addEventListener("resize", resize);
+  const panel = document.getElementById("panel");
+  panel.addEventListener("scroll", applyViewOffset);
+  new ResizeObserver(applyViewOffset).observe(panel);
   bindPan();
   bindRotate();
 }
