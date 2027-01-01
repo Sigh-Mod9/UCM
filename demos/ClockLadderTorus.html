@@ -238,17 +238,6 @@
     </div>
   </div>
   <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">Doubling Circuit</button>
-  <div class="stepper" data-control="tilt">
-    <span class="stepper-label">Tilt / Rotate</span>
-    <button type="button" class="nudge" data-nudge="tilt" data-dir="-1">‹</button>
-    <b class="stepper-val" id="tiltVal">0</b>
-    <button type="button" class="nudge" data-nudge="tilt" data-dir="1">›</button>
-    <div class="sizes">
-      <button type="button" class="size" data-size="tilt" data-amount="1" aria-pressed="true">1</button>
-      <button type="button" class="size" data-size="tilt" data-amount="5" aria-pressed="false">5</button>
-      <button type="button" class="size" data-size="tilt" data-amount="15" aria-pressed="false">15</button>
-    </div>
-  </div>
   <div class="stepper" id="stretchRow" data-control="stretch">
     <span class="stepper-label">Z Stretch</span>
     <button type="button" class="nudge" data-nudge="stretch" data-dir="-1">‹</button>
@@ -332,7 +321,6 @@ const CLOSED_FRAME = [-1, 0, 0, 0, -1, 0, 0, 0, 1];
 
 const state = {
   step: 4608,
-  tilt: 0,
   stretch: 1,
   thickness: 1,
   twist: 0,
@@ -924,7 +912,6 @@ function updateStatus() {
   document.getElementById("status").textContent = lines.join("\n");
   document.getElementById("status").style.whiteSpace = "pre-line";
   document.getElementById("stepVal").textContent = String(step);
-  document.getElementById("tiltVal").textContent = String(state.tilt);
   document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
   document.getElementById("thickVal").textContent = state.thickness.toFixed(2);
   document.getElementById("twistVal").textContent = String(state.twist);
@@ -1110,8 +1097,6 @@ const panRight = new THREE.Vector3();
 const panUp = new THREE.Vector3();
 const panOffset = new THREE.Vector3();
 const spinQuat = new THREE.Quaternion();
-const tiltQuat = new THREE.Quaternion();
-const tiltAxis = new THREE.Vector3(1, 0, 0);
 const posePivot = new THREE.Vector3();
 const poseNext = new THREE.Vector3();
 const spinDelta = new THREE.Quaternion();
@@ -1137,8 +1122,7 @@ function worldPivot(target) {
 function applyRootPose(keepPivot) {
   if (keepPivot) posePivot.copy(keepPivot);
   else worldPivot(posePivot);
-  tiltQuat.setFromAxisAngle(tiltAxis, state.tilt * Math.PI / 180);
-  root.quaternion.copy(spinQuat).multiply(tiltQuat);
+  root.quaternion.copy(spinQuat);
   worldPivot(poseNext);
   root.position.add(posePivot.sub(poseNext));
   root.updateMatrixWorld(true);
@@ -1385,7 +1369,7 @@ function bind() {
       rebuild(fold.active ? eased(fold.raw) : null);
     };
   }
-  const stepSize = { step: 1, tilt: 1, stretch: 0.1, thickness: 0.1, twist: 1 };
+  const stepSize = { step: 1, stretch: 0.1, thickness: 0.1, twist: 1 };
   const tap = { x: 0, y: 0, moved: false };
   function markTap(e) {
     tap.x = e.clientX;
@@ -1420,10 +1404,6 @@ function bind() {
           const index = Math.max(0, Math.min(DOUBLING_RUNGS.length - 1, doublingRungIndex(state.step) + dir));
           setStep(DOUBLING_RUNGS[index]);
         } else setStep(state.step + amount);
-      } else if (key === "tilt") {
-        state.tilt = Math.max(-180, Math.min(180, state.tilt + amount));
-        applyRootPose();
-        updateStatus();
       } else if (key === "stretch") {
         if (state.close) return;
         state.stretch = Math.max(0, Math.min(100, Math.round((state.stretch + amount) * 10) / 10));
