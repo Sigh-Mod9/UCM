@@ -77,7 +77,7 @@
   .row.twist {
     grid-template-columns: 28px minmax(0, 1fr) 28px;
   }
-  .nudge, .wide, .ping, .toggle {
+  .nudge, .wide, .toggle {
     min-height: 28px;
     border-radius: 6px;
     border: 1px solid rgba(148, 163, 184, 0.28);
@@ -91,8 +91,8 @@
     cursor: default;
     color: #6b7280;
   }
-  .wide, .toggle, .ping { width: 100%; padding: 6px 8px; }
-  .toggle[aria-pressed="true"], .ping[aria-pressed="true"], .lock[aria-pressed="true"] {
+  .wide, .toggle { width: 100%; padding: 6px 8px; }
+  .toggle[aria-pressed="true"], .lock[aria-pressed="true"] {
     border-color: #38bdf8;
     color: #e0f2fe;
     background: #123044;
@@ -117,12 +117,6 @@
     background: #111;
     color: #f8fafc;
     padding: 0 6px;
-  }
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-    align-items: center;
   }
   .check {
     display: flex;
@@ -237,10 +231,9 @@
     <button type="button" class="nudge" data-nudge="twist" data-dir="1">›</button>
   </div>
   <button type="button" class="wide" id="closeBtn">Close Torus</button>
-  <label class="check"><input id="loop" type="checkbox" /> Loop Section</label>
-  <div class="pair"><label class="check"><input id="showPrimes" type="checkbox" checked /> Show Primes</label><button type="button" class="ping" id="pingPrimes" aria-pressed="false">Ping Primes</button></div>
-  <div class="pair"><label class="check"><input id="showEvens" type="checkbox" checked /> Show Evens</label><button type="button" class="ping" id="pingEvens" aria-pressed="false">Ping Evens</button></div>
-  <div class="pair"><label class="check"><input id="showOdds" type="checkbox" checked /> Show Odds</label><button type="button" class="ping" id="pingOdds" aria-pressed="false">Ping Odds</button></div>
+  <label class="check"><input id="showPrimes" type="checkbox" checked /> Show Primes</label>
+  <label class="check"><input id="showEvens" type="checkbox" checked /> Show Evens</label>
+  <label class="check"><input id="showOdds" type="checkbox" checked /> Show Odds</label>
   <label class="check"><input id="showConnectors" type="checkbox" /> Show Spoke Connectors</label>
   <label class="check"><input id="showClock" type="checkbox" checked /> Show Clock Faces</label>
   <label class="check"><input id="showRings" type="checkbox" checked /> Show Rings</label>
@@ -248,11 +241,6 @@
   <label class="check"><input id="topNumerals" type="checkbox" checked /> Top Clock Numerals</label>
   <label class="check"><input id="tipLabels" type="checkbox" checked /> Tip Labels</label>
   <div class="meta" id="status"></div>
-  <div class="row">
-    <button type="button" class="nudge" data-nudge="pingRate" data-dir="-1">‹</button>
-    <label class="field"><span>Ping Rate (pings/s) <b id="rateVal">1</b></span><input id="pingRate" type="range" min="1" max="60" step="1" value="1" /></label>
-    <button type="button" class="nudge" data-nudge="pingRate" data-dir="1">›</button>
-  </div>
 </aside>
 <script type="module">
 import * as THREE from "three";
@@ -297,7 +285,6 @@ const state = {
   thickness: 1,
   twist: 0,
   close: false,
-  loop: false,
   lock: false,
   showPrimes: true,
   showEvens: true,
@@ -307,13 +294,11 @@ const state = {
   showRings: true,
   bottomNumerals: true,
   topNumerals: true,
-  tipLabels: true,
-  pingRate: 1
+  tipLabels: true
 };
 
 const flags = sieve(MAX_N);
 const fold = { active: false, target: false, raw: 0, anchor: 0, started: 0, topRing: 0, stretch: 1, sources: null };
-const pings = {};
 const labelRoot = document.getElementById("labels");
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
@@ -392,8 +377,7 @@ function torusShape() {
 }
 
 function helixTurns() {
-  const loop = state.loop && !state.close && !fold.active;
-  return loop ? state.twist / 2 : state.twist;
+  return state.twist;
 }
 
 function rotateClock(x, y, angle) {
@@ -676,9 +660,6 @@ function buildModel(closed) {
   }
   if (state.showRings) {
     for (let ring = 0; ring <= topRing; ring++) model.rings.push(circleSources(ring, topRing));
-    if (state.loop && !closed) {
-      for (let ring = topRing + 1; ring <= 2 * topRing; ring++) model.rings.push(circleSources(ring, topRing));
-    }
   }
   return model;
 }
@@ -710,43 +691,7 @@ function mapModel(model, progress) {
     out.lines[kind] = model.lines[kind].map((poly) => mapPoly(poly, closed, topRing, stretch, progress));
     out.starts[kind] = (model.starts[kind] || []).map((poly) => mapPoly(poly, closed, topRing, stretch, progress));
   }
-  if (state.loop && !closed && progress == null) applyLoop(out, model.topRing);
   return out;
-}
-
-function rotateZ(p, angle) {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]];
-}
-
-function applyLoop(out, topRing) {
-  const offset = topRing * RING_SPACING * state.stretch;
-  const ang = -helixTurns() * TWO_PI;
-  const lift = (p) => {
-    const r = rotateZ(p, ang);
-    return [r[0], r[1], r[2] + offset];
-  };
-  const liftPoly = (poly, trim) => {
-    let pts = poly.pts.map(lift);
-    if (trim && pts.length) pts = pts.slice(1);
-    return { pts, cyclic: false };
-  };
-  out.loop = {
-    points: {
-      Primes: out.points.Primes.slice(1).map(lift),
-      Evens: out.points.Evens.map(lift),
-      Odds: out.points.Odds.slice(1).map(lift)
-    },
-    lines: {
-      Primes: out.lines.Primes.map((poly) => liftPoly(poly, true)),
-      Evens: out.lines.Evens.map((poly) => liftPoly(poly, true)),
-      Odds: out.lines.Odds.map((poly) => liftPoly(poly, true))
-    },
-    bottomClock: out.bottomClock.map((poly) => liftPoly(poly, false)),
-    topClock: out.topClock.map((poly) => liftPoly(poly, false)),
-    connectors: out.connectors.map((poly) => liftPoly(poly, false))
-  };
 }
 
 function segsFromPolys(polys) {
@@ -890,13 +835,6 @@ function drawMapped(mapped, closed) {
     setPoints(kind, mapped.points[kind], COLORS[kind], 2.4 * state.thickness, vis);
     setFat(kind + "Line", segsFromPolys(mapped.lines[kind]), COLORS[kind], thick, vis);
     setFat("Start" + kind, segsFromPolys(mapped.starts[kind] || []), COLORS[kind], 2.8, vis && !closed);
-    if (mapped.loop) {
-      setPoints("Loop" + kind, mapped.loop.points[kind], COLORS[kind], 2.4 * state.thickness, vis);
-      setFat("Loop" + kind + "Line", segsFromPolys(mapped.loop.lines[kind]), COLORS[kind], thick, vis);
-    } else {
-      setPoints("Loop" + kind, [], COLORS[kind], 2.4, false);
-      setFat("Loop" + kind + "Line", [], COLORS[kind], thick, false);
-    }
   }
   setPoints("Zero", mapped.zero ? [mapped.zero] : [], 0xffffff, 3.2, !closed);
   setThin("Phantom", mapped.phantom.length ? segsFromRings([mapped.phantom]) : [], 0x7a7a7a, !closed);
@@ -904,15 +842,6 @@ function drawMapped(mapped, closed) {
   setThin("BottomClock", segsFromPolys(mapped.bottomClock), 0x99a6b8, state.showClock);
   setThin("TopClock", segsFromPolys(mapped.topClock), 0x99a6b8, state.showClock);
   setThin("Connectors", segsFromPolys(mapped.connectors), 0xffffff, state.showConnectors);
-  if (mapped.loop) {
-    setThin("LoopBottomClock", segsFromPolys(mapped.loop.bottomClock), 0x99a6b8, state.showClock);
-    setThin("LoopTopClock", segsFromPolys(mapped.loop.topClock), 0x99a6b8, state.showClock);
-    setThin("LoopConnectors", segsFromPolys(mapped.loop.connectors), 0xffffff, state.showConnectors);
-  } else {
-    setThin("LoopBottomClock", [], 0x99a6b8, false);
-    setThin("LoopTopClock", [], 0x99a6b8, false);
-    setThin("LoopConnectors", [], 0xffffff, false);
-  }
   root.rotation.x = state.tilt * Math.PI / 180;
 }
 
@@ -925,7 +854,6 @@ function rebuild(progress) {
   liveMapped = mapModel(liveModel, progress);
   drawMapped(liveMapped, closed && progress == null);
   updateStatus();
-  updatePingButtons();
 }
 
 function updateStatus() {
@@ -947,7 +875,6 @@ function updateStatus() {
   document.getElementById("tiltVal").textContent = String(state.tilt);
   document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
   document.getElementById("thickVal").textContent = state.thickness.toFixed(2);
-  document.getElementById("rateVal").textContent = String(state.pingRate);
   document.getElementById("closeBtn").textContent = state.close ? "Open Ladder" : "Close Torus";
   document.getElementById("lockBtn").setAttribute("aria-pressed", state.lock ? "true" : "false");
   syncStretchLock();
@@ -961,68 +888,6 @@ function syncStretchLock() {
   slider.value = String(state.stretch);
   document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
   for (const btn of document.querySelectorAll('[data-nudge="stretch"]')) btn.disabled = locked;
-}
-
-function pingSequence(kind) {
-  const step = state.step;
-  if (step < 1) return [];
-  const nodes = strandNodes(step);
-  let seq;
-  if (kind === "Primes") {
-    seq = [1];
-    for (let n = 5; n <= step; n++) if (flags[n]) seq.push(n);
-  } else if (kind === "Evens") {
-    seq = [1].concat(nodes.Evens);
-  } else {
-    seq = nodes.Odds.slice().reverse();
-  }
-  if (state.close && !fold.active) seq = seq.filter((n) => n !== 1);
-  return seq;
-}
-
-function stopPing(kind) {
-  delete pings[kind];
-  setPoints("Ping" + kind, [], COLORS[kind], 8, false);
-  updatePingButtons();
-}
-
-function startPing(kind) {
-  pings[kind] = { index: 0, last: 0, seq: pingSequence(kind) };
-  updatePingButtons();
-}
-
-function updatePingButtons() {
-  document.getElementById("pingPrimes").setAttribute("aria-pressed", pings.Primes ? "true" : "false");
-  document.getElementById("pingEvens").setAttribute("aria-pressed", pings.Evens ? "true" : "false");
-  document.getElementById("pingOdds").setAttribute("aria-pressed", pings.Odds ? "true" : "false");
-}
-
-function tickPings(now) {
-  const interval = 1000 / state.pingRate;
-  for (const kind of KINDS) {
-    const ping = pings[kind];
-    if (!ping) continue;
-    if (ping.index > 0 && now - ping.last < interval) continue;
-    let i = ping.index;
-    const seq = ping.seq;
-    if (kind === "Odds") {
-      while (i < seq.length && seq[i] > state.step) i++;
-    }
-    if (state.close && !fold.active && i < seq.length && seq[i] === 1) i++;
-    if (i >= seq.length || seq[i] > state.step) {
-      stopPing(kind);
-      continue;
-    }
-    const n = seq[i];
-    const topRing = ringOf(state.step);
-    const src = nodeSource(n, topRing);
-    const progress = fold.active ? eased(fold.raw) : null;
-    const closed = state.close && !fold.active;
-    const p = displayPoint(src, closed, topRing, fold.active ? fold.stretch : state.stretch, progress);
-    setPoints("Ping" + kind, [p], COLORS[kind], 8, showKind(kind));
-    ping.index = i + 1;
-    ping.last = now;
-  }
 }
 
 function eased(raw) {
@@ -1039,14 +904,8 @@ function finishFold() {
 function startFold(target) {
   if (state.step <= 0 || state.step > 20000) {
     state.close = target;
-    if (target) state.loop = false;
-    document.getElementById("loop").checked = state.loop;
     rebuild(null);
     return;
-  }
-  if (target && state.loop) {
-    state.loop = false;
-    document.getElementById("loop").checked = false;
   }
   state.close = target;
   fold.active = true;
@@ -1136,22 +995,14 @@ function drawLabels() {
   const progress = fold.active ? eased(fold.raw) : null;
   const closed = state.close && !fold.active;
   const items = [];
-  const sections = [["Bottom", false, 0], ["Top", true, 0]];
-  if (state.loop && !state.close && !fold.active) sections.push(["Bottom", false, 1], ["Top", true, 1]);
+  const sections = [["Bottom", false], ["Top", true]];
   for (const section of sections) {
     const side = section[0];
     const top = section[1];
-    const i = section[2];
     if (side === "Bottom" && !state.bottomNumerals) continue;
     if (side === "Top" && !state.topNumerals) continue;
-    if (i === 1 && side === "Bottom" && state.topNumerals) continue;
     for (let k = 0; k < 12; k++) {
-      let p = labelPosition(k, top, closed, progress);
-      if (i) {
-        const offset = ringOf(state.step) * RING_SPACING * state.stretch;
-        p = rotateZ(p, -helixTurns() * TWO_PI);
-        p = [p[0], p[1], p[2] + offset];
-      }
+      const p = labelPosition(k, top, closed, progress);
       const q = projectLabel(p);
       if (q) items.push({ text: spokeLabel(side, k), x: q.x, y: q.y, cls: "lab" });
     }
@@ -1293,16 +1144,21 @@ function centerView() {
   if (!isFinite(box.min.x)) return;
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
-  const radius = Math.max(size.length() * 0.5, RADIUS);
+  root.updateMatrixWorld(true);
+  const axis = new THREE.Vector3(0, 0, 1).transformDirection(root.matrixWorld).normalize();
+  const up = new THREE.Vector3(0, 1, 0).transformDirection(root.matrixWorld).normalize();
+  const span = Math.max(size.x, size.y, RADIUS * 2) * 1.2;
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const distV = (span * 0.5) / Math.tan(vFov * 0.5);
+  const distH = distV / Math.max(camera.aspect, 0.1);
+  const dist = Math.max(distV, distH, size.z + RADIUS);
   controls.target.copy(center);
-  const dir = (state.close && !fold.active)
-    ? new THREE.Vector3(0.42, -1.15, 0.62).normalize()
-    : new THREE.Vector3(0.95, -1.35, 0.48).normalize();
-  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov) * 0.5) * 1.12;
-  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.up.copy(up);
+  camera.position.copy(center).addScaledVector(axis, dist);
   camera.near = Math.max(0.1, dist / 200);
   camera.far = dist * 20;
   camera.updateProjectionMatrix();
+  camera.lookAt(center);
   controls.update();
 }
 
@@ -1361,18 +1217,6 @@ function bind() {
     if (fold.active) finishFold();
     else rebuild(null);
   };
-  document.getElementById("pingRate").oninput = (e) => {
-    state.pingRate = Number(e.target.value);
-    updateStatus();
-  };
-  document.getElementById("loop").onchange = (e) => {
-    state.loop = e.target.checked;
-    if (state.loop && state.close) {
-      state.close = false;
-    }
-    if (fold.active) finishFold();
-    else rebuild(null);
-  };
   const checks = [
     ["showPrimes", "showPrimes"],
     ["showEvens", "showEvens"],
@@ -1390,9 +1234,6 @@ function bind() {
       rebuild(fold.active ? eased(fold.raw) : null);
     };
   }
-  document.getElementById("pingPrimes").onclick = () => pings.Primes ? stopPing("Primes") : startPing("Primes");
-  document.getElementById("pingEvens").onclick = () => pings.Evens ? stopPing("Evens") : startPing("Evens");
-  document.getElementById("pingOdds").onclick = () => pings.Odds ? stopPing("Odds") : startPing("Odds");
   for (const btn of document.querySelectorAll("[data-nudge]")) {
     btn.onclick = () => {
       const key = btn.getAttribute("data-nudge");
@@ -1423,20 +1264,24 @@ function bind() {
         document.getElementById("twist").value = String(state.twist);
         if (fold.active) finishFold();
         else rebuild(null);
-      } else if (key === "pingRate") {
-        state.pingRate = Math.max(1, Math.min(60, state.pingRate + dir));
-        document.getElementById("pingRate").value = String(state.pingRate);
-        updateStatus();
       }
     };
   }
   window.addEventListener("resize", resize);
   bindPan();
+  controls.addEventListener("start", () => {
+    if (camera.up.z > 0.9) return;
+    const offset = camera.position.clone().sub(controls.target);
+    camera.up.set(0, 0, 1);
+    if (Math.abs(offset.normalize().dot(camera.up)) > 0.98) {
+      camera.position.y -= Math.max(1, camera.position.distanceTo(controls.target) * 0.02);
+    }
+    controls.update();
+  });
 }
 
 function animate(now) {
   tickFold(now);
-  tickPings(now);
   tickPan(now);
   controls.update();
   drawLabels();
