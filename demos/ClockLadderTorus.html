@@ -54,10 +54,11 @@
     max-height: calc(100dvh - 168px);
     bottom: calc(156px + env(safe-area-inset-bottom));
     overflow: auto;
+    scrollbar-gutter: stable;
     background: rgba(28, 28, 28, 0.92);
     border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: 10px;
-    padding: 8px;
+    padding: 8px 12px 8px 8px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -68,14 +69,46 @@
     font-weight: 700;
     letter-spacing: 0.03em;
   }
-  .row {
+  .row, .stepper {
     display: grid;
     grid-template-columns: 28px minmax(0, 1fr) 28px;
     gap: 4px;
     align-items: center;
   }
-  .row.twist {
-    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  .stepper {
+    grid-template-columns: minmax(0, 1fr) 26px minmax(34px, auto) 26px auto;
+  }
+  .stepper-label, .stepper-val {
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .stepper-val {
+    text-align: center;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .sizes {
+    display: flex;
+    gap: 2px;
+  }
+  .size {
+    min-width: 22px;
+    min-height: 28px;
+    padding: 0 3px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #1a1a1a;
+    color: #e5e7eb;
+    font: 650 10px/1 ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .size[aria-pressed="true"] {
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    background: #123044;
+  }
+  .nudge:disabled, .size:disabled, .stepper.locked {
+    opacity: 0.38;
   }
   .nudge, .wide, .toggle {
     min-height: 28px;
@@ -86,7 +119,7 @@
     font: 650 11px/1 ui-sans-serif, system-ui, sans-serif;
     cursor: pointer;
   }
-  .nudge:disabled, input:disabled {
+  .nudge:disabled, .size:disabled, input:disabled {
     opacity: 0.38;
     cursor: default;
     color: #6b7280;
@@ -106,17 +139,6 @@
   .field span, .meta, .check {
     font-size: 11px;
     color: #cbd5e1;
-  }
-  .field input[type="range"], .field input[type="number"] {
-    width: 100%;
-  }
-  .field input[type="number"] {
-    min-height: 28px;
-    border-radius: 6px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: #111;
-    color: #f8fafc;
-    padding: 0 6px;
   }
   .check {
     display: flex;
@@ -204,31 +226,50 @@
 <aside class="panel" id="panel">
   <h1>Clock Ladder</h1>
   <button type="button" class="wide" id="centerBtn">Center View</button>
-  <div class="row">
+  <div class="stepper" data-control="step">
+    <span class="stepper-label">Step</span>
     <button type="button" class="nudge" data-nudge="step" data-dir="-1">‹</button>
-    <label class="field"><span>Step <b id="stepVal">4608</b></span><input id="step" type="range" min="0" max="96912" step="1" value="4608" /></label>
+    <b class="stepper-val" id="stepVal">4608</b>
     <button type="button" class="nudge" data-nudge="step" data-dir="1">›</button>
+    <div class="sizes">
+      <button type="button" class="size" data-size="step" data-amount="1" aria-pressed="true">1</button>
+      <button type="button" class="size" data-size="step" data-amount="10" aria-pressed="false">10</button>
+      <button type="button" class="size" data-size="step" data-amount="100" aria-pressed="false">100</button>
+    </div>
   </div>
   <button type="button" class="toggle lock" id="lockBtn" aria-pressed="false">Doubling Circuit</button>
-  <div class="row">
-    <button type="button" class="nudge" data-nudge="tilt" data-dir="-1">‹</button>
-    <label class="field"><span>Tilt / Rotate <b id="tiltVal">0</b></span><input id="tilt" type="range" min="-180" max="180" step="1" value="0" /></label>
-    <button type="button" class="nudge" data-nudge="tilt" data-dir="1">›</button>
-  </div>
-  <div class="row">
+  <div class="stepper" id="stretchRow" data-control="stretch">
+    <span class="stepper-label">Z Stretch</span>
     <button type="button" class="nudge" data-nudge="stretch" data-dir="-1">‹</button>
-    <label class="field"><span>Z Stretch <b id="stretchVal">1.00</b></span><input id="stretch" type="range" min="0" max="100" step="0.1" value="1" /></label>
+    <b class="stepper-val" id="stretchVal">1.00</b>
     <button type="button" class="nudge" data-nudge="stretch" data-dir="1">›</button>
+    <div class="sizes">
+      <button type="button" class="size" data-size="stretch" data-amount="0.1" aria-pressed="true">0.1</button>
+      <button type="button" class="size" data-size="stretch" data-amount="1" aria-pressed="false">1</button>
+      <button type="button" class="size" data-size="stretch" data-amount="10" aria-pressed="false">10</button>
+    </div>
   </div>
-  <div class="row">
+  <div class="stepper" data-control="thickness">
+    <span class="stepper-label">Strand Thickness</span>
     <button type="button" class="nudge" data-nudge="thickness" data-dir="-1">‹</button>
-    <label class="field"><span>Strand Thickness <b id="thickVal">1.00</b></span><input id="thickness" type="range" min="0.1" max="5" step="0.1" value="1" /></label>
+    <b class="stepper-val" id="thickVal">1.00</b>
     <button type="button" class="nudge" data-nudge="thickness" data-dir="1">›</button>
+    <div class="sizes">
+      <button type="button" class="size" data-size="thickness" data-amount="0.1" aria-pressed="true">0.1</button>
+      <button type="button" class="size" data-size="thickness" data-amount="0.5" aria-pressed="false">0.5</button>
+      <button type="button" class="size" data-size="thickness" data-amount="1" aria-pressed="false">1</button>
+    </div>
   </div>
-  <div class="row twist">
+  <div class="stepper" data-control="twist">
+    <span class="stepper-label">Helical Twist</span>
     <button type="button" class="nudge" data-nudge="twist" data-dir="-1">‹</button>
-    <label class="field"><span>Helical Twist (turns)</span><input id="twist" type="number" min="-144" max="144" step="1" value="0" /></label>
+    <b class="stepper-val" id="twistVal">0</b>
     <button type="button" class="nudge" data-nudge="twist" data-dir="1">›</button>
+    <div class="sizes">
+      <button type="button" class="size" data-size="twist" data-amount="1" aria-pressed="true">1</button>
+      <button type="button" class="size" data-size="twist" data-amount="5" aria-pressed="false">5</button>
+      <button type="button" class="size" data-size="twist" data-amount="12" aria-pressed="false">12</button>
+    </div>
   </div>
   <button type="button" class="wide" id="closeBtn">Close Torus</button>
   <label class="check"><input id="showPrimes" type="checkbox" checked /> Show Primes</label>
@@ -280,7 +321,6 @@ const CLOSED_FRAME = [-1, 0, 0, 0, -1, 0, 0, 0, 1];
 
 const state = {
   step: 4608,
-  tilt: 0,
   stretch: 1,
   thickness: 1,
   twist: 0,
@@ -872,9 +912,9 @@ function updateStatus() {
   document.getElementById("status").textContent = lines.join("\n");
   document.getElementById("status").style.whiteSpace = "pre-line";
   document.getElementById("stepVal").textContent = String(step);
-  document.getElementById("tiltVal").textContent = String(state.tilt);
   document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
   document.getElementById("thickVal").textContent = state.thickness.toFixed(2);
+  document.getElementById("twistVal").textContent = String(state.twist);
   document.getElementById("closeBtn").textContent = state.close ? "Open Ladder" : "Close Torus";
   document.getElementById("lockBtn").setAttribute("aria-pressed", state.lock ? "true" : "false");
   syncStretchLock();
@@ -883,11 +923,9 @@ function updateStatus() {
 function syncStretchLock() {
   const locked = !!state.close;
   if (locked) state.stretch = 1;
-  const slider = document.getElementById("stretch");
-  slider.disabled = locked;
-  slider.value = String(state.stretch);
   document.getElementById("stretchVal").textContent = state.stretch.toFixed(2);
-  for (const btn of document.querySelectorAll('[data-nudge="stretch"]')) btn.disabled = locked;
+  document.getElementById("stretchRow").classList.toggle("locked", locked);
+  for (const btn of document.querySelectorAll('[data-nudge="stretch"], [data-size="stretch"]')) btn.disabled = locked;
 }
 
 function eased(raw) {
@@ -922,8 +960,6 @@ function prepareClose() {
   state.lock = true;
   state.step = nearestDoublingRung(state.step);
   state.stretch = 1;
-  document.getElementById("step").value = String(state.step);
-  document.getElementById("stretch").value = "1";
   updateStatus();
 }
 
@@ -1061,8 +1097,6 @@ const panRight = new THREE.Vector3();
 const panUp = new THREE.Vector3();
 const panOffset = new THREE.Vector3();
 const spinQuat = new THREE.Quaternion();
-const tiltQuat = new THREE.Quaternion();
-const tiltAxis = new THREE.Vector3(1, 0, 0);
 const posePivot = new THREE.Vector3();
 const poseNext = new THREE.Vector3();
 const spinDelta = new THREE.Quaternion();
@@ -1088,8 +1122,7 @@ function worldPivot(target) {
 function applyRootPose(keepPivot) {
   if (keepPivot) posePivot.copy(keepPivot);
   else worldPivot(posePivot);
-  tiltQuat.setFromAxisAngle(tiltAxis, state.tilt * Math.PI / 180);
-  root.quaternion.copy(spinQuat).multiply(tiltQuat);
+  root.quaternion.copy(spinQuat);
   worldPivot(poseNext);
   root.position.add(posePivot.sub(poseNext));
   root.updateMatrixWorld(true);
@@ -1307,7 +1340,6 @@ function setStep(value, fromLock) {
   let step = Math.max(0, Math.min(MAX_N, Math.trunc(value)));
   if (doublingLocked()) step = nearestDoublingRung(step);
   state.step = step;
-  document.getElementById("step").value = String(step);
   if (fold.active) finishFold();
   rebuild(null);
 }
@@ -1319,33 +1351,6 @@ function bind() {
     state.lock = !state.lock;
     if (state.lock) setStep(state.step, true);
     else updateStatus();
-  };
-  document.getElementById("step").oninput = (e) => setStep(Number(e.target.value));
-  document.getElementById("tilt").oninput = (e) => {
-    state.tilt = Number(e.target.value);
-    applyRootPose();
-    updateStatus();
-  };
-  document.getElementById("stretch").oninput = (e) => {
-    if (state.close) {
-      syncStretchLock();
-      return;
-    }
-    state.stretch = Number(e.target.value);
-    if (fold.active) finishFold();
-    else rebuild(null);
-  };
-  document.getElementById("thickness").oninput = (e) => {
-    state.thickness = Number(e.target.value);
-    rebuild(fold.active ? eased(fold.raw) : null);
-  };
-  document.getElementById("twist").onchange = (e) => {
-    let v = Math.trunc(Number(e.target.value) || 0);
-    v = Math.max(-144, Math.min(144, v));
-    state.twist = v;
-    e.target.value = String(v);
-    if (fold.active) finishFold();
-    else rebuild(null);
   };
   const checks = [
     ["showPrimes", "showPrimes"],
@@ -1364,33 +1369,51 @@ function bind() {
       rebuild(fold.active ? eased(fold.raw) : null);
     };
   }
+  const stepSize = { step: 1, stretch: 0.1, thickness: 0.1, twist: 1 };
+  const tap = { x: 0, y: 0, moved: false };
+  function markTap(e) {
+    tap.x = e.clientX;
+    tap.y = e.clientY;
+    tap.moved = false;
+  }
+  function trackTap(e) {
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap.moved = true;
+  }
+  for (const btn of document.querySelectorAll("[data-nudge], [data-size]")) {
+    btn.addEventListener("pointerdown", markTap);
+    btn.addEventListener("pointermove", trackTap);
+  }
+  for (const btn of document.querySelectorAll("[data-size]")) {
+    btn.onclick = () => {
+      if (tap.moved || btn.disabled) return;
+      const key = btn.getAttribute("data-size");
+      stepSize[key] = Number(btn.getAttribute("data-amount"));
+      for (const other of document.querySelectorAll('[data-size="' + key + '"]')) {
+        other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+      }
+    };
+  }
   for (const btn of document.querySelectorAll("[data-nudge]")) {
     btn.onclick = () => {
+      if (tap.moved || btn.disabled) return;
       const key = btn.getAttribute("data-nudge");
       const dir = Number(btn.getAttribute("data-dir"));
+      const amount = stepSize[key] * dir;
       if (key === "step") {
         if (doublingLocked()) {
           const index = Math.max(0, Math.min(DOUBLING_RUNGS.length - 1, doublingRungIndex(state.step) + dir));
           setStep(DOUBLING_RUNGS[index]);
-        } else setStep(state.step + dir);
-      } else if (key === "tilt") {
-        state.tilt = Math.max(-180, Math.min(180, state.tilt + dir));
-        document.getElementById("tilt").value = String(state.tilt);
-        applyRootPose();
-        updateStatus();
+        } else setStep(state.step + amount);
       } else if (key === "stretch") {
         if (state.close) return;
-        state.stretch = Math.max(0, Math.min(100, state.stretch + dir));
-        document.getElementById("stretch").value = String(state.stretch);
+        state.stretch = Math.max(0, Math.min(100, Math.round((state.stretch + amount) * 10) / 10));
         if (fold.active) finishFold();
         else rebuild(null);
       } else if (key === "thickness") {
-        state.thickness = Math.max(0.1, Math.min(5, Math.round((state.thickness + dir * 0.1) * 100) / 100));
-        document.getElementById("thickness").value = String(state.thickness);
+        state.thickness = Math.max(0.1, Math.min(5, Math.round((state.thickness + amount) * 100) / 100));
         rebuild(fold.active ? eased(fold.raw) : null);
       } else if (key === "twist") {
-        state.twist = Math.max(-144, Math.min(144, state.twist + dir));
-        document.getElementById("twist").value = String(state.twist);
+        state.twist = Math.max(-144, Math.min(144, state.twist + amount));
         if (fold.active) finishFold();
         else rebuild(null);
       }
