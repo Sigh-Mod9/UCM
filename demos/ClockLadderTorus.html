@@ -235,11 +235,11 @@
   <label class="check"><input id="showEvens" type="checkbox" checked /> Show Evens</label>
   <label class="check"><input id="showOdds" type="checkbox" checked /> Show Odds</label>
   <label class="check"><input id="showConnectors" type="checkbox" /> Show Spoke Connectors</label>
-  <label class="check"><input id="showClock" type="checkbox" checked /> Show Clock Faces</label>
-  <label class="check"><input id="showRings" type="checkbox" checked /> Show Rings</label>
-  <label class="check"><input id="bottomNumerals" type="checkbox" checked /> Bottom Clock Numerals</label>
-  <label class="check"><input id="topNumerals" type="checkbox" checked /> Top Clock Numerals</label>
-  <label class="check"><input id="tipLabels" type="checkbox" checked /> Tip Labels</label>
+  <label class="check"><input id="showClock" type="checkbox" /> Show Clock Faces</label>
+  <label class="check"><input id="showRings" type="checkbox" /> Show Rings</label>
+  <label class="check"><input id="bottomNumerals" type="checkbox" /> Bottom Clock Numerals</label>
+  <label class="check"><input id="topNumerals" type="checkbox" /> Top Clock Numerals</label>
+  <label class="check"><input id="tipLabels" type="checkbox" /> Tip Labels</label>
   <div class="meta" id="status"></div>
 </aside>
 <script type="module">
@@ -290,11 +290,11 @@ const state = {
   showEvens: true,
   showOdds: true,
   showConnectors: false,
-  showClock: true,
-  showRings: true,
-  bottomNumerals: true,
-  topNumerals: true,
-  tipLabels: true
+  showClock: false,
+  showRings: false,
+  bottomNumerals: false,
+  topNumerals: false,
+  tipLabels: false
 };
 
 const flags = sieve(MAX_N);
@@ -309,6 +309,7 @@ camera.up.set(0, 0, 1);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
+controls.enableRotate = false;
 const root = new THREE.Group();
 scene.add(root);
 scene.add(new THREE.AmbientLight(0xffffff, 1));
@@ -841,7 +842,7 @@ function drawMapped(mapped, closed) {
   setThin("BottomClock", segsFromPolys(mapped.bottomClock), 0x99a6b8, state.showClock);
   setThin("TopClock", segsFromPolys(mapped.topClock), 0x99a6b8, state.showClock);
   setThin("Connectors", segsFromPolys(mapped.connectors), 0xffffff, state.showConnectors);
-  root.rotation.x = state.tilt * Math.PI / 180;
+  applyRootPose();
 }
 
 let liveModel = null;
@@ -1059,6 +1060,93 @@ const panState = { x: 0, y: 0, started: 0, last: 0, pointer: null };
 const panRight = new THREE.Vector3();
 const panUp = new THREE.Vector3();
 const panOffset = new THREE.Vector3();
+const spinQuat = new THREE.Quaternion();
+const tiltQuat = new THREE.Quaternion();
+const tiltAxis = new THREE.Vector3(1, 0, 0);
+const posePivot = new THREE.Vector3();
+const poseNext = new THREE.Vector3();
+const spinDelta = new THREE.Quaternion();
+const spinAxis = new THREE.Vector3();
+const trackFrom = new THREE.Vector3();
+const trackTo = new THREE.Vector3();
+const rotateState = { active: false, pointer: null, x: 0, y: 0 };
+
+function modelPivotLocal() {
+  const topRing = ringOf(state.step);
+  const stretch = fold.active ? fold.stretch : state.stretch;
+  const openZ = topRing * RING_SPACING * stretch * 0.5;
+  if (fold.active) return new THREE.Vector3(0, 0, openZ * (1 - eased(fold.raw)));
+  if (state.close) return new THREE.Vector3(0, 0, 0);
+  return new THREE.Vector3(0, 0, openZ);
+}
+
+function worldPivot(target) {
+  root.updateMatrixWorld(true);
+  return target.copy(modelPivotLocal()).applyMatrix4(root.matrixWorld);
+}
+
+function applyRootPose(keepPivot) {
+  if (keepPivot) posePivot.copy(keepPivot);
+  else worldPivot(posePivot);
+  tiltQuat.setFromAxisAngle(tiltAxis, state.tilt * Math.PI / 180);
+  root.quaternion.copy(spinQuat).multiply(tiltQuat);
+  worldPivot(poseNext);
+  root.position.add(posePivot.sub(poseNext));
+  root.updateMatrixWorld(true);
+}
+
+function trackballPoint(x, y, target) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((x - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+  const ny = -(((y - rect.top) / Math.max(rect.height, 1)) * 2 - 1);
+  const len2 = nx * nx + ny * ny;
+  if (len2 <= 1) return target.set(nx, ny, Math.sqrt(1 - len2));
+  const len = Math.sqrt(len2);
+  return target.set(nx / len, ny / len, 0);
+}
+
+function rotateByTrackball(x0, y0, x1, y1) {
+  trackballPoint(x0, y0, trackFrom);
+  trackballPoint(x1, y1, trackTo);
+  spinAxis.copy(trackFrom).cross(trackTo);
+  if (spinAxis.lengthSq() < 1e-12) return;
+  const angle = Math.acos(Math.min(1, Math.max(-1, trackFrom.dot(trackTo))));
+  spinAxis.normalize().applyQuaternion(camera.quaternion);
+  spinDelta.setFromAxisAngle(spinAxis, angle);
+  worldPivot(posePivot);
+  spinQuat.premultiply(spinDelta);
+  applyRootPose(posePivot);
+}
+
+function stopRotate(pointerId) {
+  if (rotateState.pointer !== null && pointerId !== undefined && rotateState.pointer !== pointerId) return;
+  rotateState.active = false;
+  rotateState.pointer = null;
+}
+
+function bindRotate() {
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (rotateState.active) {
+      stopRotate();
+      return;
+    }
+    rotateState.active = true;
+    rotateState.pointer = e.pointerId;
+    rotateState.x = e.clientX;
+    rotateState.y = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!rotateState.active || rotateState.pointer !== e.pointerId) return;
+    rotateByTrackball(rotateState.x, rotateState.y, e.clientX, e.clientY);
+    rotateState.x = e.clientX;
+    rotateState.y = e.clientY;
+  });
+  canvas.addEventListener("pointerup", (e) => stopRotate(e.pointerId));
+  canvas.addEventListener("pointercancel", (e) => stopRotate(e.pointerId));
+  canvas.addEventListener("lostpointercapture", (e) => stopRotate(e.pointerId));
+}
 
 function panView(dx, dy) {
   camera.updateMatrixWorld();
@@ -1114,6 +1202,9 @@ function bindPan() {
 }
 
 function centerView() {
+  spinQuat.identity();
+  root.position.set(0, 0, 0);
+  applyRootPose();
   root.updateMatrixWorld(true);
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
@@ -1191,7 +1282,7 @@ function bind() {
   document.getElementById("step").oninput = (e) => setStep(Number(e.target.value));
   document.getElementById("tilt").oninput = (e) => {
     state.tilt = Number(e.target.value);
-    root.rotation.x = state.tilt * Math.PI / 180;
+    applyRootPose();
     updateStatus();
   };
   document.getElementById("stretch").oninput = (e) => {
@@ -1244,7 +1335,7 @@ function bind() {
       } else if (key === "tilt") {
         state.tilt = Math.max(-180, Math.min(180, state.tilt + dir));
         document.getElementById("tilt").value = String(state.tilt);
-        root.rotation.x = state.tilt * Math.PI / 180;
+        applyRootPose();
         updateStatus();
       } else if (key === "stretch") {
         if (state.close) return;
@@ -1266,15 +1357,7 @@ function bind() {
   }
   window.addEventListener("resize", resize);
   bindPan();
-  controls.addEventListener("start", () => {
-    if (camera.up.z > 0.9) return;
-    const offset = camera.position.clone().sub(controls.target);
-    camera.up.set(0, 0, 1);
-    if (Math.abs(offset.normalize().dot(camera.up)) > 0.98) {
-      camera.position.y -= Math.max(1, camera.position.distanceTo(controls.target) * 0.02);
-    }
-    controls.update();
-  });
+  bindRotate();
 }
 
 function animate(now) {
